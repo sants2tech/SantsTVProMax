@@ -116,9 +116,12 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
             className="w-full h-full border-0"
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
-            sandbox="allow-scripts allow-same-origin allow-forms"
+            referrerPolicy="no-referrer"
             onClick={onExpand}
           />
+          // SEM sandbox: a sandbox faz o rdembed redirecionar o iframe
+          // para o diretório "Rei dos Embeds" em vez do canal
+          // (detectSandbox no HTML do embed → /sanbox.php).
         ) : (
           <video
             ref={videoRef}

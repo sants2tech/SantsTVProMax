@@ -596,8 +596,15 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       // é uma cadeia de iframes sem .m3u8 extraível — por isso o embed
       // toca num <iframe> em vez de ser resolvido para HLS. Sem watchdog
       // de vídeo aqui: o iframe não expõe currentTime/pausa; o utilizador
-      // troca de fonte no seletor do player. A sandbox (sem
-      // allow-top-navigation) impede o embed de navegar a app.
+      // troca de fonte no seletor do player.
+      // NUNCA pôr `sandbox` neste iframe: a página do rdembed deteta
+      // sandbox (window.frameElement.hasAttribute('sandbox')) e
+      // redireciona-se para /sanbox.php → o diretório "Rei dos Embeds"
+      // (reidosembeds.lat), em vez do canal. Verificado em 2026-12-10
+      // no HTML do embed (função detectSandbox) e no /sanbox.php, que
+      // devolve o diretório. Sem sandbox o canal abre direto, como
+      // abre numa aba nova e como o FuteMax o incorpora. O iframe
+      // interno do embed já traz os seus próprios `allow`/`referrerpolicy`.
       if (source.kind === 'iframe') {
         disarmWatchdog();
         clearFailureTimers();
@@ -1308,7 +1315,9 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         }}
       />
 
-      {/* Fonte iframe (Pro Max / FuteMax): o embed toca aqui, em sandbox. */}
+      {/* Fonte iframe (Pro Max / FuteMax): o embed toca aqui, SEM sandbox.
+          A sandbox faz o rdembed redirecionar para o diretório
+          "Rei dos Embeds" em vez do canal (ver comentário em loadSource). */}
       {isIframeSource && currentSource && (
         <iframe
           src={currentSource.url}
@@ -1316,12 +1325,34 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           className="absolute inset-0 w-full h-full bg-black border-0"
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
           allowFullScreen
-          sandbox="allow-scripts allow-same-origin allow-forms"
+          referrerPolicy="no-referrer"
           onLoad={() => {
             setStatus('A reproduzir');
             setIsPlaying(true);
           }}
         />
+      )}
+
+      {/* Botão "Fontes" sempre visível em fontes iframe: os toques e o
+          movimento do rato dentro do iframe vão para o documento do
+          embed e nunca chegam ao contentor do player, por isso o HUD
+          esconde-se após 4 s e o botão "Troca de fonte" da barra de
+          controlo fica inalcançável. Este botão (z-30, fora do HUD)
+          abre o seletor de fontes do Pro Max mesmo com o HUD escondido. */}
+      {isIframeSource && effectiveSources.length > 1 && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOverlay((o) => (o === 'sources' ? 'none' : 'sources'));
+            showControls();
+          }}
+          aria-label={`Troca de fonte (Fonte ${sourceIndex + 1} de ${effectiveSources.length})`}
+          className="absolute top-4 right-4 z-30 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#0B1220]/85 backdrop-blur border border-white/15 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-[#286BFF]"
+        >
+          <Layers className="w-5 h-5" />
+          <span>Fontes</span>
+        </button>
       )}
 
       {/* Indicador de arranque / resolução de embed */}
