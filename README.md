@@ -1,10 +1,10 @@
 # SantsTV Pro Max
 
-Só canais ao vivo — 153 canais FuteMax — interface Dark Neon
+Só canais ao vivo — 327 canais Rei dos Embeds — interface Dark Neon
 (`#080B16` / `#11182A` / `#286BFF` / `#16D9C0` / `#8B5CFF`), com player
 estilo TiviMate, futebol, favoritos, histórico e addons Stremio/Kodi
 adicionados pelo utilizador. Nome de exibição: **SantsTV Pro Max**.
-Versão **1.0.0**.
+Versão **1.1.0**.
 
 > Nova app separada, copiada do SantsTV+ 1.4.4. O SantsTV+ continua
 > intacto no seu repositório/site; nada aqui toca nele.
@@ -14,11 +14,13 @@ Versão **1.0.0**.
 - **Só canais:** sem Filmes/Séries na navegação nem no Início; a pesquisa
   é só de canais. (Com outra fonte — Xtream/Stremio/Kodi — as vistas de
   VOD continuam a funcionar, porque essas fontes trazem o seu próprio VOD.)
-- **Lista padrão FuteMax:** `public/futemax-channels.json` (153 canais,
-  verificados em 2026-12-10 em https://futemaxtvs.rest/). A lista Saimo
+- **Lista padrão Rei dos Embeds:** `public/reidosembeds-channels.json` (327 canais,
+  snapshot de 2026-12-10 de https://reidosembeds.lat/ — API
+  https://reidosembeds.lat/api/channels; o catálogo do site é dinâmico e
+  mudou durante a extração). A lista Saimo
   (`canais-saimo.pages.dev` / `filmes-saimo.pages.dev`) **não** é carregada
   por omissão e já não é opção em Configurações › Fonte da lista.
-- **Sem EPG:** a FuteMax não traz guia — o guia mostra os canais com
+- **Sem EPG:** a lista Rei dos Embeds não traz guia — o guia mostra os canais com
   “Sem programação”.
 - **Novo logo:** triângulo de play azul→violeta com rebordo dourado e selo
   “PRO MAX” em ouro `#F5B301` (`src/components/SantsLogo.tsx`,
@@ -29,18 +31,18 @@ Versão **1.0.0**.
 
 Cada canal é um embed ReiDosEmbeds (`https://v1.rdembed.online/<slug>`).
 Não há URL direta de stream (`.m3u8`) — o embed é uma página que só toca
-dentro de um `<iframe>`. Por isso as fontes FuteMax saem com
+dentro de um `<iframe>`. Por isso as fontes da lista saem com
 `kind: 'iframe'` (`src/utils/futemax.ts`) e o `PlayerModal` mostra o embed
 num iframe em sandbox (sem `allow-top-navigation`, para o embed não poder
-navegar a app). A variante (“Fonte”: ESPN 2, Premiere 5, Globo SP…)
-escolhe-se **dentro** do player do embed; os embeds alternativos da mesma
-variante entram como fontes de reserva. O caminho antigo
-`/api/embedtv/resolve` só aceita `embedtv.cc`, por isso não serve para o
-rdembed — foi verificado, não assumido.
+navegar a app). Não há seletor de Fonte/Opções dentro do embed: cada canal
+tem um único embed. O caminho antigo `/api/embedtv/resolve` só aceita
+`embedtv.cc`, por isso não serve para o rdembed — foi verificado, não assumido.
 
-Canais marcados 404/fora do ar na extração (BBB 2026, Paramount Network,
-Record MG, Comedy Central, Nickelodeon, Nick Jr.) continuam na lista e
-podem voltar a funcionar; as OPÇÕES 2+ do FuteMax nunca foram capturadas.
+5 canais falharam no teste de 2026-12-10 no navegador em nuvem (A&E:
+conexão recusada; Globo SP, Premiere 1 e SporTV: tela cinza / imagem
+quebrada; CNN Brasil: tela preta / iframe vazio) e continuam na lista com
+o status registrado; os outros 322 não foram testados individualmente e
+estão como “ativo na API”.
 
 ## Correr localmente
 
@@ -49,14 +51,14 @@ npm install
 npm run dev      # servidor Express em http://localhost:3000 (Vite + /api/*)
 npm run build    # vite build + ficheiro único SantsTV.html
 npm run preview  # serve dist/ (estático, sem /api/*)
-npm test         # testes dos utils (tsx --test) — 232 testes
+npm test         # testes dos utils (tsx --test) — 234 testes
 npm run lint     # tsc --noEmit
 ```
 
 ## Fontes de catálogo (só dados reais)
 
-- **FuteMax** (padrão): 153 canais locais em `public/futemax-channels.json`
-  (gerado de `futemaxtvs-lista-completa.csv`).
+- **Rei dos Embeds** (padrão): 327 canais locais em `public/reidosembeds-channels.json`
+  (gerado de `reidosembeds-lista-completa.csv`).
 - **Addons**: zero pré-instalados. O utilizador adiciona addons Stremio por
   URL de manifesto e addons Kodi (repositório, addon único, ZIP ou M3U).
 - **Xtream Codes / lista m3u**: configuráveis em Configurações › Fonte da lista.
@@ -105,15 +107,15 @@ npm run lint     # tsc --noEmit
 
 ## Estrutura (ficheiros novos/alterados no Pro Max)
 
-```src/utils/futemax.ts            loader + conversão da lista FuteMax (153 canais)
-src/utils/futemax.test.ts        testes da lista (153, categorias, embeds, sem Saimo)
-public/futemax-channels.json     a lista (única fonte padrão)
+```src/utils/futemax.ts            loader + conversão da lista Rei dos Embeds (327 canais)
+src/utils/futemax.test.ts        testes da lista (327, categorias, embeds, sem Saimo)
+public/reidosembeds-channels.json a lista (única fonte padrão)
 public/manifest.webmanifest      PWA Pro Max (+ icon-192/512.png, apple-touch-icon.png)
 public/logo.svg / favicon.svg    logo Pro Max
 src/components/SantsLogo.tsx     logo com selo PRO MAX dourado
 src/components/PlayerModal.tsx   modo iframe (fontes kind:'iframe')
 src/components/MiniLivePlayer.tsx pré-visualização por iframe
 src/services/storage.ts          fonte padrão 'futemax' (sem URL Saimo)
-src/App.tsx                      catálogo FuteMax, sem rails Filmes/Séries
+src/App.tsx                      catálogo Rei dos Embeds, sem rails Filmes/Séries
 src/components/HeaderNav.tsx     sem Filmes/Séries na navegação
 ```

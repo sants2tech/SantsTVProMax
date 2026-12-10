@@ -1,9 +1,11 @@
 // ---------------------------------------------------------------------------
-// SantsTV Pro Max — lista de canais FuteMax (lista local, sem rede externa)
-// Fonte: public/futemax-channels.json, gerado de futemaxtvs-lista-completa.csv
-// (153 entradas, verificadas em 2026-12-10 em https://futemaxtvs.rest/).
-// É a ÚNICA lista padrão do Pro Max: a lista Saimo (canais-saimo /
-// filmes-saimo) NÃO é carregada por omissão.
+// SantsTV Pro Max — lista de canais Rei dos Embeds (lista local, sem rede externa)
+// Fonte: public/reidosembeds-channels.json, gerado de
+// reidosembeds-lista-completa.csv (327 entradas, snapshot de 2026-12-10
+// de https://reidosembeds.lat/ — API https://reidosembeds.lat/api/channels).
+// O catálogo do site é dinâmico e mudou durante a extração; trate a lista
+// como o retrato de 2026-12-10. É a ÚNICA lista padrão do Pro Max: a lista
+// Saimo (canais-saimo / filmes-saimo) NÃO é carregada por omissão.
 //
 // Reprodução: cada entrada é um embed ReiDosEmbeds (https://v1.rdembed.online/<slug>).
 // Não há URL direta de stream (.m3u8) — o embed é uma página que só toca
@@ -20,7 +22,7 @@ import { slugifyName } from './santstvParser';
 export interface FutemaxChannelEntry {
   canal: string;
   categoria: string;
-  pagina_futemax: string;
+  pagina_reidosembeds: string;
   embed_opcao1: string;
   fonte_no_player: string;
   tipo: string;
@@ -36,9 +38,9 @@ export interface FutemaxCatalogFile {
   channels: FutemaxChannelEntry[];
 }
 
-export const FUTEMAX_CHANNELS_URL = '/futemax-channels.json';
+export const FUTEMAX_CHANNELS_URL = '/reidosembeds-channels.json';
 
-/** Sem EPG: a lista FuteMax não traz nenhuma fonte de guia. */
+/** Sem EPG: a lista Rei dos Embeds não traz nenhuma fonte de guia. */
 export const FUTEMAX_HAS_EPG = false;
 
 export function futemaxEntryToMediaItem(entry: FutemaxChannelEntry): MediaItem {
@@ -70,7 +72,7 @@ export function futemaxEntryToMediaItem(entry: FutemaxChannelEntry): MediaItem {
     embed_players: [entry.embed_opcao1, ...(entry.outros_embeds || [])],
     _futemaxStatus: entry.status_opcao1 || undefined,
     _futemaxFonte: entry.fonte_no_player || undefined,
-    _futemaxPagina: entry.pagina_futemax || undefined,
+    _futemaxPagina: entry.pagina_reidosembeds || undefined,
   };
 }
 
@@ -96,9 +98,9 @@ export async function loadFutemaxCatalog(): Promise<{
   items: MediaItem[];
 }> {
   const res = await fetch(FUTEMAX_CHANNELS_URL, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`Lista FuteMax indisponível (HTTP ${res.status}).`);
+  if (!res.ok) throw new Error(`Lista Rei dos Embeds indisponível (HTTP ${res.status}).`);
   const file = (await res.json()) as FutemaxCatalogFile;
   const section = futemaxCatalogToSection(file);
-  if (!section.items.length) throw new Error('Lista FuteMax vazia.');
+  if (!section.items.length) throw new Error('Lista Rei dos Embeds vazia.');
   return section;
 }

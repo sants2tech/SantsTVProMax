@@ -46,7 +46,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             Pesquisar
           </h1>
           <p className="text-xs text-[#8E9BB8] mt-0.5">
-            Encontre rapidamente canais ao vivo da lista FuteMax
+            Encontre rapidamente canais ao vivo da lista Rei dos Embeds
           </p>
         </div>
 
@@ -104,7 +104,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto sants-scroll px-4 sm:px-6 lg:px-8 py-5">
         {!query.trim() ? (
           <div className="py-16 px-4 text-center rounded-2xl bg-[#11182A] border border-white/[0.07] text-[#8E9BB8] text-sm">
-            Comece a digitar acima para pesquisar nos canais FuteMax.
+            Comece a digitar acima para pesquisar nos canais Rei dos Embeds.
           </div>
         ) : !scopedResults.length ? (
           <div className="py-16 px-4 text-center rounded-2xl bg-[#11182A] border border-white/[0.07] text-[#8E9BB8] text-sm">

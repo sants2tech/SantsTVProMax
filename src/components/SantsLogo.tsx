@@ -99,7 +99,7 @@ export const SantsLogo: React.FC<SantsLogoProps> = ({
           </span>
           {showTagline && (
             <span className="text-[9px] font-semibold tracking-[0.22em] uppercase text-[#8E9BB8] mt-1 whitespace-nowrap">
-              Canais ao vivo · FuteMax
+              Canais ao vivo · Rei dos Embeds
             </span>
           )}
         </div>

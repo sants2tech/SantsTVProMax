@@ -263,7 +263,7 @@ export const AddonsView: React.FC<AddonsViewProps> = ({
             }`}
           >
             <Tv className="w-3.5 h-3.5" />
-            <span>Lista FuteMax</span>
+            <span>Lista Rei dos Embeds</span>
           </button>
 
           <button
@@ -320,25 +320,27 @@ export const AddonsView: React.FC<AddonsViewProps> = ({
             </div>
           )}
 
-          {/* TAB 1: LISTA FUTEMAX (padrão do Pro Max, local) */}
+          {/* TAB 1: LISTA REI DOS EMBEDS (padrão do Pro Max, local) */}
           {activeTab === 'listas' && (
             <div className="p-5 rounded-2xl bg-[#11182A] border border-white/[0.08] space-y-4">
               <div>
                 <h2 className="font-display text-base font-bold text-white">
-                  Lista FuteMax — 153 canais ao vivo
+                  Lista Rei dos Embeds — 327 canais ao vivo
                 </h2>
                 <p className="text-xs text-[#8E9BB8] mt-1">
-                  Lista local do app (public/futemax-channels.json), verificada em
-                  2026-12-10 em futemaxtvs.rest. Sem EPG e sem filmes/séries em VOD:
+                  Lista local do app (public/reidosembeds-channels.json), snapshot de
+                  2026-12-10 de reidosembeds.lat. Sem EPG e sem filmes/séries em VOD:
                   o Pro Max é só canais ao vivo.
                 </p>
               </div>
               <p className="text-xs text-[#C8D2EA] leading-relaxed">
-                Categorias: Esportes, Filmes/Séries (em canais), TV Aberta,
-                Documentários/Variedades/Notícias e Infantil. Cada canal abre o
-                embed ReiDosEmbeds no player — a variante (“Fonte”) escolhe-se
-                dentro do player. Canais marcados 404/fora do ar na extração
-                continuam na lista e podem voltar a funcionar.
+                Categorias: Esportes, Variedades, Canais Abertos, Séries, Infantil,
+                Filmes, Adulto, Notícias, 24 Horas, MiamiTV, Realitys, Desenhos,
+                Documentários, Geral e Inglês. Cada canal abre o embed
+                ReiDosEmbeds no player — não há seletor de Fonte/Opções dentro
+                do embed. Os 5 canais que falharam no teste de 2026-12-10
+                (A&E, Globo SP, Premiere 1, SporTV e CNN Brasil) continuam na
+                lista e podem voltar a funcionar.
               </p>
             </div>
           )}

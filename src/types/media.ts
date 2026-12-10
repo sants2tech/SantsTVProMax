@@ -105,7 +105,7 @@ export interface MediaItem {
   santstv_shard?: string;
   /** Slug usado para casar o canal com o guia EPG. */
   epg_slug?: string;
-  /** SantsTV Pro Max — metadados da lista FuteMax (só nos canais FuteMax). */
+  /** SantsTV Pro Max — metadados da lista Rei dos Embeds (só nos canais da lista local). */
   _futemaxStatus?: string;
   _futemaxFonte?: string;
   _futemaxPagina?: string;
@@ -188,7 +188,7 @@ export interface ListSourcesConfig {
   m3uUrl?: string;
 }
 
-/** Fonte de onde vêm canais/filmes/séries: lista FuteMax (padrão do Pro Max), addons Stremio, addons Kodi, Xtream Codes ou lista m3u. A lista Saimo não é fonte do Pro Max. */
+/** Fonte de onde vêm canais/filmes/séries: lista Rei dos Embeds (padrão do Pro Max), addons Stremio, addons Kodi, Xtream Codes ou lista m3u. A lista Saimo não é fonte do Pro Max. */
 export type ListSourceKind = 'futemax' | 'stremio' | 'kodi' | 'xtream' | 'm3u';
 
 /** Credenciais de um painel Xtream Codes (guardadas só no dispositivo/conta do utilizador, nunca em código). */

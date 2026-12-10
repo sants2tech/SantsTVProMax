@@ -6,7 +6,7 @@
 // SportsView, HistoryView, ProfileView, SettingsView, AddonsView,
 // AuthGate, AuthBridgeView) e dos serviços intactos (firestoreUser,
 // storage, addonManager, catalog, epg, iptvFallback).
-// Dados: só catálogo real (lista local FuteMax + addons do utilizador); zero
+// Dados: só catálogo real (lista local Rei dos Embeds + addons do utilizador); zero
 // addons pré-instalados; nada de títulos/posters fictícios do PDF de design.
 // ---------------------------------------------------------------------------
 
@@ -360,9 +360,9 @@ export default function App(): React.ReactElement {
 
   // --- Catálogos -------------------------------------------------------------
   // Fonte da lista ativa (Configurações › Fonte da lista): 'futemax'
-  // (padrão do Pro Max) usa a lista local FuteMax de 153 canais, sem EPG
+  // (padrão do Pro Max) usa a lista local Rei dos Embeds de 327 canais, sem EPG
   // e sem VOD; os addons do utilizador misturam-se por cima. Qualquer
-  // outra fonte SUBSTITUI a FuteMax — o conteúdo vem SÓ dessa fonte.
+  // outra fonte SUBSTITUI a lista Rei dos Embeds — o conteúdo vem SÓ dessa fonte.
   const reloadCatalogs = useCallback(async () => {
     setLoadingCatalogs(true);
     try {
@@ -441,8 +441,8 @@ export default function App(): React.ReactElement {
         return;
       }
 
-      // --- FuteMax (padrão) / Addons Stremio / Addons Kodi ------------------
-      // Com a fonte ativa em 'stremio' ou 'kodi', a FuteMax nem é carregada:
+      // --- Rei dos Embeds (padrão) / Addons Stremio / Addons Kodi -------------
+      // Com a fonte ativa em 'stremio' ou 'kodi', a lista Rei dos Embeds nem é carregada:
       // o conteúdo vem só dos addons escolhidos. A lista Saimo não é fonte
       // do Pro Max e nunca é carregada aqui.
       let loaded = emptyLoadedCatalogs();
@@ -461,13 +461,13 @@ export default function App(): React.ReactElement {
                 categories: [],
                 items: [],
                 loaded: true,
-                error: 'O Pro Max é só canais ao vivo (FuteMax).',
+                error: 'O Pro Max é só canais ao vivo (Rei dos Embeds).',
               },
               series: {
                 categories: [],
                 items: [],
                 loaded: true,
-                error: 'O Pro Max é só canais ao vivo (FuteMax).',
+                error: 'O Pro Max é só canais ao vivo (Rei dos Embeds).',
               },
               kids: { categories: [], items: [], loaded: true, error: null },
             },
@@ -475,10 +475,10 @@ export default function App(): React.ReactElement {
             channelDB,
             events: [],
             errors: [],
-            loadedFrom: ['FuteMax'],
+            loadedFrom: ['Rei dos Embeds'],
           };
         } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Falha ao carregar a lista FuteMax.';
+          const msg = err instanceof Error ? err.message : 'Falha ao carregar a lista Rei dos Embeds.';
           setCatalogs(withSectionErrors(emptyLoadedCatalogs().catalogs, msg));
           setEpgMap({});
           setEvents([]);
@@ -1368,7 +1368,7 @@ export default function App(): React.ReactElement {
 
   const selectView = useCallback(
     (next: NavView, focus?: 'general' | 'parental') => {
-      // Pro Max com a fonte FuteMax é só canais: Filmes/Séries não existem
+      // Pro Max com a fonte Rei dos Embeds é só canais: Filmes/Séries não existem
       // aqui — a navegação cai no Ao vivo. Noutras fontes (Xtream/Stremio/
       // Kodi) as vistas de VOD continuam a funcionar.
       if (
@@ -1549,7 +1549,7 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {/* Vistas de VOD: só chegam aqui com outra fonte (Xtream/Stremio/Kodi); com a FuteMax o selectView desvia para 'canais'. */}
+        {/* Vistas de VOD: só chegam aqui com outra fonte (Xtream/Stremio/Kodi); com a lista Rei dos Embeds o selectView desvia para 'canais'. */}
         {(view === 'filmes' || view === 'series') && (
           <div className="px-4 sm:px-6 lg:px-8 py-5">
             <MediaGrid

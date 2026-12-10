@@ -79,7 +79,7 @@ export function loadListSources(uid?: string | null): ListSourcesConfig {
     null
   );
   const xtream = cfg?.xtream;
-  // Pro Max: a lista padrão é a FuteMax local — sem URL Saimo por omissão.
+  // Pro Max: a lista padrão é a lista local Rei dos Embeds — sem URL Saimo por omissão.
   return {
     channelsUrl: cfg?.channelsUrl?.trim() || '',
     vodUrl: cfg?.vodUrl?.trim() || '',

@@ -395,7 +395,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <h2 className="font-display text-base font-bold text-white">Fonte da lista</h2>
             </div>
             <p className="text-xs text-[#8E9BB8] mb-4">
-              Escolha de onde vêm os canais — a lista local FuteMax (153 canais,
+              Escolha de onde vêm os canais — a lista local Rei dos Embeds (327 canais,
               padrão do Pro Max), os addons Stremio, os addons Kodi, um painel
               Xtream Codes ou uma lista m3u. Só a fonte escolhida é usada;
               as outras não se misturam.
@@ -406,8 +406,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 [
                   {
                     kind: 'futemax',
-                    name: 'FuteMax — padrão',
-                    desc: '153 canais ao vivo da lista local FuteMax (sem EPG).',
+                    name: 'Rei dos Embeds — padrão',
+                    desc: '327 canais ao vivo da lista local Rei dos Embeds (sem EPG).',
                   },
                   {
                     kind: 'stremio',
@@ -461,9 +461,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {selected && opt.kind === 'futemax' && (
                       <div className="px-3.5 pb-3.5 pt-1 space-y-2">
                         <p className="text-[11px] text-[#8E9BB8]">
-                          Lista local com 153 canais (Esportes, TV Aberta, Filmes/Séries
-                          em canais, Documentários, Notícias e Infantil). Sem guia EPG:
-                          a FuteMax não traz programação.
+                          Lista local com 327 canais (Esportes, Variedades, Canais Abertos,
+                          Séries, Infantil, Filmes, Adulto, Notícias, 24 Horas,
+                          MiamiTV, Realitys, Desenhos, Documentários, Geral e
+                          Inglês). Sem guia EPG: a lista Rei dos Embeds não traz
+                          programação.
                         </p>
                       </div>
                     )}
