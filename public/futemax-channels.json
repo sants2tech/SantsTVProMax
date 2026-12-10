@@ -1,0 +1,1789 @@
+{
+  "source": "FuteMax (https://futemaxtvs.rest/)",
+  "verified": "2026-12-10",
+  "count": 153,
+  "channels": [
+    {
+      "canal": "Band Sports",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/band-sports-ao-vivo-113/",
+      "embed_opcao1": "https://v1.rdembed.online/bandsports",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "Nao foi possivel abrir a midia",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "BBB 2026",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/bbb-2026-ao-vivo-147/",
+      "embed_opcao1": "https://nossoplayeronlinehd.sbs/tv/bbb1",
+      "fonte_no_player": "(nenhuma)",
+      "tipo": "unico",
+      "status_opcao1": "FORA DO AR - dominio nao resolve",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Canal Off",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/canal-off-ao-vivo-114/",
+      "embed_opcao1": "https://v1.rdembed.online/canaloff",
+      "fonte_no_player": "Canal Off; Canal Off",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Cazé TV",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/cazetv-ao-vivo-115/",
+      "embed_opcao1": "https://v1.rdembed.online/cazetv",
+      "fonte_no_player": "Cazé TV",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Cazé TV 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/cazetv-ao-vivo-115/",
+      "embed_opcao1": "https://v1.rdembed.online/cazetv",
+      "fonte_no_player": "Cazé TV 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Cazé TV 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/cazetv-ao-vivo-115/",
+      "embed_opcao1": "https://v1.rdembed.online/cazetv",
+      "fonte_no_player": "Cazé TV 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Cazé TV 4",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/cazetv-ao-vivo-115/",
+      "embed_opcao1": "https://v1.rdembed.online/cazetv",
+      "fonte_no_player": "Cazé TV 4",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Cazé TV 5",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/cazetv-ao-vivo-115/",
+      "embed_opcao1": "https://v1.rdembed.online/cazetv",
+      "fonte_no_player": "Cazé TV 5",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Combate",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/combate-ao-vivo-116/",
+      "embed_opcao1": "https://v1.rdembed.online/combate",
+      "fonte_no_player": "Combate",
+      "tipo": "variante_de_player",
+      "status_opcao1": "Aguarde o evento ainda nao comecou",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn 10",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn 10",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn 4",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn 4",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn 5",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn 5",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn 6",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn 6",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn 7",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn 7",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn 8",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn 8",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Dazn 9",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dazn-ao-vivo-117/",
+      "embed_opcao1": "https://v1.rdembed.online/dazn",
+      "fonte_no_player": "Dazn 9",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Disney+",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/disney-ao-vivo-118/",
+      "embed_opcao1": "https://v1.rdembed.online/disneyplus1",
+      "fonte_no_player": "Disney+",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Disney+ 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/disney-ao-vivo-118/",
+      "embed_opcao1": "https://v1.rdembed.online/disneyplus1",
+      "fonte_no_player": "Disney+ 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Disney+ 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/disney-ao-vivo-118/",
+      "embed_opcao1": "https://v1.rdembed.online/disneyplus1",
+      "fonte_no_player": "Disney+ 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Disney+ 4",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/disney-ao-vivo-118/",
+      "embed_opcao1": "https://v1.rdembed.online/disneyplus1",
+      "fonte_no_player": "Disney+ 4",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Disney+ 5",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/disney-ao-vivo-118/",
+      "embed_opcao1": "https://v1.rdembed.online/disneyplus1",
+      "fonte_no_player": "Disney+ 5",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Disney+ 6",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/disney-ao-vivo-118/",
+      "embed_opcao1": "https://v1.rdembed.online/disneyplus1",
+      "fonte_no_player": "Disney+ 6",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Disney+ 7",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/disney-ao-vivo-118/",
+      "embed_opcao1": "https://v1.rdembed.online/disneyplus1",
+      "fonte_no_player": "Disney+ 7",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Disney+ 8",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/disney-ao-vivo-118/",
+      "embed_opcao1": "https://v1.rdembed.online/disneyplus1",
+      "fonte_no_player": "Disney+ 8",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "ESPN",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/espn-ao-vivo-119/",
+      "embed_opcao1": "https://v1.rdembed.online/espn",
+      "fonte_no_player": "ESPN",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/espn4; https://v1.rdembed.online/espn5; https://v1.rdembed.online/espn6",
+      "outros_embeds": [
+        "https://v1.rdembed.online/espn4",
+        "https://v1.rdembed.online/espn5",
+        "https://v1.rdembed.online/espn6"
+      ]
+    },
+    {
+      "canal": "ESPN 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/espn-ao-vivo-119/",
+      "embed_opcao1": "https://v1.rdembed.online/espn",
+      "fonte_no_player": "ESPN 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/espn4; https://v1.rdembed.online/espn5; https://v1.rdembed.online/espn6",
+      "outros_embeds": [
+        "https://v1.rdembed.online/espn4",
+        "https://v1.rdembed.online/espn5",
+        "https://v1.rdembed.online/espn6"
+      ]
+    },
+    {
+      "canal": "ESPN 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/espn-ao-vivo-119/",
+      "embed_opcao1": "https://v1.rdembed.online/espn",
+      "fonte_no_player": "ESPN 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/espn4; https://v1.rdembed.online/espn5; https://v1.rdembed.online/espn6",
+      "outros_embeds": [
+        "https://v1.rdembed.online/espn4",
+        "https://v1.rdembed.online/espn5",
+        "https://v1.rdembed.online/espn6"
+      ]
+    },
+    {
+      "canal": "ESPN 4",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/espn-4-ao-vivo-122/",
+      "embed_opcao1": "https://v1.rdembed.online/espn4",
+      "fonte_no_player": "ESPN 4",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/espn; https://v1.rdembed.online/espn5; https://v1.rdembed.online/espn6",
+      "outros_embeds": [
+        "https://v1.rdembed.online/espn",
+        "https://v1.rdembed.online/espn5",
+        "https://v1.rdembed.online/espn6"
+      ]
+    },
+    {
+      "canal": "ESPN 5",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/espn-5-ao-vivo-123/",
+      "embed_opcao1": "https://v1.rdembed.online/espn5",
+      "fonte_no_player": "ESPN 5",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/espn; https://v1.rdembed.online/espn4; https://v1.rdembed.online/espn6",
+      "outros_embeds": [
+        "https://v1.rdembed.online/espn",
+        "https://v1.rdembed.online/espn4",
+        "https://v1.rdembed.online/espn6"
+      ]
+    },
+    {
+      "canal": "ESPN 6",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/espn-6-ao-vivo-124/",
+      "embed_opcao1": "https://v1.rdembed.online/espn6",
+      "fonte_no_player": "ESPN 6",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/espn; https://v1.rdembed.online/espn4; https://v1.rdembed.online/espn5",
+      "outros_embeds": [
+        "https://v1.rdembed.online/espn",
+        "https://v1.rdembed.online/espn4",
+        "https://v1.rdembed.online/espn5"
+      ]
+    },
+    {
+      "canal": "Max",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/max-ao-vivo-125/",
+      "embed_opcao1": "https://v1.rdembed.online/max",
+      "fonte_no_player": "Max",
+      "tipo": "variante_de_player",
+      "status_opcao1": "THIS EVENT HAS ENDED",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Max 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/max-ao-vivo-125/",
+      "embed_opcao1": "https://v1.rdembed.online/max",
+      "fonte_no_player": "Max 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "THIS EVENT HAS ENDED",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Max 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/max-ao-vivo-125/",
+      "embed_opcao1": "https://v1.rdembed.online/max",
+      "fonte_no_player": "Max 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "THIS EVENT HAS ENDED",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Max 4",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/max-ao-vivo-125/",
+      "embed_opcao1": "https://v1.rdembed.online/max",
+      "fonte_no_player": "Max 4",
+      "tipo": "variante_de_player",
+      "status_opcao1": "THIS EVENT HAS ENDED",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Max 5",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/max-ao-vivo-125/",
+      "embed_opcao1": "https://v1.rdembed.online/max",
+      "fonte_no_player": "Max 5",
+      "tipo": "variante_de_player",
+      "status_opcao1": "THIS EVENT HAS ENDED",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Max 6",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/max-ao-vivo-125/",
+      "embed_opcao1": "https://v1.rdembed.online/max",
+      "fonte_no_player": "Max 6",
+      "tipo": "variante_de_player",
+      "status_opcao1": "THIS EVENT HAS ENDED",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Max 7",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/max-ao-vivo-125/",
+      "embed_opcao1": "https://v1.rdembed.online/max",
+      "fonte_no_player": "Max 7",
+      "tipo": "variante_de_player",
+      "status_opcao1": "THIS EVENT HAS ENDED",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "N Sports",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/n-sports-ao-vivo-132/",
+      "embed_opcao1": "https://v1.rdembed.online/nsports",
+      "fonte_no_player": "N Sports",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "N Sports 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/n-sports-ao-vivo-132/",
+      "embed_opcao1": "https://v1.rdembed.online/nsports",
+      "fonte_no_player": "N Sports 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "N Sports 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/n-sports-ao-vivo-132/",
+      "embed_opcao1": "https://v1.rdembed.online/nsports",
+      "fonte_no_player": "N Sports 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Paramount+",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/paramount-ao-vivo-133/",
+      "embed_opcao1": "https://v1.rdembed.online/paramount",
+      "fonte_no_player": "Paramount+",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Paramount+ 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/paramount-ao-vivo-133/",
+      "embed_opcao1": "https://v1.rdembed.online/paramount",
+      "fonte_no_player": "Paramount+ 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Paramount+ 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/paramount-ao-vivo-133/",
+      "embed_opcao1": "https://v1.rdembed.online/paramount",
+      "fonte_no_player": "Paramount+ 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Paramount+ 4",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/paramount-ao-vivo-133/",
+      "embed_opcao1": "https://v1.rdembed.online/paramount",
+      "fonte_no_player": "Paramount+ 4",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Premiere 1",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/premiere-clubes-ao-vivo-134/",
+      "embed_opcao1": "https://v1.rdembed.online/premiere",
+      "fonte_no_player": "Premiere 1",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe Premiere 1",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/premiere-2; https://v1.rdembed.online/premiere-3; https://v1.rdembed.online/premiere-4; https://v1.rdembed.online/premiere-8",
+      "outros_embeds": [
+        "https://v1.rdembed.online/premiere-2",
+        "https://v1.rdembed.online/premiere-3",
+        "https://v1.rdembed.online/premiere-4",
+        "https://v1.rdembed.online/premiere-8"
+      ]
+    },
+    {
+      "canal": "Premiere 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/premiere-2-ao-vivo-135/",
+      "embed_opcao1": "https://v1.rdembed.online/premiere-2",
+      "fonte_no_player": "Premiere 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/premiere; https://v1.rdembed.online/premiere-3; https://v1.rdembed.online/premiere-4; https://v1.rdembed.online/premiere-8",
+      "outros_embeds": [
+        "https://v1.rdembed.online/premiere",
+        "https://v1.rdembed.online/premiere-3",
+        "https://v1.rdembed.online/premiere-4",
+        "https://v1.rdembed.online/premiere-8"
+      ]
+    },
+    {
+      "canal": "Premiere 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/premiere-3-ao-vivo-136/",
+      "embed_opcao1": "https://v1.rdembed.online/premiere-3",
+      "fonte_no_player": "Premiere 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/premiere; https://v1.rdembed.online/premiere-2; https://v1.rdembed.online/premiere-4; https://v1.rdembed.online/premiere-8",
+      "outros_embeds": [
+        "https://v1.rdembed.online/premiere",
+        "https://v1.rdembed.online/premiere-2",
+        "https://v1.rdembed.online/premiere-4",
+        "https://v1.rdembed.online/premiere-8"
+      ]
+    },
+    {
+      "canal": "Premiere 4",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/premiere-4-ao-vivo-137/",
+      "embed_opcao1": "https://v1.rdembed.online/premiere-4",
+      "fonte_no_player": "Premiere 4",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/premiere; https://v1.rdembed.online/premiere-2; https://v1.rdembed.online/premiere-3; https://v1.rdembed.online/premiere-8",
+      "outros_embeds": [
+        "https://v1.rdembed.online/premiere",
+        "https://v1.rdembed.online/premiere-2",
+        "https://v1.rdembed.online/premiere-3",
+        "https://v1.rdembed.online/premiere-8"
+      ]
+    },
+    {
+      "canal": "Premiere 5",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/premiere-clubes-ao-vivo-134/",
+      "embed_opcao1": "https://v1.rdembed.online/premiere",
+      "fonte_no_player": "Premiere 5",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe Premiere 1",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/premiere-2; https://v1.rdembed.online/premiere-3; https://v1.rdembed.online/premiere-4; https://v1.rdembed.online/premiere-8",
+      "outros_embeds": [
+        "https://v1.rdembed.online/premiere-2",
+        "https://v1.rdembed.online/premiere-3",
+        "https://v1.rdembed.online/premiere-4",
+        "https://v1.rdembed.online/premiere-8"
+      ]
+    },
+    {
+      "canal": "Premiere 6",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/premiere-clubes-ao-vivo-134/",
+      "embed_opcao1": "https://v1.rdembed.online/premiere",
+      "fonte_no_player": "Premiere 6",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe Premiere 1",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/premiere-2; https://v1.rdembed.online/premiere-3; https://v1.rdembed.online/premiere-4; https://v1.rdembed.online/premiere-8",
+      "outros_embeds": [
+        "https://v1.rdembed.online/premiere-2",
+        "https://v1.rdembed.online/premiere-3",
+        "https://v1.rdembed.online/premiere-4",
+        "https://v1.rdembed.online/premiere-8"
+      ]
+    },
+    {
+      "canal": "Premiere 7",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/premiere-clubes-ao-vivo-134/",
+      "embed_opcao1": "https://v1.rdembed.online/premiere",
+      "fonte_no_player": "Premiere 7",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe Premiere 1",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/premiere-2; https://v1.rdembed.online/premiere-3; https://v1.rdembed.online/premiere-4; https://v1.rdembed.online/premiere-8",
+      "outros_embeds": [
+        "https://v1.rdembed.online/premiere-2",
+        "https://v1.rdembed.online/premiere-3",
+        "https://v1.rdembed.online/premiere-4",
+        "https://v1.rdembed.online/premiere-8"
+      ]
+    },
+    {
+      "canal": "Premiere 8",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/premiere-8-ao-vivo-141/",
+      "embed_opcao1": "https://v1.rdembed.online/premiere-8",
+      "fonte_no_player": "Premiere 8",
+      "tipo": "variante_de_player",
+      "status_opcao1": "Nao foi possivel abrir a midia",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/premiere; https://v1.rdembed.online/premiere-2; https://v1.rdembed.online/premiere-3; https://v1.rdembed.online/premiere-4",
+      "outros_embeds": [
+        "https://v1.rdembed.online/premiere",
+        "https://v1.rdembed.online/premiere-2",
+        "https://v1.rdembed.online/premiere-3",
+        "https://v1.rdembed.online/premiere-4"
+      ]
+    },
+    {
+      "canal": "Prime Video",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/amazon-prime-video-ao-vivo-112/",
+      "embed_opcao1": "https://v1.rdembed.online/primevideo",
+      "fonte_no_player": "Prime Video",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Prime Video 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/amazon-prime-video-ao-vivo-112/",
+      "embed_opcao1": "https://v1.rdembed.online/primevideo",
+      "fonte_no_player": "Prime Video 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Prime Video 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/amazon-prime-video-ao-vivo-112/",
+      "embed_opcao1": "https://v1.rdembed.online/primevideo",
+      "fonte_no_player": "Prime Video 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Prime Video 4",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/amazon-prime-video-ao-vivo-112/",
+      "embed_opcao1": "https://v1.rdembed.online/primevideo",
+      "fonte_no_player": "Prime Video 4",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "SporTV",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/sportv-ao-vivo-142/",
+      "embed_opcao1": "https://v1.rdembed.online/sportv",
+      "fonte_no_player": "SporTV",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/sportv2; https://v1.rdembed.online/sportv3",
+      "outros_embeds": [
+        "https://v1.rdembed.online/sportv2",
+        "https://v1.rdembed.online/sportv3"
+      ]
+    },
+    {
+      "canal": "SporTV 2",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/sportv-2-ao-vivo-143/",
+      "embed_opcao1": "https://v1.rdembed.online/sportv2",
+      "fonte_no_player": "SporTV 2",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/sportv; https://v1.rdembed.online/sportv3",
+      "outros_embeds": [
+        "https://v1.rdembed.online/sportv",
+        "https://v1.rdembed.online/sportv3"
+      ]
+    },
+    {
+      "canal": "SporTV 3",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/sportv-3-ao-vivo-144/",
+      "embed_opcao1": "https://v1.rdembed.online/sportv3",
+      "fonte_no_player": "SporTV 3",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/sportv; https://v1.rdembed.online/sportv2",
+      "outros_embeds": [
+        "https://v1.rdembed.online/sportv",
+        "https://v1.rdembed.online/sportv2"
+      ]
+    },
+    {
+      "canal": "SporTV 4",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/sportv-ao-vivo-142/",
+      "embed_opcao1": "https://v1.rdembed.online/sportv",
+      "fonte_no_player": "SporTV 4",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/sportv2; https://v1.rdembed.online/sportv3",
+      "outros_embeds": [
+        "https://v1.rdembed.online/sportv2",
+        "https://v1.rdembed.online/sportv3"
+      ]
+    },
+    {
+      "canal": "TNT",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/tnt-ao-vivo-145/",
+      "embed_opcao1": "https://v1.rdembed.online/tnt",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "UFC Fight Pass",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/combate-ao-vivo-116/",
+      "embed_opcao1": "https://v1.rdembed.online/combate",
+      "fonte_no_player": "UFC Fight Pass",
+      "tipo": "variante_de_player",
+      "status_opcao1": "Aguarde o evento ainda nao comecou",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "XSporTS",
+      "categoria": "Esportes",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/xsports-ao-vivo-146/",
+      "embed_opcao1": "https://v1.rdembed.online/xsports",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "A&E",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/ae-ao-vivo-153/",
+      "embed_opcao1": "https://v1.rdembed.online/ae",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "AMC",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/amc-ao-vivo-154/",
+      "embed_opcao1": "https://v1.rdembed.online/amc",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "AXN",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/axn-ao-vivo-155/",
+      "embed_opcao1": "https://v1.rdembed.online/axn",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Cinemax",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/cinemax-ao-vivo-156/",
+      "embed_opcao1": "https://v1.rdembed.online/cinemax",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Globoplay Novelas",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/globoplay-novelas-ao-vivo-157/",
+      "embed_opcao1": "https://v1.rdembed.online/globoplaynovelas",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "HBO",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/hbo-ao-vivo-158/",
+      "embed_opcao1": "https://v1.rdembed.online/hbo",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "HBO 2",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/hbo-2-ao-vivo-159/",
+      "embed_opcao1": "https://v1.rdembed.online/hbo2",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "HBO Family",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/hbo-family-ao-vivo-160/",
+      "embed_opcao1": "https://v1.rdembed.online/hbofamily",
+      "fonte_no_player": "(nao exibida - tela preta)",
+      "tipo": "sem_fonte_visivel",
+      "status_opcao1": "tela preta",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "HBO Mundi",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/hbo-mundi-ao-vivo-161/",
+      "embed_opcao1": "https://v1.rdembed.online/hbomundi",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "Nao foi possivel abrir a midia",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "HBO Plus",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/hbo-plus-ao-vivo-162/",
+      "embed_opcao1": "https://v1.rdembed.online/hboplus",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "HBO Pop",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/hbo-pop-ao-vivo-163/",
+      "embed_opcao1": "https://v1.rdembed.online/hbopop",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "Nao foi possivel abrir a midia",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "HBO Signature",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/hbo-signature-ao-vivo-164/",
+      "embed_opcao1": "https://v1.rdembed.online/hbosignature",
+      "fonte_no_player": "HBO Signature; HBO Signature",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "HBO Xtreme",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/hbo-xtreme-ao-vivo-165/",
+      "embed_opcao1": "https://v1.rdembed.online/hboxtreme",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Megapix",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/megapix-ao-vivo-166/",
+      "embed_opcao1": "https://v1.rdembed.online/megapix",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Paramount Network",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/paramount-network-ao-vivo-167/",
+      "embed_opcao1": "https://v1.rdembed.online/paramountnetwork",
+      "fonte_no_player": "(nenhuma visivel)",
+      "tipo": "unico",
+      "status_opcao1": "404 embed inexistente",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Sony Channel",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/sony-channel-ao-vivo-168/",
+      "embed_opcao1": "https://v1.rdembed.online/sony",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "player exibe Sony",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Space",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/space-ao-vivo-169/",
+      "embed_opcao1": "https://v1.rdembed.online/space",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "Nao foi possivel abrir a midia",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Studio Universal",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/studio-universal-ao-vivo-170/",
+      "embed_opcao1": "https://v1.rdembed.online/studiouniversal",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Telecine Action",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/telecine-action-ao-vivo-171/",
+      "embed_opcao1": "https://v1.rdembed.online/telecineaction",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Telecine Cult",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/telecine-cult-ao-vivo-172/",
+      "embed_opcao1": "https://v1.rdembed.online/telecinecult",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Telecine Fun",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/telecine-fun-ao-vivo-173/",
+      "embed_opcao1": "https://v1.rdembed.online/telecinefun",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Telecine Pipoca",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/telecine-pipoca-ao-vivo-174/",
+      "embed_opcao1": "https://v1.rdembed.online/telecinepipoca",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Telecine Premium",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/telecine-premium-ao-vivo-175/",
+      "embed_opcao1": "https://v1.rdembed.online/telecinepremium",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Telecine Touch",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/telecine-touch-ao-vivo-176/",
+      "embed_opcao1": "https://v1.rdembed.online/telecinetouch",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "TNT Novelas",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/tnt-novelas-ao-vivo-177/",
+      "embed_opcao1": "https://v1.rdembed.online/tntnovelas",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "TNT Séries",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/tnt-series-ao-vivo-178/",
+      "embed_opcao1": "https://v1.rdembed.online/tntseries",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Universal TV",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/universal-tv-ao-vivo-179/",
+      "embed_opcao1": "https://v1.rdembed.online/universaltv",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Warner Channel",
+      "categoria": "Filmes/Series",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/warner-channel-ao-vivo-180/",
+      "embed_opcao1": "https://v1.rdembed.online/warner",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "player exibe Warner",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Band BA",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/band-sp-ao-vivo-181/",
+      "embed_opcao1": "https://v1.rdembed.online/bandsp",
+      "fonte_no_player": "Band BA",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Band PA",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/band-sp-ao-vivo-181/",
+      "embed_opcao1": "https://v1.rdembed.online/bandsp",
+      "fonte_no_player": "Band PA",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Band PB",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/band-sp-ao-vivo-181/",
+      "embed_opcao1": "https://v1.rdembed.online/bandsp",
+      "fonte_no_player": "Band PB",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Band PE",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/band-sp-ao-vivo-181/",
+      "embed_opcao1": "https://v1.rdembed.online/bandsp",
+      "fonte_no_player": "Band PE",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Band SP",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/band-sp-ao-vivo-181/",
+      "embed_opcao1": "https://v1.rdembed.online/bandsp",
+      "fonte_no_player": "Band SP",
+      "tipo": "variante_de_player",
+      "status_opcao1": "transmitindo",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "CATVE",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/tv-cultura-ao-vivo-191/",
+      "embed_opcao1": "https://v1.rdembed.online/tvcultura",
+      "fonte_no_player": "CATVE",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Globo BA",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/globo-mg-ao-vivo-182/",
+      "embed_opcao1": "https://v1.rdembed.online/globomg",
+      "fonte_no_player": "Globo BA",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/globorj",
+      "outros_embeds": [
+        "https://v1.rdembed.online/globorj"
+      ]
+    },
+    {
+      "canal": "Globo DF",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/globo-rj-ao-vivo-183/",
+      "embed_opcao1": "https://v1.rdembed.online/globorj",
+      "fonte_no_player": "Globo DF",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/globosp",
+      "outros_embeds": [
+        "https://v1.rdembed.online/globosp"
+      ]
+    },
+    {
+      "canal": "Globo MG",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/globo-mg-ao-vivo-182/",
+      "embed_opcao1": "https://v1.rdembed.online/globomg",
+      "fonte_no_player": "Globo MG",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/globorj; https://v1.rdembed.online/globosp",
+      "outros_embeds": [
+        "https://v1.rdembed.online/globorj",
+        "https://v1.rdembed.online/globosp"
+      ]
+    },
+    {
+      "canal": "Globo RJ",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/globo-rj-ao-vivo-183/",
+      "embed_opcao1": "https://v1.rdembed.online/globorj",
+      "fonte_no_player": "Globo RJ",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/globomg; https://v1.rdembed.online/globosp",
+      "outros_embeds": [
+        "https://v1.rdembed.online/globomg",
+        "https://v1.rdembed.online/globosp"
+      ]
+    },
+    {
+      "canal": "Globo RS",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/globo-rs-ao-vivo-184/",
+      "embed_opcao1": "https://v1.rdembed.online/globors",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Globo SP",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/globo-sp-ao-vivo-185/",
+      "embed_opcao1": "https://v1.rdembed.online/globosp",
+      "fonte_no_player": "Globo SP",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/globomg; https://v1.rdembed.online/globorj",
+      "outros_embeds": [
+        "https://v1.rdembed.online/globomg",
+        "https://v1.rdembed.online/globorj"
+      ]
+    },
+    {
+      "canal": "Record MG",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-mg-ao-vivo-186/",
+      "embed_opcao1": "https://v1.rdembed.online/recordmg",
+      "fonte_no_player": "(nenhuma visivel)",
+      "tipo": "unico",
+      "status_opcao1": "404 embed inexistente",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Record MT",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-rj-ao-vivo-187/",
+      "embed_opcao1": "https://v1.rdembed.online/recordro",
+      "fonte_no_player": "Record MT",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe Record RO - sem feed proprio Record RJ",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/recordsp",
+      "outros_embeds": [
+        "https://v1.rdembed.online/recordsp"
+      ]
+    },
+    {
+      "canal": "Record PB",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-rj-ao-vivo-187/",
+      "embed_opcao1": "https://v1.rdembed.online/recordro",
+      "fonte_no_player": "Record PB",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe Record RO - sem feed proprio Record RJ",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/recordsp",
+      "outros_embeds": [
+        "https://v1.rdembed.online/recordsp"
+      ]
+    },
+    {
+      "canal": "Record RJ",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-rj-ao-vivo-187/",
+      "embed_opcao1": "https://v1.rdembed.online/recordro",
+      "fonte_no_player": "Record RO (nao ha feed proprio Record RJ)",
+      "tipo": "sem_feed_proprio",
+      "status_opcao1": "player exibe Record RO - sem feed proprio Record RJ",
+      "observacao": "A OPÇÃO 1 carrega o feed Record RO; variantes Record RO/RN/MT/SP/PB estao listadas separadamente.",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Record RN",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-rj-ao-vivo-187/",
+      "embed_opcao1": "https://v1.rdembed.online/recordro",
+      "fonte_no_player": "Record RN",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe Record RO - sem feed proprio Record RJ",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/recordsp",
+      "outros_embeds": [
+        "https://v1.rdembed.online/recordsp"
+      ]
+    },
+    {
+      "canal": "Record RO",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-rj-ao-vivo-187/",
+      "embed_opcao1": "https://v1.rdembed.online/recordro",
+      "fonte_no_player": "Record RO",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe Record RO - sem feed proprio Record RJ",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/recordsp",
+      "outros_embeds": [
+        "https://v1.rdembed.online/recordsp"
+      ]
+    },
+    {
+      "canal": "Record SP",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-sp-ao-vivo-188/",
+      "embed_opcao1": "https://v1.rdembed.online/recordsp",
+      "fonte_no_player": "Record SP",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "Outros embeds com essa fonte: https://v1.rdembed.online/recordro",
+      "outros_embeds": [
+        "https://v1.rdembed.online/recordro"
+      ]
+    },
+    {
+      "canal": "RedeTV",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/redetv-ao-vivo-189/",
+      "embed_opcao1": "https://v1.rdembed.online/redetv",
+      "fonte_no_player": "RedeTV",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "RedeTV PB",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/redetv-ao-vivo-189/",
+      "embed_opcao1": "https://v1.rdembed.online/redetv",
+      "fonte_no_player": "RedeTV PB",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "RedeTV PI",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/redetv-ao-vivo-189/",
+      "embed_opcao1": "https://v1.rdembed.online/redetv",
+      "fonte_no_player": "RedeTV PI",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "SBT",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/sbt-sp-ao-vivo-190/",
+      "embed_opcao1": "https://v1.rdembed.online/sbt",
+      "fonte_no_player": "SBT",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe SBT",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "SBT PI",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/sbt-sp-ao-vivo-190/",
+      "embed_opcao1": "https://v1.rdembed.online/sbt",
+      "fonte_no_player": "SBT PI",
+      "tipo": "variante_de_player",
+      "status_opcao1": "player exibe SBT",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "TV Cultura",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/tv-cultura-ao-vivo-191/",
+      "embed_opcao1": "https://v1.rdembed.online/tvcultura",
+      "fonte_no_player": "TV Cultura",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "TV Futuro",
+      "categoria": "TV Aberta",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/tv-cultura-ao-vivo-191/",
+      "embed_opcao1": "https://v1.rdembed.online/tvcultura",
+      "fonte_no_player": "TV Futuro",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Adult Swim",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/adult-swim-ao-vivo-192/",
+      "embed_opcao1": "https://v1.rdembed.online/adultswim",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Animal Planet",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/animal-planet-ao-vivo-193/",
+      "embed_opcao1": "https://v1.rdembed.online/animalplanet",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "BandNews",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/bandnews-ao-vivo-209/",
+      "embed_opcao1": "https://v1.rdembed.online/bandnews",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "CNN Brasil",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/cnn-brasil-ao-vivo-210/",
+      "embed_opcao1": "https://v1.rdembed.online/cnnbrasil",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Comedy Central",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/comedy-central-ao-vivo-194/",
+      "embed_opcao1": "https://v1.rdembed.online/comedycentral",
+      "fonte_no_player": "(nenhuma visivel)",
+      "tipo": "unico",
+      "status_opcao1": "404 embed inexistente",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Discovery Channel",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/discovery-channel-ao-vivo-195/",
+      "embed_opcao1": "https://v1.rdembed.online/discoverychannel",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Discovery Home & Health",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/discovery-home-health-ao-vivo-196/",
+      "embed_opcao1": "https://v1.rdembed.online/discoveryheh",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Discovery Science",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/discovery-science-ao-vivo-198/",
+      "embed_opcao1": "https://v1.rdembed.online/discoveryscience",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Discovery Theater",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/discovery-theater-ao-vivo-199/",
+      "embed_opcao1": "https://v1.rdembed.online/discoverytheater",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Discovery Turbo",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/discovery-turbo-ao-vivo-200/",
+      "embed_opcao1": "https://v1.rdembed.online/discoveryturbo",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Discovery World",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/discovery-world-ao-vivo-201/",
+      "embed_opcao1": "https://v1.rdembed.online/discoveryworld",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Food Network",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/food-network-ao-vivo-202/",
+      "embed_opcao1": "https://v1.rdembed.online/foodnetwork",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "GloboNews",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/globonews-ao-vivo-211/",
+      "embed_opcao1": "https://v1.rdembed.online/globonews",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "GNT",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/gnt-ao-vivo-203/",
+      "embed_opcao1": "https://v1.rdembed.online/gnt",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "HGTV",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/hgtv-ao-vivo-204/",
+      "embed_opcao1": "https://v1.rdembed.online/hgtv",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "History",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/history-ao-vivo-205/",
+      "embed_opcao1": "https://v1.rdembed.online/history",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "History 2",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/history-2-ao-vivo-206/",
+      "embed_opcao1": "https://v1.rdembed.online/history2",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Investigation Discovery",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/investigation-discovery-ao-vivo-197/",
+      "embed_opcao1": "https://v1.rdembed.online/discoveryid",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "player exibe Discovery ID",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Jovem Pan News",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/jovem-pan-news-ao-vivo-212/",
+      "embed_opcao1": "https://v1.rdembed.online/jovempannews",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "MTV",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/mtv-ao-vivo-207/",
+      "embed_opcao1": "https://v1.rdembed.online/mtv",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Multishow",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/multishow-ao-vivo-208/",
+      "embed_opcao1": "https://v1.rdembed.online/multishow",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Record News",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-news-ao-vivo-213/",
+      "embed_opcao1": "https://v1.rdembed.online/recordnews",
+      "fonte_no_player": "Record News",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Record News [Alt 2]",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-news-ao-vivo-213/",
+      "embed_opcao1": "https://v1.rdembed.online/recordnews",
+      "fonte_no_player": "Record News [Alt 2]",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Record News [Alt]",
+      "categoria": "Documentarios/Variedades/Noticias",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/record-news-ao-vivo-213/",
+      "embed_opcao1": "https://v1.rdembed.online/recordnews",
+      "fonte_no_player": "Record News [Alt]",
+      "tipo": "variante_de_player",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Cartoon Network",
+      "categoria": "Infantil",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/cartoon-network-ao-vivo-215/",
+      "embed_opcao1": "https://v1.rdembed.online/cartoonnetwork",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Cartoonito",
+      "categoria": "Infantil",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/cartoonito-ao-vivo-214/",
+      "embed_opcao1": "https://v1.rdembed.online/cartoonito",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Discovery Kids",
+      "categoria": "Infantil",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/discovery-kids-ao-vivo-216/",
+      "embed_opcao1": "https://v1.rdembed.online/discoverykids",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "DreamWorks",
+      "categoria": "Infantil",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/dreamworks-ao-vivo-217/",
+      "embed_opcao1": "https://v1.rdembed.online/dreamworks",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Gloob",
+      "categoria": "Infantil",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/gloob-ao-vivo-218/",
+      "embed_opcao1": "https://v1.rdembed.online/gloob",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Gloobinho",
+      "categoria": "Infantil",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/gloobinho-ao-vivo-219/",
+      "embed_opcao1": "https://v1.rdembed.online/gloobinho",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Nick Jr.",
+      "categoria": "Infantil",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/nick-jr-ao-vivo-221/",
+      "embed_opcao1": "https://v1.rdembed.online/nickjr",
+      "fonte_no_player": "(nenhuma visivel)",
+      "tipo": "unico",
+      "status_opcao1": "404 embed inexistente",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Nickelodeon",
+      "categoria": "Infantil",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/nickelodeon-ao-vivo-220/",
+      "embed_opcao1": "https://v1.rdembed.online/nickelodeon",
+      "fonte_no_player": "(nenhuma visivel)",
+      "tipo": "unico",
+      "status_opcao1": "404 embed inexistente",
+      "observacao": "",
+      "outros_embeds": []
+    },
+    {
+      "canal": "Tooncast",
+      "categoria": "Infantil",
+      "pagina_futemax": "https://futemaxtvs.rest/2026/10/28/tooncast-ao-vivo-222/",
+      "embed_opcao1": "https://v1.rdembed.online/tooncast",
+      "fonte_no_player": "(unica)",
+      "tipo": "unico",
+      "status_opcao1": "ok",
+      "observacao": "",
+      "outros_embeds": []
+    }
+  ]
+}

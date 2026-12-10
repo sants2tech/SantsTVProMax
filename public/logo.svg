@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" width="320" height="96">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#286BFF"/><stop offset="55%" stop-color="#5D64FF"/><stop offset="100%" stop-color="#8B5CFF"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F5B301"/><stop offset="100%" stop-color="#FFD34D"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="96" rx="20" fill="#080B16"/>
+  <g transform="translate(14,18)">
+    <path d="M14 5C12 3.5 9 5 9 8V52C9 55 12 56.5 14 55L54 32C56 30.5 56 27.5 54 26L14 5Z" fill="none" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M14 5C12 3.5 9 5 9 8V52C9 55 12 56.5 14 55L54 32C56 30.5 56 27.5 54 26L14 5Z" fill="url(#g)"/>
+    <path d="M18 14V46L40 30L18 14Z" fill="#F4F7FF"/>
+    <circle cx="52" cy="30" r="3.5" fill="url(#gold)"/>
+  </g>
+  <text x="92" y="48" font-family="Arial, sans-serif" font-size="34" font-weight="800" fill="#F4F7FF">Sants<tspan fill="#286BFF">TV</tspan></text>
+  <rect x="92" y="58" width="86" height="20" rx="10" fill="#F5B301"/>
+  <text x="135" y="73" font-family="Arial, sans-serif" font-size="13" font-weight="800" fill="#080B16" text-anchor="middle">PRO MAX</text>
+</svg>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SantsTV+ — pacote Samsung Smart TV (Tizen)
+  ============================================================
+  - O pacote NÃO traz o site dentro: o index.html abre o site ao vivo
+    (https://santstv-plus.vercel.app/) num iframe em ecrã inteiro.
+    Assim, cada publicação do site chega à TV sozinha, sem novo .wgt.
+  - Versão do pacote: igual à versão do site (1.4.1). Quando o pacote
+    mudar (ex.: novo ícone), suba a versão aqui e no README.md.
+  - ID da app: o pacote tem de ter exatamente 10 letras/dígitos
+    (SantsTVApp) + "." + nome (SantsTVPlus). NÃO mude este ID depois
+    de instalar na TV: a TV recusa instalar por cima um pacote com o
+    mesmo ID assinado por outro certificado de autor.
+  - required_version 6.5 = Tizen 6.5 (TVs Samsung de 2022, Chromium M85).
+    O site usa JavaScript moderno (??, ?., ?=) que precisa de Chromium
+    80 ou mais recente; TVs de 2021 (Tizen 6.0, M76) e anteriores não
+    conseguem correr o site e ficam na tela preta. Ver README.md.
+-->
+<widget xmlns="http://www.w3.org/ns/widgets"
+        xmlns:tizen="http://tizen.org/ns/widgets"
+        id="SantsTVApp.SantsTVPlus"
+        version="1.4.1"
+        viewmodes="fullscreen">
+  <tizen:application id="SantsTVApp.SantsTVPlus"
+                     package="SantsTVApp"
+                     required_version="6.5"/>
+  <content src="index.html"/>
+  <icon src="icon.png"/>
+  <name>SantsTV+</name>
+  <description>SantsTV+ — TV ao vivo, filmes, séries e futebol. Abre o site SantsTV+ e fica sempre atualizado.</description>
+  <author href="https://santstv-plus.vercel.app">SantsTV</author>
+  <tizen:profile name="tv"/>
+  <!-- Só o privilégio de internet (nível público): o app só precisa de rede.
+       Não declarar privilégios que não se usam evita subir o nível do
+       certificado exigido na assinatura. -->
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <!-- Origem do site ao vivo (o iframe). O site não envia X-Frame-Options
+       nem CSP frame-ancestors, por isso o iframe carrega. -->
+  <access origin="https://santstv-plus.vercel.app" subdomains="true"/>
+  <!-- hwkey-event=enable: a TV entrega o evento `tizenhwkey` (tecla Voltar
+       do controlo) à app; o site trata-o e o Voltar funciona. -->
+  <tizen:setting screen-orientation="landscape"
+               context-menu="disable"
+               background-support="disable"
+               encryption="disable"
+               install-location="auto"
+               hwkey-event="enable"/>
+  <tizen:metadata key="http://samsung.com/tv/metadata/prelaunch.support" value="false"/>
+</widget>
