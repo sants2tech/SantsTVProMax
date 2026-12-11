@@ -130,22 +130,24 @@ async function postRef(ref: string, playerUrl: string): Promise<string | null> {
   }
 }
 
-/** Playlist com segmentos/chaves reescritos para o /api/proxy. */
-function rewritePlaylist(
-  playlistText: string,
-  playlistUrl: string,
-  origin: string,
-  slug: string,
-  streamIndex: number
-): string {
-  const proxied = (raw: string): string => {
-    let resolved = raw;
+/**
+ * Playlist com segmentos/chaves absolutizados para busca DIRETA pelo
+ * navegador. Segmentos via servidor estão provados mortos: 403 tanto
+ * via /api/proxy como re-resolvendo na invocação do segmento (mesmo
+ * trocando pelo equivalente da playlist fresca) e 403 direto da VM —
+ * o host dos segmentos bloqueia IP de datacenter. No aparelho do
+ * utilizador (IP residencial, onde o embed toca) a busca direta é a
+ * única hipótese; se o token também estiver ligado ao IP do POST,
+ * falha e o cliente cai para o iframe (fallback). Só o teste no
+ * aparelho decide — não está provado.
+ */
+function rewritePlaylist(playlistText: string, playlistUrl: string): string {
+  const absolutize = (raw: string): string => {
     try {
-      resolved = new URL(raw, playlistUrl).toString();
+      return new URL(raw, playlistUrl).toString();
     } catch {
       return raw;
     }
-    return `${origin}/api/embed-resolve?slug=${encodeURIComponent(slug)}&stream=${streamIndex}&seg=${encodeURIComponent(resolved)}`;
   };
   return String(playlistText || '')
     .split(/\r?\n/)
@@ -154,9 +156,9 @@ function rewritePlaylist(
       if (!trimmed) return line;
       if (trimmed.startsWith('#')) {
         const keyMatch = trimmed.match(/^(#EXT-X-KEY:[^]*?URI=")([^"]+)(".*)$/);
-        return keyMatch ? `${keyMatch[1]}${proxied(keyMatch[2])}${keyMatch[3]}` : line;
+        return keyMatch ? `${keyMatch[1]}${absolutize(keyMatch[2])}${keyMatch[3]}` : line;
       }
-      return proxied(trimmed);
+      return absolutize(trimmed);
     })
     .join('\n');
 }
@@ -309,11 +311,8 @@ export default async function handler(req: any, res: any): Promise<void> {
           return;
         }
         const text = await upstream.text();
-        const proto = req.headers?.['x-forwarded-proto'] || 'https';
-        const host = req.headers?.['x-forwarded-host'] || req.headers?.host || '';
-        const origin = host ? `${proto}://${host}` : '';
         res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-        res.status(200).send(rewritePlaylist(text, upstream.url || src, origin, slug, streamIndex));
+        res.status(200).send(rewritePlaylist(text, upstream.url || src));
         return;
       } finally {
         clearTimeout(timeout);

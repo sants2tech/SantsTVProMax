@@ -76,9 +76,11 @@ Dois níveis de autoplay, por canal:
   POST (403 de outro IP, verificado ao vivo em 2026-12-11), por isso o
   player toca o modo stream do resolvedor
   (`/api/embed-resolve?slug=&stream=<índice>`), que re-resolve e busca
-  a playlist na mesma invocação; os segmentos também estão ligados ao
-  IP (403 via proxy, verificado), por isso cada segmento re-resolve e
-  é buscado na invocação que fez esse POST (`&seg=<url>`). **Fallback obrigatório:** se a
+  a playlist na mesma invocação (playlist 200 verificada ao vivo). Os
+  segmentos vão diretos do navegador: via servidor estão provados
+  mortos (403 de IP de datacenter, verificado de três maneiras); no IP
+  residencial do aparelho podem funcionar, como o embed funciona lá —
+  **não está provado**, só o teste no aparelho decide. **Fallback obrigatório:** se a
   resolução ou a reprodução falhar, cai para o iframe embed atual
   (**sem sandbox** — a sandbox faz o rdembed redirecionar para o
   diretório "Rei dos Embeds" em vez do canal, verificado em 2026-12-10),
