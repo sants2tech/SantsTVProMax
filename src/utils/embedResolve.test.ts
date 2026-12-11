@@ -1,0 +1,122 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import {
+  embedResolveSlugFor,
+  extractIframeSrc,
+  isValidEmbedSlug,
+  parseEmbedPlayerSources,
+  rdembedSlug,
+  resolvedEmbedToStreamSources,
+} from './embedResolve.ts';
+import { futemaxCatalogToSection } from './futemax.ts';
+import type { FutemaxCatalogFile } from './futemax.ts';
+
+// Fixtures no formato verificado em 2026-12-11 (afazenda/appletv2/
+// bandba/espn): página exterior com iframe __play, __play com iframe
+// penterosa, player com `var sources = [...]`.
+const OUTER_HTML = `<html><head><title>A Fazenda</title></head><body>
+<script>function detectSandbox(){return window.frameElement&&window.frameElement.hasAttribute('sandbox')}</script>
+<iframe src="https://v1.rdembed.online/__play/afazenda?pt=AAA&amp;pc=BBB&amp;ib=CCC" allowfullscreen></iframe>
+</body></html>`;
+
+const PLAY_HTML = `<html><body>
+<iframe src="https://penterosa.lat/?TOKEN123" allow="autoplay; fullscreen"></iframe>
+</body></html>`;
+
+const PLAYER_HTML = `<html><head><script>
+var __PLAY_AUTOPLAY_ENABLED = false;
+var __PLAY_VAST_ACTIVE = true;
+var sources = [{"label":"A Fazenda","type":"application/x-mpegURL","ref":"/abc123","src":""},{"label":"A Fazenda 2","type":"application/x-mpegURL","ref":"/def456","src":""}];
+</script></head><body><video></video></body></html>`;
+
+test('embedResolve: passo 1 — iframe __play da página exterior (com &amp; descodificado)', () => {
+  assert.equal(
+    extractIframeSrc(OUTER_HTML),
+    'https://v1.rdembed.online/__play/afazenda?pt=AAA&pc=BBB&ib=CCC'
+  );
+});
+
+test('embedResolve: passo 2 — iframe penterosa da página __play', () => {
+  assert.equal(extractIframeSrc(PLAY_HTML), 'https://penterosa.lat/?TOKEN123');
+  assert.equal(extractIframeSrc('<html>sem iframe</html>'), null);
+});
+
+test('embedResolve: passo 3 — var sources do player (variantes = Fonte)', () => {
+  const sources = parseEmbedPlayerSources(PLAYER_HTML);
+  assert.equal(sources.length, 2);
+  assert.deepEqual(sources[0], {
+    label: 'A Fazenda',
+    type: 'application/x-mpegURL',
+    ref: '/abc123',
+  });
+  assert.equal(sources[1].label, 'A Fazenda 2');
+  // Sem sources / JSON partido / ref absoluto: lista vazia, nunca crash.
+  assert.deepEqual(parseEmbedPlayerSources('<html></html>'), []);
+  assert.deepEqual(parseEmbedPlayerSources('var sources = [{quebrado];'), []);
+  assert.deepEqual(
+    parseEmbedPlayerSources('var sources = [{"label":"X","ref":"https://outro.example/x"}];'),
+    []
+  );
+});
+
+test('embedResolve: slug rdembed e validação', () => {
+  assert.equal(rdembedSlug('https://v1.rdembed.online/afazenda'), 'afazenda');
+  assert.equal(rdembedSlug('https://v1.rdembed.online/bandba/'), 'bandba');
+  assert.equal(rdembedSlug('https://v1.rdembed.online/__play/afazenda?pt=x'), null);
+  assert.equal(rdembedSlug('https://exemplo.com/afazenda'), null);
+  assert.equal(isValidEmbedSlug('afazenda'), true);
+  assert.equal(isValidEmbedSlug('../etc'), false);
+  assert.equal(isValidEmbedSlug('a b'), false);
+  assert.equal(isValidEmbedSlug(''), false);
+});
+
+test('embedResolve: fontes resolvidas viram fontes de vídeo HLS via proxy (referer penterosa)', () => {
+  const sources = resolvedEmbedToStreamSources([
+    { label: 'A Fazenda', type: 'application/x-mpegURL', src: 'https://cdn.example/stream?token=x' },
+    { label: 'Má', src: 'http://inseguro.example/x' },
+  ]);
+  assert.equal(sources.length, 1);
+  assert.equal(sources[0].kind, 'video');
+  assert.equal(sources[0].isHls, true);
+  assert.equal(sources[0].referer, 'https://penterosa.lat/');
+  assert.equal(sources[0].label, 'A Fazenda');
+  // Resolução falhada/vazia: [] — o cliente cai para o iframe embed.
+  assert.deepEqual(resolvedEmbedToStreamSources([]), []);
+  assert.deepEqual(resolvedEmbedToStreamSources(null), []);
+  assert.deepEqual(resolvedEmbedToStreamSources(undefined), []);
+});
+
+test('embedResolve: só canais só-embed resolvem; com link direto mantêm o comportamento atual', () => {
+  const jsonPath = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../../public/reidosembeds-channels.json'
+  );
+  const file = JSON.parse(readFileSync(jsonPath, 'utf-8')) as FutemaxCatalogFile;
+  const section = futemaxCatalogToSection(file);
+  let embedOnly = 0;
+  let withDirect = 0;
+  for (const item of section.items) {
+    const sources = item.santstv_sources || [];
+    const slug = embedResolveSlugFor(sources);
+    if (sources[0]?.kind === 'iframe') {
+      embedOnly += 1;
+      assert.ok(slug, item.name);
+      assert.equal(sources[0].resolveSlug, slug, item.name);
+    } else {
+      withDirect += 1;
+      assert.equal(slug, null, item.name);
+      assert.equal(sources.find((s) => s.kind === 'iframe')?.resolveSlug, undefined, item.name);
+    }
+  }
+  assert.equal(embedOnly, 192);
+  assert.equal(withDirect, 135);
+  // Os 8 diretos novos de 2026-12-11 (playlists 200 #EXTM3U verificadas).
+  for (const name of ['Max 2', 'Max 3', 'Max 4', 'Max 5', 'Paramount+ 3', 'Canal E!', 'Futura', 'Gazeta']) {
+    const item = section.items.find((i) => i.name === name)!;
+    assert.equal(item.santstv_sources![0].kind, 'video', name);
+    assert.ok(item.santstv_sources![0].url.startsWith('https://live.lixe.net/hls/g3/'), name);
+  }
+});

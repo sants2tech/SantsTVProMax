@@ -85,6 +85,11 @@ import {
   type AudioProbe,
 } from '../utils/audioSilence';
 import { startVideoPlayback } from '../utils/videoAutoplay';
+import {
+  embedResolveSlugFor,
+  resolvedEmbedToStreamSources,
+  type ResolvedEmbedSource,
+} from '../utils/embedResolve';
 import { serverKeyForSource } from '../utils/servers';
 import { MediaImage } from './MediaImage';
 import { LiveTVGuide } from './LiveTVGuide';
@@ -261,6 +266,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
   // Refs para a verificação assíncrona de silêncio não ler estado velho.
   const sourceIndexRef = useRef(0);
+  // 1.2.1 — queda para o embed: quando o avanço automático esgota as
+  // fontes diretas (.m3u8) e cai no iframe, o utilizador vê o embed sem
+  // saber porquê (no reteste 2026-12-11 a Globo SP apareceu na "Fonte 4
+  // de 4" como se abrisse no embed por defeito — na verdade abriu na
+  // Fonte 1 direta e avançou sozinha depois de as 3 diretas falharem
+  // naquele navegador). A flag faz o iframe mostrar o motivo.
+  const embedFallbackRef = useRef(false);
   const audioTracksRef = useRef<PlayerTrack[]>([]);
   const selectedAudioTrackRef = useRef(-1);
   const effectiveSourcesRef = useRef<StreamSource[]>([]);
@@ -299,11 +311,24 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
 
   const isLive = view === 'canais';
   const rawSources = episodeSources?.length ? episodeSources : sources;
+  // 1.3.0 — fontes HLS resolvidas do embed só-embed (via
+  // /api/embed-resolve, frescas a cada abertura): entram ANTES do
+  // iframe, que fica como fallback. Vazio até a resolução responder
+  // (e para sempre, se ela falhar — aí toca o iframe como antes).
+  // Guardadas com a chave do item: ao trocar de canal (zapping), as
+  // resolvidas do canal anterior nunca entram na lista do novo.
+  const [resolvedState, setResolvedState] = useState<{
+    key: string;
+    sources: StreamSource[];
+  } | null>(null);
+  const resolvedKey = `${view}:${itemId(item)}`;
+  const resolvedSources =
+    resolvedState && resolvedState.key === resolvedKey ? resolvedState.sources : [];
   // Fontes que já apontam para o placeholder de bloqueio nunca chegam
   // a ser tentadas: não há vídeo nenhum nelas, só o clip de bloqueio.
   const effectiveSources = useMemo(
-    () => rawSources.filter((s) => !isBlockedPlaceholderUrl(s.url)),
-    [rawSources]
+    () => [...resolvedSources, ...rawSources.filter((s) => !isBlockedPlaceholderUrl(s.url))],
+    [rawSources, resolvedSources]
   );
   // Todas as fontes do título já vinham como placeholder de bloqueio
   // (URL no host do fornecedor ou a terminar em bloqueado.mp4): o filtro
@@ -584,14 +609,17 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   );
 
   const loadSource = useCallback(
-    async (index: number, viaProxy = false) => {
+    async (index: number, viaProxy = false, listOverride?: StreamSource[]) => {
       const video = videoRef.current;
-      const source = effectiveSources[index];
+      // listOverride: lista acabada de resolver (1.3.0) ainda não
+      // refletida no estado quando a abertura chama loadSource(0).
+      const source = (listOverride ?? effectiveSources)[index];
       if (!video || !source) return;
       // --- Fonte iframe (Pro Max / FuteMax: embeds ReiDosEmbeds) -----------
-      // O /api/embedtv/resolve só aceita embedtv.cc e a página do rdembed
-      // é uma cadeia de iframes sem .m3u8 extraível — por isso o embed
-      // toca num <iframe> em vez de ser resolvido para HLS. Sem watchdog
+      // Desde 1.3.0 os canais só-embed tentam primeiro resolver para HLS
+      // via /api/embed-resolve (ver efeito de abertura); este iframe é o
+      // fallback quando a resolução/reprodução falha — e a fonte normal
+      // dos embeds alternativos. Sem watchdog
       // de vídeo aqui: o iframe não expõe currentTime/pausa; o utilizador
       // troca de fonte no seletor do player.
       // NUNCA pôr `sandbox` neste iframe: a página do rdembed deteta
@@ -610,13 +638,21 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         setMutedAutoplay(false);
         setNeedsGesture(false);
         setAudioNotice(null);
-        setStatus('A carregar player…');
+        // Queda automática das diretas (ver embedFallbackRef): dizer o
+        // motivo. Troca manual para o embed não mostra o aviso.
+        setStatus(
+          embedFallbackRef.current
+            ? 'As fontes diretas não responderam — a abrir o player do canal…'
+            : 'A carregar player…'
+        );
+        embedFallbackRef.current = false;
         startedRef.current = true;
         openedAtRef.current = Date.now();
         setIsPlaying(true);
         return;
       }
       setIsIframeSource(false);
+      embedFallbackRef.current = false;
       disarmWatchdog();
       clearFailureTimers();
       // Nova tentativa da fonte: se o índice mudou, reinicia o contador
@@ -717,7 +753,9 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       // testar o `.m3u8` na URL original, não na do proxy.
       const hlsCandidate = extractProxiedUrl(playUrl) || playUrl;
       const isHls =
-        /\.m3u8(\?|$)/i.test(hlsCandidate) || /\.m3u8(\?|$)/i.test(source.url);
+        source.isHls === true ||
+        /\.m3u8(\?|$)/i.test(hlsCandidate) ||
+        /\.m3u8(\?|$)/i.test(source.url);
       // Sem preflight: o proxy já rejeita fontes bloqueadas com 502
       // (o <video> dispara onError e a lógica de repetição/próxima fonte
       // trata disso), e um preflight antes de video.src atrasava o
@@ -881,8 +919,51 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     setSourceIndex(0);
     setOverlay('none');
     showControls(6000);
-    void loadSource(0);
+    // 1.3.0 — canal só-embed: resolver o embed para HLS ANTES de
+    // mostrar o iframe, para tocar no próprio player com autoplay e
+    // sem o popup do embed. Resolução fresca a cada abertura (tokens
+    // de ~10 min; nunca cachear). Se falhar (erro/timeout/sem fontes),
+    // cai para o iframe atual — o comportamento de sempre. Canais com
+    // link direto não passam por aqui (direto primeiro, como antes).
+    setResolvedState(null);
+    const slug = embedResolveSlugFor(effectiveSourcesRef.current);
+    let cancelled = false;
+    if (slug) {
+      setResolvingEmbed(true);
+      setIsIframeSource(false);
+      setIsStalled(false);
+      setStatus('A ligar…');
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), EMBED_RESOLVE_TIMEOUT_MS);
+      void (async () => {
+        try {
+          const res = await fetch(`/api/embed-resolve?slug=${encodeURIComponent(slug)}`, {
+            signal: controller.signal,
+          });
+          const data = (await res.json()) as { sources?: ResolvedEmbedSource[] };
+          const resolved = resolvedEmbedToStreamSources(data.sources);
+          if (cancelled) return;
+          if (resolved.length) {
+            const list = [...resolved, ...effectiveSourcesRef.current];
+            effectiveSourcesRef.current = list;
+            setResolvedState({ key: resolvedKey, sources: resolved });
+            void loadSource(0, false, list);
+            return;
+          }
+          throw new Error('sem fontes resolvidas');
+        } catch {
+          // Fallback obrigatório: o iframe embed, como antes de 1.3.0.
+          if (!cancelled) void loadSource(0);
+        } finally {
+          window.clearTimeout(timeout);
+          if (!cancelled) setResolvingEmbed(false);
+        }
+      })();
+    } else {
+      void loadSource(0);
+    }
     return () => {
+      cancelled = true;
       disarmWatchdog();
       clearFailureTimers();
       if (hlsRef.current) {
@@ -907,6 +988,11 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     }
     if (sourceIndex + 1 < effectiveSources.length) {
       const next = sourceIndex + 1;
+      // Queda para o embed depois de as diretas falharem: marcar, para
+      // o iframe dizer o motivo em vez de "A carregar player…".
+      if (effectiveSources[next]?.kind === 'iframe' && source?.kind === 'video') {
+        embedFallbackRef.current = true;
+      }
       setSourceIndex(next);
       void loadSource(next);
     }
@@ -926,6 +1012,8 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   const switchSource = useCallback(
     (index: number) => {
       if (index < 0 || index >= effectiveSources.length) return;
+      // Troca manual: não é queda automática, por isso não há aviso.
+      embedFallbackRef.current = false;
       setSourceIndex(index);
       setOverlay('none');
       void loadSource(index);

@@ -4,7 +4,7 @@ Só canais ao vivo — 327 canais Rei dos Embeds — interface Dark Neon
 (`#080B16` / `#11182A` / `#286BFF` / `#16D9C0` / `#8B5CFF`), com player
 estilo TiviMate, futebol, favoritos, histórico e addons Stremio/Kodi
 adicionados pelo utilizador. Nome de exibição: **SantsTV Pro Max**.
-Versão **1.2.0**.
+Versão **1.3.0** (inclui a 1.2.1, que estava pronta mas não publicada).
 
 > Nova app separada, copiada do SantsTV+ 1.4.4. O SantsTV+ continua
 > intacto no seu repositório/site; nada aqui toca nele.
@@ -27,35 +27,62 @@ Versão **1.2.0**.
   `public/logo.svg`, `public/favicon.svg`, `public/manifest.webmanifest`,
   `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`).
 
-## Como os canais tocam (1.2.0 — autoplay em tela cheia)
+## Como os canais tocam (1.3.0 — autoplay em tela cheia + resolvedor do embed)
 
 Um toque num canal (guia, grade "Ao vivo agora", favoritos, histórico ou
-pesquisa) abre o `PlayerModal` em tela cheia direto e começa a tocar —
-sem modal de detalhe nem botão "Assistir ao vivo" no meio. O detalhe
-continua acessível pelo botão de info (i) ao lado do nome do canal no
-guia. Filmes/séries de outras fontes continuam a abrir o detalhe, porque
-aí escolhe-se episódio/versão antes de tocar.
+pesquisa — incluindo a prateleira **"Continuar assistindo"** do Início,
+que em 1.2.0 ainda abria o detalhe primeiro) abre o `PlayerModal` em tela
+cheia direto e começa a tocar — sem modal de detalhe nem botão "Assistir
+ao vivo" no meio. O detalhe continua acessível pelo botão de info (i) ao
+lado do nome do canal no guia. Filmes/séries de outras fontes continuam a
+abrir o detalhe, porque aí escolhe-se episódio/versão antes de tocar.
+
+**O player abre sempre na Fonte 1 — a primeira direta (.m3u8).** No
+reteste em nuvem de 2026-12-11 a Globo SP apareceu na "Fonte 4 de 4" (o
+embed) como se abrisse no embed por defeito: na verdade abriu na Fonte 1
+direta e avançou sozinha — as 3 diretas falharam naquele navegador no
+momento (ficaram em "A ligar… / A tentar novamente…") e o avanço caiu no
+embed depois de mais de 1 minuto, sem dizer porquê. Verificado por curl
+em 2026-12-11: as 3 playlists da Globo SP devolvem 200 com `#EXTM3U` e
+os primeiros segmentos 200, tal como as da SporTV, e o `/api/proxy` ao
+vivo também devolve 200 com `#EXTM3U` para ambas — nem os links nem o
+proxy estavam mortos. Desde 1.2.1, quando o avanço esgota as diretas e
+cai no embed, o player mostra **"As fontes diretas não responderam — a
+abrir o player do canal…"** em vez de "A carregar player…".
 
 Dois níveis de autoplay, por canal:
 
-- **127 canais com link direto Lixe** (`https://live.lixe.net/hls/g3/.../index.m3u8`,
-  246 endereços, todos 200 com `#EXTM3U` no teste de 2026-12-10, guardados
-  em `direct_url` / `links_diretos` no JSON): o link direto é a PRIMEIRA
-  fonte, com kind `'video'` — o player toca-o com hls.js e, como o toque
-  é um gesto do utilizador, o `play()` com som já é permitido; se o
-  navegador bloquear o som, cai para autoplay silenciado com um toque
-  para ativar o som (`src/utils/videoAutoplay.ts`). O embed fica como
-  fallback se o direto falhar.
-- **200 canais só com embed** ReiDosEmbeds (`https://v1.rdembed.online/<slug>`):
-  a fonte é o embed, com kind `'iframe'` — o `PlayerModal` mostra-o num
-  iframe **sem sandbox** (a sandbox faz o rdembed redirecionar para o
-  diretório "Rei dos Embeds" em vez do canal — verificado em 2026-12-10).
-  O iframe carrega logo ao abrir, mas o botão de play do próprio embed
-  continua a precisar de um toque dentro dele (iframe cross-origin: a
-  app não pode clicar lá dentro), e o primeiro toque pode abrir o popup
-  de anúncio do fornecedor (ex.: asiafilm.org, visto no teste do CazéTV).
-  O caminho antigo `/api/embedtv/resolve` só aceita `embedtv.cc`, por
-  isso não serve para o rdembed — foi verificado, não assumido.
+- **135 canais com link direto Lixe** (`https://live.lixe.net/hls/g3/.../index.m3u8`,
+  254 endereços: 127 canais/246 endereços verificados em 2026-12-10 +
+  Max 2–5, Paramount+ 3, Canal E!, Futura e Gazeta verificados em
+  2026-12-11, todos 200 com `#EXTM3U`, guardados em `direct_url` /
+  `links_diretos` no JSON): o link direto é a PRIMEIRA fonte, com kind
+  `'video'` — o player toca-o com hls.js e, como o toque é um gesto do
+  utilizador, o `play()` com som já é permitido; se o navegador bloquear
+  o som, cai para autoplay silenciado com um toque para ativar o som
+  (`src/utils/videoAutoplay.ts`). O embed fica como fallback se o direto
+  falhar.
+- **192 canais só com embed** ReiDosEmbeds (`https://v1.rdembed.online/<slug>`):
+  desde 1.3.0, ao abrir o canal o player chama primeiro
+  `GET /api/embed-resolve?slug=<id>`, que resolve a cadeia do embed no
+  servidor (rdembed → `/__play/<slug>` → player penterosa → POST do
+  `ref` de cada variante → `src` do stream; cadeia verificada em
+  2026-12-11) e devolve as fontes HLS. O canal toca então no próprio
+  player do Pro Max, com autoplay e **sem o popup de anúncio** do embed
+  (a página exterior com a camada de clique nunca é mostrada); as
+  variantes ("Fonte") viram fontes normais do seletor "Fontes". A
+  resolução é fresca a cada abertura (tokens de ~10 min; o `src` nunca
+  é cacheado nem guardado) e as fontes resolvidas passam pelo
+  `/api/proxy` com referer penterosa, porque o `src` pode estar ligado
+  ao IP/Referer de quem resolveu. **Fallback obrigatório:** se a
+  resolução ou a reprodução falhar, cai para o iframe embed atual
+  (**sem sandbox** — a sandbox faz o rdembed redirecionar para o
+  diretório "Rei dos Embeds" em vez do canal, verificado em 2026-12-10),
+  com o toque no play do embed e o possível popup, como antes. Limite
+  honesto: o fornecedor pode rodar domínios/anti-bot e partir a cadeia
+  a qualquer momento — aí o fallback é o que resta até atualizar o
+  resolvedor. O caminho antigo `/api/embedtv/resolve` só aceita
+  `embedtv.cc`, por isso não serve para o rdembed.
 
 O botão **"Fechar"** do player é sempre visível (canto superior
 esquerdo, acima do vídeo e do iframe), em qualquer fonte — antes só
@@ -77,7 +104,7 @@ npm install
 npm run dev      # servidor Express em http://localhost:3000 (Vite + /api/*)
 npm run build    # vite build + ficheiro único SantsTV.html
 npm run preview  # serve dist/ (estático, sem /api/*)
-npm test         # testes dos utils (tsx --test) — 239 testes
+npm test         # testes dos utils (tsx --test) — 249 testes
 npm run lint     # tsc --noEmit
 ```
 
@@ -134,14 +161,18 @@ npm run lint     # tsc --noEmit
 ## Estrutura (ficheiros novos/alterados no Pro Max)
 
 ```src/utils/futemax.ts            loader + conversão da lista Rei dos Embeds (327 canais; 1.2.0: links diretos Lixe primeiro)
-src/utils/futemax.test.ts        testes da lista (327, categorias, diretos 127/246, embeds, sem Saimo)
-src/utils/tapToPlay.test.ts      regressão 1.2.0: toque no canal abre o player direto, sem detalhe
+src/utils/futemax.test.ts        testes da lista (327, categorias, diretos 135/254, embeds, sem Saimo)
+api/embed-resolve.ts             resolvedor server-side do embed (1.3.0; cadeia rdembed → __play → penterosa → POST ref)
+src/utils/embedResolve.ts        parsing/mapa do resolvedor (espelho testável da função serverless)
+src/utils/embedResolve.test.ts   regressão 1.3.0: parsing da cadeia, fallback, 192 só-embed resolvem / 135 diretos não
+src/utils/directFirst.test.ts    regressão 1.2.1: Globo SP direta-primeiro + player arranca na Fonte 1 + aviso de queda para o embed
+src/utils/tapToPlay.test.ts      regressão 1.2.0: toque no canal abre o player direto, sem detalhe (1.2.1: "Continuar assistindo" também)
 src/utils/iframeEmbed.test.ts    regressão: iframe sem sandbox; botão Fechar sempre visível
 public/reidosembeds-channels.json a lista (única fonte padrão; 1.2.0 com direct_url/links_diretos)
 public/manifest.webmanifest      PWA Pro Max (+ icon-192/512.png, apple-touch-icon.png)
 public/logo.svg / favicon.svg    logo Pro Max
 src/components/SantsLogo.tsx     logo com selo PRO MAX dourado
-src/components/PlayerModal.tsx   modo iframe (fontes kind:'iframe')
+src/components/PlayerModal.tsx   resolve o embed ao abrir (1.3.0) + modo iframe como fallback
 src/components/MiniLivePlayer.tsx pré-visualização por iframe
 src/services/storage.ts          fonte padrão 'futemax' (sem URL Saimo)
 src/App.tsx                      catálogo Rei dos Embeds, sem rails Filmes/Séries

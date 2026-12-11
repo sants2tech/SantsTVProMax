@@ -39,6 +39,15 @@ export interface StreamSource {
   userAgent?: string;
   /** ClearKey DASH (KID:CHAVE hex) declarado na lista SantsTV. */
   clearKey?: string;
+  /**
+   * Slug rdembed de um canal só-embed (Pro Max 1.3.0): ao abrir, o
+   * player tenta primeiro /api/embed-resolve?slug= para tocar o HLS
+   * resolvido no próprio player (autoplay, sem popup); se falhar, esta
+   * fonte toca no iframe como antes. Só nos canais sem link direto.
+   */
+  resolveSlug?: string;
+  /** A URL é HLS mesmo sem terminar em .m3u8 (src resolvido do embed). */
+  isHls?: boolean;
 }
 
 /** Um episódio de série resolvido a partir de um shard SantsTV. */

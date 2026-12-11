@@ -43,3 +43,19 @@ test('PlayerModal (guia dentro do player): um toque num canal troca direto (zap)
   assert.ok(!src.includes('onSelectChannel'), 'a grade do player não seleciona em miniatura');
   assert.ok(!src.includes('onSelectGuideChannel'), 'prop removida após a mudança');
 });
+
+test('1.2.1 App: "Continuar assistindo" do Início também abre o canal direto (era o único ponto que ainda ia ao detalhe)', () => {
+  const src = read('src/App.tsx');
+  // O histórico guarda canais (recordHistory regista-os com view
+  // 'canais'): no reteste 2026-12-11 o cartão do SporTV ali abriu a
+  // tela "Detalhes do canal" primeiro, enquanto a grade já tocava
+  // direto. A prateleira tem de usar openItemDirect como as outras.
+  const start = src.indexOf('title="Continuar assistindo"');
+  assert.ok(start >= 0, 'prateleira existe');
+  const block = src.slice(start, src.indexOf('onRemoveHistory', start));
+  assert.ok(
+    block.includes('onOpenItem={(item, v) => openItemDirect(item, item._view || v)}'),
+    'canal do histórico toca direto; VOD continua no detalhe via openItemDirect'
+  );
+  assert.ok(!block.includes('openDetail(item, v)'), 'o detalhe não é passo obrigatório aqui');
+});

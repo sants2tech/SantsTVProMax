@@ -531,8 +531,10 @@
       "status_opcao1": "ativo na API",
       "observacao": "",
       "outros_embeds": [],
-      "direct_url": null,
-      "links_diretos": []
+      "direct_url": "https://live.lixe.net/hls/g3/E%21%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/E%21%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Canal Goat",
@@ -1674,8 +1676,10 @@
       "status_opcao1": "ativo na API",
       "observacao": "",
       "outros_embeds": [],
-      "direct_url": null,
-      "links_diretos": []
+      "direct_url": "https://live.lixe.net/hls/g3/Futura%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Futura%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Gazeta",
@@ -1687,8 +1691,10 @@
       "status_opcao1": "ativo na API",
       "observacao": "",
       "outros_embeds": [],
-      "direct_url": null,
-      "links_diretos": []
+      "direct_url": "https://live.lixe.net/hls/g3/Gazeta%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Gazeta%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Geekdot",
@@ -2256,8 +2262,10 @@
       "status_opcao1": "ativo na API",
       "observacao": "",
       "outros_embeds": [],
-      "direct_url": null,
-      "links_diretos": []
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20MAX%202%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20MAX%202%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Max 3",
@@ -2269,8 +2277,10 @@
       "status_opcao1": "ativo na API",
       "observacao": "",
       "outros_embeds": [],
-      "direct_url": null,
-      "links_diretos": []
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20MAX%203%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20MAX%203%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Max 4",
@@ -2282,8 +2292,10 @@
       "status_opcao1": "ativo na API",
       "observacao": "",
       "outros_embeds": [],
-      "direct_url": null,
-      "links_diretos": []
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20MAX%204%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20MAX%204%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Max 5",
@@ -2295,8 +2307,10 @@
       "status_opcao1": "ativo na API",
       "observacao": "",
       "outros_embeds": [],
-      "direct_url": null,
-      "links_diretos": []
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20MAX%205%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20MAX%205%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Max 6",
@@ -2815,8 +2829,10 @@
       "status_opcao1": "ativo na API",
       "observacao": "",
       "outros_embeds": [],
-      "direct_url": null,
-      "links_diretos": []
+      "direct_url": "https://live.lixe.net/hls/g3/Paramount%2B%203%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Paramount%2B%203%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Paramount+ 4",

@@ -29,15 +29,15 @@ test('Rei dos Embeds: categorias do CSV presentes (15)', () => {
   );
 });
 
-test('Rei dos Embeds: 127 canais têm link direto Lixe (.m3u8) como PRIMEIRA fonte; 200 só têm o embed', () => {
+test('Rei dos Embeds: 135 canais têm link direto Lixe (.m3u8) como PRIMEIRA fonte; 192 só têm o embed', () => {
   const section = futemaxCatalogToSection(file);
   const withDirect = file.channels.filter((c) => (c.links_diretos || []).length > 0);
   const withoutDirect = file.channels.filter((c) => (c.links_diretos || []).length === 0);
-  assert.equal(withDirect.length, 127);
-  assert.equal(withoutDirect.length, 200);
+  assert.equal(withDirect.length, 135);
+  assert.equal(withoutDirect.length, 192);
   assert.equal(
     withDirect.reduce((n, c) => n + (c.links_diretos || []).length, 0),
-    246
+    254
   );
   for (const item of section.items) {
     const sources = item.santstv_sources || [];

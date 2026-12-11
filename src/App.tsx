@@ -1538,7 +1538,11 @@ export default function App(): React.ReactElement {
                 items={historyItems}
                 view="filmes"
                 variant="history"
-                onOpenItem={(item, v) => openDetail(item, v)}
+                // 1.2.1 — o histórico também guarda canais (recordHistory
+                // regista-os com view 'canais'): um canal aqui abre o
+                // player direto como nos outros pontos de toque, e só o
+                // VOD continua no detalhe (openItemDirect decide).
+                onOpenItem={(item, v) => openItemDirect(item, item._view || v)}
                 onRemoveHistory={(id) => {
                   const list = historyItemsRef.current.filter((h) => itemId(h) !== id);
                   historyItemsRef.current = list;

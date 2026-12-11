@@ -266,6 +266,19 @@ async function startServer() {
     }
   });
 
+  // Resolvedor do embed ReiDosEmbeds (dev local; na Vercel é
+  // api/embed-resolve.ts). Da VM o passo penterosa devolve 403
+  // (Cloudflare) — o cliente cai para o iframe, como em produção
+  // quando a resolução falha.
+  app.get('/api/embed-resolve', async (req, res) => {
+    try {
+      const { default: embedResolveHandler } = await import('./api/embed-resolve.ts');
+      await embedResolveHandler(req, res);
+    } catch {
+      res.status(502).json({ sources: [], error: 'Resolvedor indisponível.' });
+    }
+  });
+
   app.options('/api/embedtv/:resource', (_req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');

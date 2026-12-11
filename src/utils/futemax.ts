@@ -7,23 +7,26 @@
 // como o retrato de 2026-12-10. É a ÚNICA lista padrão do Pro Max: a lista
 // Saimo (canais-saimo / filmes-saimo) NÃO é carregada por omissão.
 //
-// Reprodução (1.2.0, dois níveis — ver README):
-//  - 127 canais têm link direto Lixe HLS (https://live.lixe.net/hls/g3/.../index.m3u8,
-//    246 endereços, todos 200 com #EXTM3U no teste de 2026-12-10): essas
-//    fontes saem PRIMEIRO, com kind 'video' — o PlayerModal toca-as com
-//    hls.js e o toque no canal é um gesto do utilizador, por isso o
-//    play() com som já é permitido (com fallback silenciado + toque para
-//    ativar o som, ver src/utils/videoAutoplay.ts). O embed fica como
-//    fallback, com kind 'iframe'.
-//  - Os outros 200 canais só existem dentro do embed ReiDosEmbeds
-//    (tokenizado, sem .m3u8 extraível): a fonte é o embed, kind 'iframe',
-//    e o PlayerModal mostra-o num iframe. A "Fonte" (fonte_no_player) é o
-//    nome a selecionar DENTRO do player do embed — não é uma URL separada,
-//    e o botão de play do próprio embed continua a precisar de um toque
-//    dentro dele (iframe cross-origin: a app não pode clicar lá dentro).
+// Reprodução (1.3.0, dois níveis + resolvedor — ver README):
+//  - 135 canais têm link direto Lixe HLS (https://live.lixe.net/hls/g3/.../index.m3u8,
+//    254 endereços; 127/246 verificados em 2026-12-10 + 8 canais novos
+//    verificados em 2026-12-11): essas fontes saem PRIMEIRO, com kind
+//    'video' — o PlayerModal toca-as com hls.js e o toque no canal é um
+//    gesto do utilizador, por isso o play() com som já é permitido (com
+//    fallback silenciado + toque para ativar o som, ver
+//    src/utils/videoAutoplay.ts). O embed fica como fallback, kind 'iframe'.
+//  - Os outros 192 canais só existem dentro do embed ReiDosEmbeds: a
+//    fonte é o embed, kind 'iframe', COM resolveSlug — ao abrir, o
+//    PlayerModal chama /api/embed-resolve?slug= (cadeia rdembed →
+//    __play → penterosa → POST ref → src; ver src/utils/embedResolve.ts)
+//    e toca o HLS resolvido no próprio player, com autoplay e sem o
+//    popup do embed; as variantes ("Fonte") viram fontes normais do
+//    seletor. Se a resolução ou a reprodução falhar, cai para o iframe
+//    embed como antes (fallback obrigatório).
 // ---------------------------------------------------------------------------
 
 import type { Category, MediaItem, StreamSource } from '../types/media';
+import { rdembedSlug } from './embedResolve';
 import { slugifyName } from './santstvParser';
 
 export interface FutemaxChannelEntry {
@@ -36,7 +39,7 @@ export interface FutemaxChannelEntry {
   status_opcao1: string;
   observacao?: string;
   outros_embeds?: string[];
-  /** Primeiro link direto Lixe (.m3u8) do canal, ou null (200 canais não têm). */
+  /** Primeiro link direto Lixe (.m3u8) do canal, ou null (192 canais não têm). */
   direct_url?: string | null;
   /** Todos os links diretos Lixe do canal (0 a 5), na ordem do CSV de extração. */
   links_diretos?: string[];
@@ -80,11 +83,18 @@ export function futemaxEntryToMediaItem(entry: FutemaxChannelEntry): MediaItem {
       kind: 'video' as const,
     }));
   // Nível 2 — o embed ReiDosEmbeds é o fallback (e a única fonte dos
-  // 200 canais sem link direto): toca num <iframe> no PlayerModal.
+  // 192 canais sem link direto): toca num <iframe> no PlayerModal.
+  // Sem link direto, leva resolveSlug (1.3.0): ao abrir, o player
+  // resolve o embed para HLS via /api/embed-resolve e toca no próprio
+  // player; o iframe fica só como fallback se a resolução falhar.
+  // Com link direto, o embed é só fallback — sem resolução.
   const primary: StreamSource = {
     url: entry.embed_opcao1,
     label: entry.fonte_no_player && entry.fonte_no_player !== '(unica)' ? entry.fonte_no_player : entry.canal,
     kind: 'iframe',
+    ...(directSources.length === 0
+      ? { resolveSlug: rdembedSlug(entry.embed_opcao1) || undefined }
+      : {}),
   };
   const fallbacks: StreamSource[] = (entry.outros_embeds || [])
     .filter((u) => u && u !== entry.embed_opcao1)
