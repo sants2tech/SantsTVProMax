@@ -30,6 +30,22 @@ for (const file of ['src/components/PlayerModal.tsx', 'src/components/MiniLivePl
   });
 }
 
+test('PlayerModal: botão "Fechar player" sempre visível, em qualquer fonte (1.2.0)', () => {
+  const src = readFileSync(join(root, 'src/components/PlayerModal.tsx'), 'utf-8');
+  // Sem um botão fechar fora do HUD, o utilizador fica preso no player:
+  // os toques dentro do iframe nunca chegam ao contentor, o HUD não volta
+  // e a barra superior não tem botão fechar. Reteste 2026-12-10: foi
+  // preciso recarregar a página para sair do canal. Em 1.1.0 o botão só
+  // existia para fontes iframe; em 1.2.0 passou a existir sempre — nas
+  // fontes diretas (.m3u8) o fechar vivia só no HUD, que se esconde após
+  // 4 s. Por isso o botão NÃO pode estar condicionado a isIframeSource.
+  assert.ok(src.includes('aria-label="Fechar player"'));
+  assert.ok(src.includes('>Fechar</span>'));
+  assert.ok(!src.includes('{isIframeSource && ('), 'o botão Fechar não pode estar condicionado ao iframe');
+  // A barra superior tem de deixar espaço à esquerda para o botão.
+  assert.ok(src.includes('pl-28 pr-4 sm:pl-32 sm:pr-6'));
+});
+
 test('PlayerModal: botão "Fontes" sempre visível em fontes iframe', () => {
   const src = readFileSync(join(root, 'src/components/PlayerModal.tsx'), 'utf-8');
   // Os eventos de rato/toque dentro do iframe nunca chegam ao contentor

@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Play, Tv } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, Play, Tv } from 'lucide-react';
 import type { Category, ChannelDBRecord, EPGProgram, MediaItem } from '../types/media';
 import { computeEpgWindow } from '../utils/iptvFallback';
 import { formatEPGTime, getCurrentAndNextEPG, normalizeChannelName, resolveChannelEPG } from '../utils/epg';
@@ -19,7 +19,10 @@ export interface LiveTVGuideProps {
   categories: Category[];
   epgMap: Record<string, EPGProgram[]>;
   selectedChannelId?: string | null;
-  onSelectChannel: (channel: MediaItem) => void;
+  /** 1.2.0: o toque no nome do canal abre o player em tela cheia direto
+      (onPlayChannel). O detalhe continua acessível pelo botão (i) ao lado
+      do nome — nunca como passo obrigatório antes de tocar. */
+  onOpenDetail?: (channel: MediaItem) => void;
   onPlayChannel: (channel: MediaItem) => void;
 }
 
@@ -28,7 +31,7 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
   categories,
   epgMap,
   selectedChannelId,
-  onSelectChannel,
+  onOpenDetail,
   onPlayChannel,
 }) => {
   const [offsetHours, setOffsetHours] = useState(0);
@@ -144,13 +147,13 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
                 key={id || channel.name}
                 className={`grid grid-cols-[180px_repeat(4,1fr)] border-b border-white/[0.04] ${isSelected ? 'bg-[#286BFF]/10' : ''}`}
               >
-                <button
-                  type="button"
-                  onClick={() => onSelectChannel(channel)}
-                  onDoubleClick={() => onPlayChannel(channel)}
-                  className="flex items-center gap-2 px-3 py-2.5 text-left cursor-pointer min-w-0"
-                  aria-label={`Selecionar ${itemName(channel)}`}
-                >
+                <div className="flex items-center gap-1 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => onPlayChannel(channel)}
+                    className="flex items-center gap-2 px-3 py-2.5 text-left cursor-pointer min-w-0 flex-1"
+                    aria-label={`Assistir ${itemName(channel)} em tela cheia`}
+                  >
                   <span className="w-8 h-8 rounded-lg bg-[#17213B] overflow-hidden shrink-0 flex items-center justify-center">
                     {itemImg(channel) ? (
                       <MediaImage src={itemImg(channel)} alt={itemName(channel)} kind="canais" className="w-full h-full object-cover" />
@@ -165,6 +168,21 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
                     </span>
                   </span>
                 </button>
+                {onOpenDetail && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenDetail(channel);
+                    }}
+                    aria-label={`Detalhes de ${itemName(channel)}`}
+                    title="Detalhes"
+                    className="shrink-0 self-center mr-1 p-2 rounded-lg bg-[#17213B] hover:bg-[#286BFF] text-[#8E9BB8] hover:text-white cursor-pointer"
+                  >
+                    <Info className="w-4 h-4" />
+                  </button>
+                )}
+                </div>
                 {windowInfo.slots.map((slot) => {
                   const program = programAt(programs, slot.timestampMs);
                   return (
@@ -186,7 +204,7 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
       </div>
 
       <p className="text-xs text-[#8E9BB8]">
-        Toque num canal para o ouvir em miniatura; toque duas vezes (ou no botão de play do canal) para abrir o player. Use “Agora” para voltar ao horário atual.
+        Toque num canal para abrir o player em tela cheia e começar a tocar. O botão (i) ao lado do nome abre os detalhes do canal. Use “Agora” para voltar ao horário atual.
       </p>
       {filtered.length > 0 && (
         <div className="flex flex-wrap gap-2">

@@ -7,13 +7,20 @@
 // como o retrato de 2026-12-10. É a ÚNICA lista padrão do Pro Max: a lista
 // Saimo (canais-saimo / filmes-saimo) NÃO é carregada por omissão.
 //
-// Reprodução: cada entrada é um embed ReiDosEmbeds (https://v1.rdembed.online/<slug>).
-// Não há URL direta de stream (.m3u8) — o embed é uma página que só toca
-// dentro de um <iframe> (o /api/embedtv/resolve só aceita embedtv.cc e a
-// página do rdembed é uma cadeia de iframes até outro host, sem .m3u8
-// extraível). Por isso as fontes saem com kind 'iframe' e o PlayerModal
-// mostra o embed num iframe. A "Fonte" (fonte_no_player) é o nome a
-// selecionar DENTRO do player do embed — não é uma URL separada.
+// Reprodução (1.2.0, dois níveis — ver README):
+//  - 127 canais têm link direto Lixe HLS (https://live.lixe.net/hls/g3/.../index.m3u8,
+//    246 endereços, todos 200 com #EXTM3U no teste de 2026-12-10): essas
+//    fontes saem PRIMEIRO, com kind 'video' — o PlayerModal toca-as com
+//    hls.js e o toque no canal é um gesto do utilizador, por isso o
+//    play() com som já é permitido (com fallback silenciado + toque para
+//    ativar o som, ver src/utils/videoAutoplay.ts). O embed fica como
+//    fallback, com kind 'iframe'.
+//  - Os outros 200 canais só existem dentro do embed ReiDosEmbeds
+//    (tokenizado, sem .m3u8 extraível): a fonte é o embed, kind 'iframe',
+//    e o PlayerModal mostra-o num iframe. A "Fonte" (fonte_no_player) é o
+//    nome a selecionar DENTRO do player do embed — não é uma URL separada,
+//    e o botão de play do próprio embed continua a precisar de um toque
+//    dentro dele (iframe cross-origin: a app não pode clicar lá dentro).
 // ---------------------------------------------------------------------------
 
 import type { Category, MediaItem, StreamSource } from '../types/media';
@@ -29,6 +36,22 @@ export interface FutemaxChannelEntry {
   status_opcao1: string;
   observacao?: string;
   outros_embeds?: string[];
+  /** Primeiro link direto Lixe (.m3u8) do canal, ou null (200 canais não têm). */
+  direct_url?: string | null;
+  /** Todos os links diretos Lixe do canal (0 a 5), na ordem do CSV de extração. */
+  links_diretos?: string[];
+}
+
+/** Rótulo legível de um link direto Lixe: "SporTV UHD TV" → "Direto · SporTV UHD". */
+export function directLinkLabel(url: string, fallback: string): string {
+  try {
+    const match = decodeURIComponent(url).match(/\/hls\/g3\/([^/]+)\/index\.m3u8/i);
+    const name = match?.[1]?.replace(/\s+TV\s*$/i, '').trim();
+    if (name) return `Direto · ${name}`;
+  } catch {
+    // Cai para o rótulo genérico abaixo.
+  }
+  return `Direto · ${fallback}`;
 }
 
 export interface FutemaxCatalogFile {
@@ -45,6 +68,19 @@ export const FUTEMAX_HAS_EPG = false;
 
 export function futemaxEntryToMediaItem(entry: FutemaxChannelEntry): MediaItem {
   const slug = slugifyName(entry.canal) || 'futemax';
+  // Nível 1 — links diretos Lixe (.m3u8) primeiro: são eles que permitem
+  // o autoplay verdadeiro (o PlayerModal chama video.play() com som no
+  // gesto do toque; ver startVideoPlayback). Cada endereço é uma fonte
+  // "Direto · <qualidade>" (UHD/4K/HD+/HD, na ordem da extração).
+  const directSources: StreamSource[] = (entry.links_diretos || [])
+    .filter((u) => u && u.startsWith('https://live.lixe.net/'))
+    .map((u) => ({
+      url: u,
+      label: directLinkLabel(u, entry.canal),
+      kind: 'video' as const,
+    }));
+  // Nível 2 — o embed ReiDosEmbeds é o fallback (e a única fonte dos
+  // 200 canais sem link direto): toca num <iframe> no PlayerModal.
   const primary: StreamSource = {
     url: entry.embed_opcao1,
     label: entry.fonte_no_player && entry.fonte_no_player !== '(unica)' ? entry.fonte_no_player : entry.canal,
@@ -68,7 +104,7 @@ export function futemaxEntryToMediaItem(entry: FutemaxChannelEntry): MediaItem {
     stream_type: 'live',
     _view: 'canais',
     _srcType: 'tv',
-    santstv_sources: [primary, ...fallbacks],
+    santstv_sources: [...directSources, primary, ...fallbacks],
     embed_players: [entry.embed_opcao1, ...(entry.outros_embeds || [])],
     _futemaxStatus: entry.status_opcao1 || undefined,
     _futemaxFonte: entry.fonte_no_player || undefined,

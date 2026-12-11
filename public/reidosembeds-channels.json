@@ -12,7 +12,12 @@
       "tipo": "unico",
       "status_opcao1": "falhou no teste 2026-12-10",
       "observacao": "conexao recusada (pentersa.lat) no teste 2026-12-10",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/A%26E%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/A%26E%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/A%26E%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Adult Swim",
@@ -23,7 +28,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Adult%20Swim%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Adult%20Swim%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "A Fazenda",
@@ -34,7 +43,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "A Fazenda 2",
@@ -45,7 +56,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "A Fazenda 3",
@@ -56,7 +69,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "A Fazenda 4",
@@ -67,7 +82,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "A Fazenda 5",
@@ -78,7 +95,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "A Fazenda 6",
@@ -89,7 +108,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "A Fazenda 7",
@@ -100,7 +121,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Agro Canal",
@@ -111,7 +134,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Agro Mais",
@@ -122,7 +147,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "AG TV",
@@ -133,7 +160,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Amazon Sat",
@@ -144,7 +173,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "amc",
@@ -155,7 +186,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/AMC%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/AMC%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Animal Planet",
@@ -166,7 +201,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Animal%20Planet%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Animal%20Planet%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Apple TV",
@@ -177,7 +216,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Apple TV 2",
@@ -188,7 +229,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Apple TV 3",
@@ -199,7 +242,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Apple TV 4",
@@ -210,7 +255,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Apple TV 5",
@@ -221,7 +268,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Apple TV 6",
@@ -232,7 +281,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Argentina News (ES)",
@@ -243,7 +294,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Arte1",
@@ -254,7 +307,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Arte%201%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Arte%201%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Assim é Portugal (PT)",
@@ -265,7 +322,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "AXN",
@@ -276,7 +335,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/AXN%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/AXN%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/AXN%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/AXN%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Band BA",
@@ -287,7 +352,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Band MG",
@@ -298,7 +365,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Band%20MG%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Band%20MG%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Band News",
@@ -309,7 +380,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/BAND%20NEWS%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/BAND%20NEWS%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/BAND%20NEWS%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/BAND%20NEWS%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Band PA",
@@ -320,7 +397,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Band PB",
@@ -331,7 +410,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Band PE",
@@ -342,7 +423,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Band SP",
@@ -353,7 +436,14 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/BAND%20HDTV%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/BAND%20HDTV%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/BAND%20SAT%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/BAND%20HDTV%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/BAND%20HDTV%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Band Sports",
@@ -364,7 +454,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/BAND%20Sports%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/BAND%20Sports%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/BAND%20Sports%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/BAND%20Sports%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Bis",
@@ -375,7 +471,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/BIS%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/BIS%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Bloomberg",
@@ -386,7 +486,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/BLOOMBERG%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/BLOOMBERG%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Canal 11 (PT)",
@@ -397,7 +501,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Canal Brasil",
@@ -408,7 +514,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/CANAL%20BRASIL%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/CANAL%20BRASIL%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/CANAL%20BRASIL%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Canal E!",
@@ -419,7 +530,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Canal Goat",
@@ -430,7 +543,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Canal%20GOAT%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Canal%20GOAT%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Canal Goat 2",
@@ -441,7 +558,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Canal Goat 3",
@@ -452,7 +571,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Canal Gov",
@@ -463,7 +584,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Canal Off",
@@ -474,7 +597,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/OFF%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/OFF%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/OFF%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Canal Rural",
@@ -485,7 +613,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Canal%20Rural%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Canal%20Rural%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Canal UOL",
@@ -496,7 +628,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Cancao Nova",
@@ -507,7 +641,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Cancao%20Nova%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Cancao%20Nova%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Cartoonito",
@@ -518,7 +656,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Cartoonito%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Cartoonito%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Cartoon Network",
@@ -529,7 +671,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/CN%20Cartoon%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/CN%20Cartoon%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/CN%20Cartoon%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/CN%20Cartoon%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Cazé TV",
@@ -540,7 +688,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Cazé TV 2",
@@ -551,7 +701,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/CazeTV%202%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/CazeTV%202%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Cazé TV 3",
@@ -562,7 +716,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/CazeTV%203%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/CazeTV%203%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Cazé TV 4",
@@ -573,7 +731,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Cazé TV 5",
@@ -584,7 +744,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Cinemax",
@@ -595,7 +757,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/CineMax%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/CineMax%20UHD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "CNN Brasil",
@@ -606,7 +772,12 @@
       "tipo": "unico",
       "status_opcao1": "falhou no teste 2026-12-10",
       "observacao": "tela preta / iframe vazio no teste 2026-12-10",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/CNN%20BRASIL%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/CNN%20BRASIL%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/CNN%20BRASIL%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "CNN Brasil Money",
@@ -617,7 +788,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "CNN Portugal (PT)",
@@ -628,7 +801,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Combate",
@@ -639,7 +814,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/COMBATE%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/COMBATE%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/COMBATE%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/COMBATE%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Com Brasil TV",
@@ -650,7 +831,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Cuaima (ES)",
@@ -661,7 +844,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Cultura Brasil",
@@ -672,7 +857,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Cultura FM",
@@ -683,7 +870,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Curta!",
@@ -694,7 +883,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Curta%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Curta%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Dazn",
@@ -705,7 +898,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DAZN%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DAZN%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Dazn 2",
@@ -716,7 +913,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DAZN%202%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DAZN%202%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Dazn 3",
@@ -727,7 +928,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DAZN%203%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DAZN%203%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Dazn 4",
@@ -738,7 +943,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DAZN%204%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DAZN%204%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Dazn 5",
@@ -749,7 +958,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DAZN%205%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DAZN%205%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Dazn 6",
@@ -760,7 +973,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DAZN%206%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DAZN%206%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Dazn 7",
@@ -771,7 +988,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Dazn 8",
@@ -782,7 +1001,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Dazn 9",
@@ -793,7 +1014,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Dazn 10",
@@ -804,7 +1027,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Discovery Channel",
@@ -815,7 +1040,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DISCOVERY%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DISCOVERY%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Discovery Home & Health",
@@ -826,7 +1055,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DISCOVERY%20H%26H%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DISCOVERY%20H%26H%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Discovery ID",
@@ -837,7 +1070,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/ID%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/ID%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Discovery Kids",
@@ -848,7 +1085,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DISCOVERY%20KIDS%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DISCOVERY%20KIDS%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/DISCOVERY%20KIDS%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/DISCOVERY%20KIDS%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Discovery Science",
@@ -859,7 +1102,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DISCOVERY%20SCIENCE%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DISCOVERY%20SCIENCE%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Discovery Theater",
@@ -870,7 +1117,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DISCOVERY%20THEATER%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DISCOVERY%20THEATER%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/DISCOVERY%20THEATER%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/DISCOVERY%20THEATER%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Discovery Turbo",
@@ -881,7 +1134,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DISCOVERY%20TURBO%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DISCOVERY%20TURBO%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/DISCOVERY%20TURBO%20UHD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Discovery World",
@@ -892,7 +1150,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/DISCOVERY%20WORLD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/DISCOVERY%20WORLD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Disney +",
@@ -903,7 +1165,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Disney+ 2",
@@ -914,7 +1178,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Disney+ 3",
@@ -925,7 +1191,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Disney+ 4",
@@ -936,7 +1204,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Disney+ 5",
@@ -947,7 +1217,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Disney+ 6",
@@ -958,7 +1230,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Disney+ 7",
@@ -969,7 +1243,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Disney+ 8",
@@ -980,7 +1256,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Dream Sex (XXX)",
@@ -991,7 +1269,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "DreamWorks",
@@ -1002,7 +1282,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Dreamworks%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Dreamworks%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "DSports (ES)",
@@ -1013,7 +1297,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "DSports 2 (ES)",
@@ -1024,7 +1310,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "DumDum",
@@ -1035,7 +1323,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Dum%20dum%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Dum%20dum%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "ESPN",
@@ -1046,7 +1338,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "ESPN 2",
@@ -1057,7 +1351,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "ESPN 3",
@@ -1068,7 +1364,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "ESPN 4",
@@ -1079,7 +1377,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "ESPN 5",
@@ -1090,7 +1390,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "ESPN 6",
@@ -1101,7 +1403,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Eurosport",
@@ -1112,7 +1416,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Eurosport 2",
@@ -1123,7 +1429,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/EUROSPORT%202%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/EUROSPORT%202%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Eventos",
@@ -1134,7 +1444,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Eventos 2",
@@ -1145,7 +1457,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Eventos 3",
@@ -1156,7 +1470,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Eventos 4",
@@ -1167,7 +1483,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "FashionTV",
@@ -1178,7 +1496,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Fashion%20TV%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Fashion%20TV%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "FIFA+",
@@ -1189,7 +1511,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "FIFA+ 2",
@@ -1200,7 +1524,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "FIFA+ 3",
@@ -1211,7 +1537,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "FIFA+ 4",
@@ -1222,7 +1550,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Film&Arts",
@@ -1233,7 +1563,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Film%20%26%20Arts%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Film%20%26%20Arts%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Fish TV",
@@ -1244,7 +1578,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/FISH%20TV%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/FISH%20TV%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "FloHockey",
@@ -1255,7 +1593,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Food Network",
@@ -1266,7 +1606,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Food%20Network%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Food%20Network%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Fox Sports 1",
@@ -1277,7 +1621,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Fox Sports 2",
@@ -1288,7 +1634,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "FTF Sports (EN)",
@@ -1299,7 +1647,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Fuel TV",
@@ -1310,7 +1660,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Futura",
@@ -1321,7 +1673,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Gazeta",
@@ -1332,7 +1686,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Geekdot",
@@ -1343,7 +1699,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "GeTV",
@@ -1354,7 +1712,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Globo AL",
@@ -1365,7 +1725,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Globo AM",
@@ -1376,7 +1738,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Globo%20Rede%20Amaz%C3%B4nica%20Manaus%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Globo%20Rede%20Amaz%C3%B4nica%20Manaus%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Globo BA",
@@ -1387,7 +1753,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Globo DF",
@@ -1398,7 +1766,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/GLOBO%20Brasilia%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/GLOBO%20Brasilia%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Globo GO",
@@ -1409,7 +1781,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TV%20Anhanguera%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TV%20Anhanguera%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Globo MG",
@@ -1420,7 +1796,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/GLOBO%20MINAS%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/GLOBO%20MINAS%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOBO%20MINAS%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOBO%20MINAS%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Globo MS",
@@ -1431,7 +1813,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Globo News",
@@ -1442,7 +1826,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/GLOBO%20News%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/GLOBO%20News%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOBO%20NEWS%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOBO%20NEWS%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Globoplay Novelas",
@@ -1453,7 +1843,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Globoplay%20Novelas%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Globoplay%20Novelas%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Globoplay%20Novelas%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Globoplay%20Novelas%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Globo RJ",
@@ -1464,7 +1860,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/GLOBO%20RJ%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/GLOBO%20RJ%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOBO%20RJ%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOBO%20RJ%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Globo RS",
@@ -1475,7 +1877,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/RBS%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/RBS%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOBO%20RS%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Globo SP",
@@ -1486,7 +1893,13 @@
       "tipo": "unico",
       "status_opcao1": "falhou no teste 2026-12-10",
       "observacao": "tela cinza / imagem quebrada no teste 2026-12-10",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/GLOBO%20SP%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/GLOBO%20SP%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOBO%20SP%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOBO%20SP%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Gloob",
@@ -1497,7 +1910,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/GLOOB%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/GLOOB%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GLOOB%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Gloobinho",
@@ -1508,7 +1926,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/GLOOBINHO%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/GLOOBINHO%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "GNT",
@@ -1519,7 +1941,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/GNT%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/GNT%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GNT%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/GNT%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Gospel Cartoon",
@@ -1530,7 +1958,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "HBO",
@@ -1541,7 +1971,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20DUB.%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20DUB.%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20DUB.%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20DUB.%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "HBO 2",
@@ -1552,7 +1988,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%202%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%202%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%202%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%202%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "HBO Family",
@@ -1563,7 +2005,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20FAMILY%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20FAMILY%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20FAMILY%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20FAMILY%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "HBO Mundi",
@@ -1574,7 +2022,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20MUNDI%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20MUNDI%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20MUNDI%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20MUNDI%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "HBO Plus",
@@ -1585,7 +2039,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20PLUS%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20PLUS%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20PLUS%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20PLUS%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "HBO Pop",
@@ -1596,7 +2056,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20POP%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20POP%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20POP%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20POP%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "HBO Signature",
@@ -1607,7 +2073,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20SIGNATURE%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20SIGNATURE%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20SIGNATURE%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20SIGNATURE%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "HBO Xtreme",
@@ -1618,7 +2090,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20XTREME%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20XTREME%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20XTREME%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HBO%20XTREME%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "HGTV",
@@ -1629,7 +2107,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HGTV%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HGTV%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HGTV%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/HGTV%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Hilton Channel",
@@ -1640,7 +2124,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "History",
@@ -1651,7 +2137,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/History%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/History%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/History%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/History%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "History 2",
@@ -1662,7 +2154,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/H2%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/H2%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/H2%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/H2%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Jenny Live (XXX)",
@@ -1673,7 +2171,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Jovem Pan News",
@@ -1684,7 +2184,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Jovem%20Pan%20News%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Jovem%20Pan%20News%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Lacrosse TV",
@@ -1695,7 +2199,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Lifetime",
@@ -1706,7 +2212,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/LIFE%20TIME%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/LIFE%20TIME%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Loading",
@@ -1717,7 +2227,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Max",
@@ -1728,7 +2240,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/HBO%20MAX%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/HBO%20MAX%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Max 2",
@@ -1739,7 +2255,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Max 3",
@@ -1750,7 +2268,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Max 4",
@@ -1761,7 +2281,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Max 5",
@@ -1772,7 +2294,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Max 6",
@@ -1783,7 +2307,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Max 7",
@@ -1794,7 +2320,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Megapix",
@@ -1805,7 +2333,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/MEGAPIX%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/MEGAPIX%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/MEGAPIX%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/MEGAPIX%20UHD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Miami TV",
@@ -1816,7 +2350,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV DJ (ES)",
@@ -1827,7 +2363,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Events (ES)",
@@ -1838,7 +2376,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Fashion (ES)",
@@ -1849,7 +2389,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Food (ES)",
@@ -1860,7 +2402,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Gold (ES)",
@@ -1871,7 +2415,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Health (ES)",
@@ -1882,7 +2428,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Kids (ES)",
@@ -1893,7 +2441,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Latino (ES)",
@@ -1904,7 +2454,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Life (ES)",
@@ -1915,7 +2467,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Mistery (ES)",
@@ -1926,7 +2480,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Models (ES)",
@@ -1937,7 +2493,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MiamiTV Music (ES)",
@@ -1948,7 +2506,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MLB",
@@ -1959,7 +2519,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Modo Viagem",
@@ -1970,7 +2532,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Modo%20Viagem%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Modo%20Viagem%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Modo%20Viagem%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Motorvision",
@@ -1981,7 +2548,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MovieSphere",
@@ -1992,7 +2561,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MTV",
@@ -2003,7 +2574,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Multishow",
@@ -2014,7 +2587,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/MULTISHOW%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/MULTISHOW%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/MULTISHOW%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/MULTISHOW%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Music Box",
@@ -2025,7 +2604,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "MyTime Movie Network",
@@ -2036,7 +2617,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "NBA League Pass 1",
@@ -2047,7 +2630,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "NBA League Pass 2",
@@ -2058,7 +2643,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "NBA League Pass 3",
@@ -2069,7 +2656,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "NBA League Pass 4",
@@ -2080,7 +2669,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "NBA League Pass 5",
@@ -2091,7 +2682,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "NBA League Pass 6",
@@ -2102,7 +2695,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "NBA TV",
@@ -2113,7 +2708,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/NBA%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/NBA%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "NHL Network",
@@ -2124,7 +2723,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Nickonline",
@@ -2135,7 +2736,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "N Sports",
@@ -2146,7 +2749,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "N Sports 2",
@@ -2157,7 +2762,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "N Sports 3",
@@ -2168,7 +2775,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Paramount+",
@@ -2179,7 +2788,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Paramount+ 2",
@@ -2190,7 +2801,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Paramount+ 3",
@@ -2201,7 +2814,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Paramount+ 4",
@@ -2212,7 +2827,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Paramount%2B%204%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Paramount%2B%204%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "PENTHOUSE (XXX)",
@@ -2223,7 +2842,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "PlayBoy TV (XXX)",
@@ -2234,7 +2855,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Play TV",
@@ -2245,7 +2868,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Play%20TV%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Play%20TV%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Porto Canal (PT)",
@@ -2256,7 +2883,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Premiere 1",
@@ -2267,7 +2896,9 @@
       "tipo": "unico",
       "status_opcao1": "falhou no teste 2026-12-10",
       "observacao": "tela cinza / imagem quebrada no teste 2026-12-10",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Premiere 2",
@@ -2278,7 +2909,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/PREMIERE%202%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/PREMIERE%202%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%202%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%202%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Premiere 3",
@@ -2289,7 +2926,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/PREMIERE%203%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/PREMIERE%203%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%203%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%203%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Premiere 4",
@@ -2300,7 +2943,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/PREMIERE%204%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/PREMIERE%204%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%204%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%204%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Premiere 5",
@@ -2311,7 +2960,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/PREMIERE%205%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/PREMIERE%205%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%205%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%205%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Premiere 6",
@@ -2322,7 +2977,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/PREMIERE%206%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/PREMIERE%206%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%206%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/PREMIERE%206%20UHD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Premiere 7",
@@ -2333,7 +2994,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/PREMIERE%207%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/PREMIERE%207%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Premiere 8",
@@ -2344,7 +3009,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/PREMIERE%208%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/PREMIERE%208%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Prime Box",
@@ -2355,7 +3024,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Prime Video",
@@ -2366,7 +3037,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Prime Video 2",
@@ -2377,7 +3050,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Prime Video 3",
@@ -2388,7 +3063,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Prime Video 4",
@@ -2399,7 +3076,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Racer (EN)",
@@ -2410,7 +3089,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Racer Select (EN)",
@@ -2421,7 +3102,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Real Madrid TV",
@@ -2432,7 +3115,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Record MT",
@@ -2443,7 +3128,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Record News",
@@ -2454,7 +3141,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Record%20News%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Record%20News%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Record%20News%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Record PB",
@@ -2465,7 +3157,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Record RN",
@@ -2476,7 +3170,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Record RO",
@@ -2487,7 +3183,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Record SP",
@@ -2498,7 +3196,15 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Record%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Record%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Record%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Record%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/RECORD%20NACIONAL%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Record%20TV%20SP%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Red Bull TV",
@@ -2509,7 +3215,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Rede Brasil",
@@ -2520,7 +3228,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Rede%20Brasil%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Rede%20Brasil%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Rede Gospel",
@@ -2531,7 +3243,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TV%20Rede%20Gospel%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TV%20Rede%20Gospel%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Rede Minas",
@@ -2542,7 +3258,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/REDE%20MINAS%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/REDE%20MINAS%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Rede Século 21",
@@ -2553,7 +3273,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Rede Super",
@@ -2564,7 +3286,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Rede%20Super%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Rede%20Super%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "RedeTV",
@@ -2575,7 +3301,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Rede%20TV!%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Rede%20TV!%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Rede%20TV!%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Rede%20TV!%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Rede Vida",
@@ -2586,7 +3318,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Rede%20Vida%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Rede%20Vida%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Rede%20Vida%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "RunTime",
@@ -2597,7 +3334,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "SBT",
@@ -2608,7 +3347,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/SBT%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/SBT%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SBT%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SBT%20UHD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "SBT Kids",
@@ -2619,7 +3364,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "SBT News",
@@ -2630,7 +3377,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/SBT%20NEWS%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/SBT%20NEWS%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SBT%20NEWS%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SBT%20NEWS%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "SBT Novelas",
@@ -2641,7 +3394,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "SBT PI",
@@ -2652,7 +3407,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "SBT Raiz",
@@ -2663,7 +3420,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Séries Classic",
@@ -2674,7 +3433,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "SescTV",
@@ -2685,7 +3446,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sexprive (XXX)",
@@ -2696,7 +3459,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "sextreme (XXX)",
@@ -2707,7 +3472,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sexy Hot (XXX)",
@@ -2718,7 +3485,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sony",
@@ -2729,7 +3498,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/SONY%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/SONY%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SONY%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Sony Movies",
@@ -2740,7 +3514,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sony One",
@@ -2751,7 +3527,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Space",
@@ -2762,7 +3540,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/SPACE%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/SPACE%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SPACE%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SPACE%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Spark Tv Luz e Amor",
@@ -2773,7 +3557,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sportitalia (IT)",
@@ -2784,7 +3570,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sport TV +",
@@ -2795,7 +3583,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Sport%20TV%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Sport%20TV%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Sport TV 1 (PT)",
@@ -2806,7 +3598,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sport TV 2 (PT)",
@@ -2817,7 +3611,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sport TV 3 (PT)",
@@ -2828,7 +3624,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sport TV 4 (PT)",
@@ -2839,7 +3637,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sport TV 5 (PT)",
@@ -2850,7 +3650,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Sport TV 6 (PT)",
@@ -2861,7 +3663,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "SporTV",
@@ -2872,7 +3676,14 @@
       "tipo": "unico",
       "status_opcao1": "falhou no teste 2026-12-10",
       "observacao": "tela cinza / imagem quebrada no teste 2026-12-10",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/SporTV%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/SporTV%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SporTV%204K%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SporTV%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SporTV%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "SporTV 2",
@@ -2883,7 +3694,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/SporTV2%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/SporTV2%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SporTV2%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SporTV2%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "SporTV 3",
@@ -2894,7 +3711,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/SporTV3%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/SporTV3%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SporTV3%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/SporTV3%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "SporTV 4",
@@ -2905,7 +3728,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "SportyNet",
@@ -2916,7 +3741,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Sportynet%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Sportynet%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Sportynet%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "SportyNet 2",
@@ -2927,7 +3757,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "SportyNet 3",
@@ -2938,7 +3770,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Studio Universal",
@@ -2949,7 +3783,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/STUDIO%20UNIVERSAL%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/STUDIO%20UNIVERSAL%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Surf Now TV (EN)",
@@ -2960,7 +3798,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TCM",
@@ -2971,7 +3811,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TCM%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TCM%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Telecine Action",
@@ -2982,7 +3826,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Telecine%20Action%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Telecine%20Action%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Action%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Action%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Telecine Cult",
@@ -2993,7 +3843,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Telecine%20Cult%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Telecine%20Cult%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Cult%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Cult%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Telecine Fun",
@@ -3004,7 +3860,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Telecine%20FUN%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Telecine%20FUN%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20FUN%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20FUN%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Telecine Pipoca",
@@ -3015,7 +3877,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Telecine%20Pipoca%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Telecine%20Pipoca%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Pipoca%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Pipoca%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Telecine Premium",
@@ -3026,7 +3894,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Telecine%20Premium%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Telecine%20Premium%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Premium%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Premium%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Telecine Touch",
@@ -3037,7 +3911,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Telecine%20Touch%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Telecine%20Touch%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Touch%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Telecine%20Touch%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Tennis Channel",
@@ -3048,7 +3928,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Terraviva",
@@ -3059,7 +3941,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Terra%20Viva%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Terra%20Viva%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TLC",
@@ -3070,7 +3956,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TLC%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TLC%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/TLC%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/TLC%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TNT",
@@ -3081,7 +3973,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TNT%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TNT%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/TNT%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/TNT%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TNT Novelas",
@@ -3092,7 +3990,12 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TNT%20Novelas%20HD%2B%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TNT%20Novelas%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/TNT%20Novelas%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TNT Series",
@@ -3103,7 +4006,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TNT%20SERIES%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TNT%20SERIES%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/TNT%20SERIES%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/TNT%20SERIES%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Tooncast",
@@ -3114,7 +4023,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Tooncast%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Tooncast%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Toon Goggles",
@@ -3125,7 +4038,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Trace Brasil",
@@ -3136,7 +4051,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Travel Box",
@@ -3147,7 +4064,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TV Alego",
@@ -3158,7 +4077,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TV ALMG",
@@ -3169,7 +4090,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TV Aparecida",
@@ -3180,7 +4103,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TV%20Aparecida%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TV%20Aparecida%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TV Brasil",
@@ -3191,7 +4118,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TV Câmara",
@@ -3202,7 +4131,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TV%20CAMARA%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TV%20CAMARA%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TV Cultura",
@@ -3213,7 +4146,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TV%20Cultura%20HD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TV%20Cultura%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TV Escola",
@@ -3224,7 +4161,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TV Evangelizar",
@@ -3235,7 +4174,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TV%20EVANGELIZAR%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TV%20EVANGELIZAR%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TV KIDMAIS",
@@ -3246,7 +4189,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TV Maanaim",
@@ -3257,7 +4202,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TV Novo Tempo",
@@ -3268,7 +4215,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Novo%20Tempo%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Novo%20Tempo%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TV Pai Eterno",
@@ -3279,7 +4230,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/TV%20Pai%20Eterno%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/TV%20Pai%20Eterno%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "TV Rá Tim Bum",
@@ -3290,7 +4245,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TyC Sports (ES)",
@@ -3301,7 +4258,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "UFC Fight Pass",
@@ -3312,7 +4271,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/UFC%20Fight%20Pass%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/UFC%20Fight%20Pass%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Universal Premiere",
@@ -3323,7 +4286,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Universal Reality",
@@ -3334,7 +4299,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Universal TV",
@@ -3345,7 +4312,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Universal%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Universal%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Universal%20HD%2B%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Universal%20HD%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "USA",
@@ -3356,7 +4329,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Venus (XXX)",
@@ -3367,7 +4342,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Warner",
@@ -3378,7 +4355,13 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Warner%20UHD%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Warner%20UHD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Warner%20HD%20TV/index.m3u8",
+        "https://live.lixe.net/hls/g3/Warner%20HD%2B%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "Win Sports",
@@ -3389,7 +4372,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Woohoo",
@@ -3400,7 +4385,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Woohoo%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Woohoo%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "XSports",
@@ -3411,7 +4400,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "XTREME TV",
@@ -3422,7 +4413,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - 5-Minute Crafts",
@@ -3433,7 +4426,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - Chapolin",
@@ -3444,7 +4439,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - Chaves",
@@ -3455,7 +4452,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - Dragon Ball Z",
@@ -3466,7 +4465,11 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": "https://live.lixe.net/hls/g3/Dragon%20Ball%20Z%20TV/index.m3u8",
+      "links_diretos": [
+        "https://live.lixe.net/hls/g3/Dragon%20Ball%20Z%20TV/index.m3u8"
+      ]
     },
     {
       "canal": "24H - Invencivel",
@@ -3477,7 +4480,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - Irmão do Jorel",
@@ -3488,7 +4493,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - MasterChef Brasil",
@@ -3499,7 +4506,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - Mr. Bean",
@@ -3510,7 +4519,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - Naruto",
@@ -3521,7 +4532,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - Os Jetsons",
@@ -3532,7 +4545,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H - SpaceToday",
@@ -3543,7 +4558,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "24H -Todo Mundo Odeia o Chris",
@@ -3554,7 +4571,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "AnimeTV",
@@ -3565,7 +4584,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Max Anime (ES)",
@@ -3576,7 +4597,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "Retrô Cartoon",
@@ -3587,7 +4610,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     },
     {
       "canal": "TV Clássicos",
@@ -3598,7 +4623,9 @@
       "tipo": "unico",
       "status_opcao1": "ativo na API",
       "observacao": "",
-      "outros_embeds": []
+      "outros_embeds": [],
+      "direct_url": null,
+      "links_diretos": []
     }
   ]
 }

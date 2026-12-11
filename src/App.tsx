@@ -1296,6 +1296,27 @@ export default function App(): React.ReactElement {
     setDetail({ item, view });
   }, []);
 
+  /**
+   * 1.2.0 — toque num canal abre o player em tela cheia DIRETO, sem
+   * passar pelo modal de detalhe ("Assistir ao vivo"). O detalhe continua
+   * acessível pelo botão de info (i) na linha do canal no guia e pelo
+   * botão Info dos destaques — nunca como passo obrigatório antes de
+   * tocar. Filmes/séries (VOD de outras fontes) continuam a abrir o
+   * detalhe, porque aí o utilizador escolhe episódio/versão antes de
+   * tocar; canais (ao vivo) não têm nada para escolher antes.
+   */
+  const openItemDirect = useCallback(
+    (item: MediaItem, view: MediaKind) => {
+      const effectiveView = item._view || view;
+      if (effectiveView === 'canais' || item.stream_type === 'live') {
+        void playItem(item, 'canais');
+        return;
+      }
+      openDetail(item, view);
+    },
+    [openDetail, playItem]
+  );
+
   const loadDetailEpisodes = useCallback(
     async (item: MediaItem) => {
       const token = ++detailEpisodesLoadTokenRef.current;
@@ -1509,7 +1530,7 @@ export default function App(): React.ReactElement {
               variant="channel"
               epgByChannelId={epgByChannelId}
               onSeeAll={() => selectView('canais')}
-              onOpenItem={(item) => openDetail(item, 'canais')}
+              onOpenItem={(item) => openItemDirect(item, 'canais')}
             />
             {historyItems.length > 0 && (
               <ContentRail
@@ -1542,7 +1563,7 @@ export default function App(): React.ReactElement {
                 categories={catalogs.canais.categories}
                 epgMap={epgMap}
                 selectedChannelId={guideChannel ? itemId(guideChannel) : null}
-                onSelectChannel={(ch) => setGuideChannel(ch)}
+                onOpenDetail={(ch) => openDetail(ch, 'canais')}
                 onPlayChannel={(ch) => void playItem(ch, 'canais')}
               />
             )}
@@ -1603,7 +1624,7 @@ export default function App(): React.ReactElement {
               error={null}
               emptyMessage="Ainda não há favoritos. Toque no coração de um título para o guardar aqui."
               onSelectCategory={() => undefined}
-              onOpenItem={(item, v) => openDetail(item, item._view || v)}
+              onOpenItem={(item, v) => openItemDirect(item, item._view || v)}
             />
           </div>
         )}
@@ -1613,7 +1634,7 @@ export default function App(): React.ReactElement {
             historyItems={historyItems}
             recentChannels={recentChannels}
             allChannels={allChannels}
-            onOpenItem={(item, v) => openDetail(item, v)}
+            onOpenItem={(item, v) => openItemDirect(item, v)}
             onPlayChannel={(ch) => void playItem(ch, 'canais')}
             onRemoveHistory={(id) => {
               const list = historyItemsRef.current.filter((h) => itemId(h) !== id);
@@ -1640,7 +1661,7 @@ export default function App(): React.ReactElement {
               results={searchResults}
               favoriteIds={favoriteIds}
               onQueryChange={setSearchQuery}
-              onOpenItem={(item, v) => openDetail(item, v)}
+              onOpenItem={(item, v) => openItemDirect(item, v)}
               onToggleFavorite={toggleFavorite}
             />
           </div>
@@ -1847,7 +1868,6 @@ export default function App(): React.ReactElement {
           onClose={closePlayer}
           onToggleFavorite={toggleFavorite}
           onZapChannel={(ch) => void playItem(ch, 'canais')}
-          onSelectGuideChannel={(ch) => setGuideChannel(ch)}
           onMinimize={handleMinimizePlayer}
           onOverlayChange={setPlayerOverlayOpen}
           closeOverlayRequest={closeOverlayRequest}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { futemaxCatalogToSection, futemaxEntryToMediaItem } from './futemax.ts';
+import { directLinkLabel, futemaxCatalogToSection, futemaxEntryToMediaItem } from './futemax.ts';
 import type { FutemaxCatalogFile } from './futemax.ts';
 
 // A lista local do Pro Max é a do Rei dos Embeds (reidosembeds.lat), snapshot
@@ -29,20 +29,51 @@ test('Rei dos Embeds: categorias do CSV presentes (15)', () => {
   );
 });
 
-test('Rei dos Embeds: cada entrada tem embed https://v1.rdembed.online/ e fonte iframe, sem duplicatas', () => {
+test('Rei dos Embeds: 127 canais têm link direto Lixe (.m3u8) como PRIMEIRA fonte; 200 só têm o embed', () => {
   const section = futemaxCatalogToSection(file);
-  const ids = new Set<string>();
+  const withDirect = file.channels.filter((c) => (c.links_diretos || []).length > 0);
+  const withoutDirect = file.channels.filter((c) => (c.links_diretos || []).length === 0);
+  assert.equal(withDirect.length, 127);
+  assert.equal(withoutDirect.length, 200);
+  assert.equal(
+    withDirect.reduce((n, c) => n + (c.links_diretos || []).length, 0),
+    246
+  );
   for (const item of section.items) {
     const sources = item.santstv_sources || [];
-    assert.ok(sources.length >= 1, item.name);
-    assert.ok(sources[0].url.startsWith('https://v1.rdembed.online/'), item.name);
-    assert.equal(sources[0].kind, 'iframe');
+    const entry = file.channels.find((c) => c.canal === item.name)!;
+    const directs = (entry.links_diretos || []).filter((u) => u.startsWith('https://live.lixe.net/hls/g3/'));
+    assert.equal(directs.length, (entry.links_diretos || []).length, item.name);
+    assert.equal(entry.direct_url, directs[0] || null, item.name);
+    // As fontes diretas vêm primeiro, com kind 'video'; o embed fica
+    // sempre depois, como fallback, com kind 'iframe'.
+    for (let i = 0; i < directs.length; i++) {
+      assert.equal(sources[i].kind, 'video', item.name);
+      assert.equal(sources[i].url, directs[i], item.name);
+      assert.ok(sources[i].label?.startsWith('Direto · '), item.name);
+      assert.ok(/\.m3u8$/.test(sources[i].url), item.name);
+    }
+    const embed = sources.find((s) => s.kind === 'iframe');
+    assert.ok(embed, item.name);
+    assert.ok(embed!.url.startsWith('https://v1.rdembed.online/'), item.name);
     assert.equal(item._view, 'canais');
     assert.equal(item.stream_type, 'live');
-    assert.ok(!ids.has(sources[0].url), `embed duplicado: ${sources[0].url}`);
-    ids.add(sources[0].url);
   }
-  assert.equal(ids.size, 327);
+  // Sem duplicatas de embed.
+  const embeds = section.items.map((i) => i.santstv_sources!.find((s) => s.kind === 'iframe')!.url);
+  assert.equal(new Set(embeds).size, 327);
+});
+
+test('Rei dos Embeds: rótulo do link direto usa o nome/qualidade da URL Lixe', () => {
+  assert.equal(
+    directLinkLabel('https://live.lixe.net/hls/g3/SporTV%20UHD%20TV/index.m3u8', 'SporTV'),
+    'Direto · SporTV UHD'
+  );
+  assert.equal(
+    directLinkLabel('https://live.lixe.net/hls/g3/A%26E%2B%20TV/index.m3u8', 'A&E'),
+    'Direto · A&E+'
+  );
+  assert.equal(directLinkLabel('https://exemplo.com/x.m3u8', 'Canal X'), 'Direto · Canal X');
 });
 
 test('Rei dos Embeds: nenhum canal aponta para a lista Saimo nem para o FuteMax', () => {
@@ -70,7 +101,13 @@ test('Rei dos Embeds: os 5 canais que falharam no teste de 2026-12-10 continuam 
     assert.equal(entry!.status_opcao1, 'falhou no teste 2026-12-10');
     const item = futemaxEntryToMediaItem(entry!);
     assert.equal(item._futemaxStatus, 'falhou no teste 2026-12-10');
-    assert.ok(item.santstv_sources![0].url.startsWith('https://v1.rdembed.online/'));
+    // O embed continua presente como fallback (1.2.0: os diretos vêm
+    // primeiro; A&E tem 2 links diretos, os outros 4 aqui não têm).
+    assert.ok(
+      item.santstv_sources!.some(
+        (s) => s.kind === 'iframe' && s.url.startsWith('https://v1.rdembed.online/')
+      )
+    );
   }
   // Os demais 322 não foram testados individualmente: ficam como "ativo na API".
   const others = file.channels.filter((c) => !expected.some(([n]) => n === c.canal));

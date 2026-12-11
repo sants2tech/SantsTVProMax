@@ -4,7 +4,7 @@ Só canais ao vivo — 327 canais Rei dos Embeds — interface Dark Neon
 (`#080B16` / `#11182A` / `#286BFF` / `#16D9C0` / `#8B5CFF`), com player
 estilo TiviMate, futebol, favoritos, histórico e addons Stremio/Kodi
 adicionados pelo utilizador. Nome de exibição: **SantsTV Pro Max**.
-Versão **1.1.0**.
+Versão **1.2.0**.
 
 > Nova app separada, copiada do SantsTV+ 1.4.4. O SantsTV+ continua
 > intacto no seu repositório/site; nada aqui toca nele.
@@ -27,22 +27,48 @@ Versão **1.1.0**.
   `public/logo.svg`, `public/favicon.svg`, `public/manifest.webmanifest`,
   `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`).
 
-## Como os canais tocam
+## Como os canais tocam (1.2.0 — autoplay em tela cheia)
 
-Cada canal é um embed ReiDosEmbeds (`https://v1.rdembed.online/<slug>`).
-Não há URL direta de stream (`.m3u8`) — o embed é uma página que só toca
-dentro de um `<iframe>`. Por isso as fontes da lista saem com
-`kind: 'iframe'` (`src/utils/futemax.ts`) e o `PlayerModal` mostra o embed
-num iframe em sandbox (sem `allow-top-navigation`, para o embed não poder
-navegar a app). Não há seletor de Fonte/Opções dentro do embed: cada canal
-tem um único embed. O caminho antigo `/api/embedtv/resolve` só aceita
-`embedtv.cc`, por isso não serve para o rdembed — foi verificado, não assumido.
+Um toque num canal (guia, grade "Ao vivo agora", favoritos, histórico ou
+pesquisa) abre o `PlayerModal` em tela cheia direto e começa a tocar —
+sem modal de detalhe nem botão "Assistir ao vivo" no meio. O detalhe
+continua acessível pelo botão de info (i) ao lado do nome do canal no
+guia. Filmes/séries de outras fontes continuam a abrir o detalhe, porque
+aí escolhe-se episódio/versão antes de tocar.
+
+Dois níveis de autoplay, por canal:
+
+- **127 canais com link direto Lixe** (`https://live.lixe.net/hls/g3/.../index.m3u8`,
+  246 endereços, todos 200 com `#EXTM3U` no teste de 2026-12-10, guardados
+  em `direct_url` / `links_diretos` no JSON): o link direto é a PRIMEIRA
+  fonte, com kind `'video'` — o player toca-o com hls.js e, como o toque
+  é um gesto do utilizador, o `play()` com som já é permitido; se o
+  navegador bloquear o som, cai para autoplay silenciado com um toque
+  para ativar o som (`src/utils/videoAutoplay.ts`). O embed fica como
+  fallback se o direto falhar.
+- **200 canais só com embed** ReiDosEmbeds (`https://v1.rdembed.online/<slug>`):
+  a fonte é o embed, com kind `'iframe'` — o `PlayerModal` mostra-o num
+  iframe **sem sandbox** (a sandbox faz o rdembed redirecionar para o
+  diretório "Rei dos Embeds" em vez do canal — verificado em 2026-12-10).
+  O iframe carrega logo ao abrir, mas o botão de play do próprio embed
+  continua a precisar de um toque dentro dele (iframe cross-origin: a
+  app não pode clicar lá dentro), e o primeiro toque pode abrir o popup
+  de anúncio do fornecedor (ex.: asiafilm.org, visto no teste do CazéTV).
+  O caminho antigo `/api/embedtv/resolve` só aceita `embedtv.cc`, por
+  isso não serve para o rdembed — foi verificado, não assumido.
+
+O botão **"Fechar"** do player é sempre visível (canto superior
+esquerdo, acima do vídeo e do iframe), em qualquer fonte — antes só
+existia para iframe e, nas diretas, o fechar vivia no HUD, que se
+esconde após 4 s. O botão **"Fontes"** continua sempre visível para
+trocar de fonte sem o HUD.
 
 5 canais falharam no teste de 2026-12-10 no navegador em nuvem (A&E:
 conexão recusada; Globo SP, Premiere 1 e SporTV: tela cinza / imagem
 quebrada; CNN Brasil: tela preta / iframe vazio) e continuam na lista com
 o status registrado; os outros 322 não foram testados individualmente e
-estão como “ativo na API”.
+estão como “ativo na API”. O som nunca foi confirmado pelo navegador nos
+testes no aparelho (não conseguiu ler o áudio) — só a imagem em movimento.
 
 ## Correr localmente
 
@@ -51,7 +77,7 @@ npm install
 npm run dev      # servidor Express em http://localhost:3000 (Vite + /api/*)
 npm run build    # vite build + ficheiro único SantsTV.html
 npm run preview  # serve dist/ (estático, sem /api/*)
-npm test         # testes dos utils (tsx --test) — 234 testes
+npm test         # testes dos utils (tsx --test) — 239 testes
 npm run lint     # tsc --noEmit
 ```
 
@@ -107,9 +133,11 @@ npm run lint     # tsc --noEmit
 
 ## Estrutura (ficheiros novos/alterados no Pro Max)
 
-```src/utils/futemax.ts            loader + conversão da lista Rei dos Embeds (327 canais)
-src/utils/futemax.test.ts        testes da lista (327, categorias, embeds, sem Saimo)
-public/reidosembeds-channels.json a lista (única fonte padrão)
+```src/utils/futemax.ts            loader + conversão da lista Rei dos Embeds (327 canais; 1.2.0: links diretos Lixe primeiro)
+src/utils/futemax.test.ts        testes da lista (327, categorias, diretos 127/246, embeds, sem Saimo)
+src/utils/tapToPlay.test.ts      regressão 1.2.0: toque no canal abre o player direto, sem detalhe
+src/utils/iframeEmbed.test.ts    regressão: iframe sem sandbox; botão Fechar sempre visível
+public/reidosembeds-channels.json a lista (única fonte padrão; 1.2.0 com direct_url/links_diretos)
 public/manifest.webmanifest      PWA Pro Max (+ icon-192/512.png, apple-touch-icon.png)
 public/logo.svg / favicon.svg    logo Pro Max
 src/components/SantsLogo.tsx     logo com selo PRO MAX dourado

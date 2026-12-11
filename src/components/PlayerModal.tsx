@@ -140,8 +140,6 @@ export interface PlayerModalProps {
   onToggleFavorite?: (item: MediaItem, view: MediaKind) => void;
   /** Mudar de canal sem desmontar o player (App: playItem). */
   onZapChannel?: (channel: MediaItem) => void;
-  /** Canal selecionado no guia (App: setGuideChannel). */
-  onSelectGuideChannel?: (channel: MediaItem) => void;
   /** Minimizar: fecha o ecrã inteiro e mantém o canal no MiniLivePlayer. */
   onMinimize?: (item: MediaItem) => void;
   /** O App é o único dono do botão Voltar: avisa-o quando a grade abre/fecha. */
@@ -192,7 +190,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   onClose,
   onToggleFavorite,
   onZapChannel,
-  onSelectGuideChannel,
   onMinimize,
   onOverlayChange,
   closeOverlayRequest,
@@ -1333,6 +1330,28 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         />
       )}
 
+      {/* Botão "Fechar player" SEMPRE visível, em qualquer fonte (1.2.0):
+          antes só existia para fontes iframe. Nas fontes diretas (.m3u8)
+          o fechar vivia na barra superior do HUD, que se esconde após 4 s
+          — e nas fontes iframe os toques dentro do iframe nunca chegam ao
+          contentor, por isso o HUD não volta e o utilizador ficava preso
+          (reteste 2026-12-10: foi preciso recarregar a página para sair).
+          z-30, fora do HUD, acima do <video> e do <iframe>; a barra
+          superior tem padding à esquerda para o título não ficar por
+          baixo dele. */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
+        aria-label="Fechar player"
+        className="absolute top-4 left-4 z-30 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#0B1220]/85 backdrop-blur border border-white/15 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-[#FF3B30]"
+      >
+        <X className="w-4 h-4" />
+        <span>Fechar</span>
+      </button>
+
       {/* Botão "Fontes" sempre visível em fontes iframe: os toques e o
           movimento do rato dentro do iframe vão para o documento do
           embed e nunca chegam ao contentor do player, por isso o HUD
@@ -1478,9 +1497,10 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         </div>
       )}
 
-      {/* Barra superior */}
+      {/* Barra superior — com padding à esquerda para o título não ficar
+          por baixo do botão "Fechar player" (sempre visível, z-30). */}
       <div
-        className={`absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/85 via-black/50 to-transparent px-4 sm:px-6 pt-4 pb-10 transition-opacity duration-300 ${
+        className={`absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/85 via-black/50 to-transparent pl-28 pr-4 sm:pl-32 sm:pr-6 pt-4 pb-10 transition-opacity duration-300 ${
           hudHidden ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
@@ -1621,7 +1641,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
                 categories={categories || []}
                 epgMap={epgMap || {}}
                 selectedChannelId={itemId(item)}
-                onSelectChannel={(ch) => onSelectGuideChannel?.(ch)}
                 onPlayChannel={(ch) => {
                   setOverlay('none');
                   if (itemId(ch) !== itemId(item)) onZapChannel?.(ch);
