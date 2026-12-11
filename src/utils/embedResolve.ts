@@ -111,17 +111,17 @@ export function resolvedEmbedToStreamSources(
 }
 
 /**
- * Um canal só-embed deve tentar resolver antes de mostrar o iframe:
- * a primeira fonte é o iframe rdembed (com slug) e não há nenhuma
- * fonte de vídeo antes dela (canais com link direto mantêm o
- * comportamento atual — direto primeiro, embed como fallback).
+ * 1.3.5 — REVERTIDO: nenhum canal tenta resolver. As camadas de
+ * resolução (1.3.0–1.3.4) partiram canais que tocavam no embed
+ * simples (A Fazenda/ESPN lentos, pretos, 404 ou congelados nos
+ * retestes no aparelho de 2026-12-11). Canal só-embed mostra o
+ * iframe exterior imediatamente, como na 1.1.0; canal com link
+ * direto toca a fonte direta primeiro. Devolver sempre null desliga
+ * o resolvedor no PlayerModal e no mini player (miniPlaybackPlan)
+ * sem apagar a API nem o resto deste módulo.
  */
-export function embedResolveSlugFor(sources: StreamSource[]): string | null {
-  const first = sources[0];
-  if (!first || first.kind !== 'iframe') return null;
-  return first.resolveSlug && isValidEmbedSlug(first.resolveSlug)
-    ? first.resolveSlug
-    : rdembedSlug(first.url);
+export function embedResolveSlugFor(_sources: StreamSource[]): string | null {
+  return null;
 }
 
 

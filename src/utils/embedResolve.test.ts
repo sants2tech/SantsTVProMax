@@ -97,7 +97,7 @@ test('embedResolve: fontes resolvidas tocam o modo stream (src está ligado ao I
   assert.deepEqual(resolvedEmbedToStreamSources(undefined, 'afazenda'), []);
 });
 
-test('embedResolve: só canais só-embed resolvem; com link direto mantêm o comportamento atual', () => {
+test('1.3.5 REVERTIDO: nenhum canal resolve — só-embed abre o iframe exterior já, direto mantém autoplay', () => {
   const jsonPath = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
     '../../public/reidosembeds-channels.json'
@@ -111,8 +111,11 @@ test('embedResolve: só canais só-embed resolvem; com link direto mantêm o com
     const slug = embedResolveSlugFor(sources);
     if (sources[0]?.kind === 'iframe') {
       embedOnly += 1;
-      assert.ok(slug, item.name);
-      assert.equal(sources[0].resolveSlug, slug, item.name);
+      // Sem resolveSlug: o PlayerModal não chama /api/embed-resolve e
+      // mostra o iframe exterior imediatamente (comportamento 1.1.0).
+      assert.equal(slug, null, item.name);
+      assert.equal(sources[0].resolveSlug, undefined, item.name);
+      assert.ok(sources[0].url.startsWith('https://v1.rdembed.online/'), item.name);
     } else {
       withDirect += 1;
       assert.equal(slug, null, item.name);

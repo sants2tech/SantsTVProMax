@@ -80,8 +80,8 @@ describe('failover rápido das fontes resolvidas (1.3.1)', () => {
   });
 });
 
-describe('mini player com fonte resolvida (1.3.1)', () => {
-  it('canal só-embed: plano é resolver, não o iframe que pede play', () => {
+describe('mini player (1.3.5 revertido)', () => {
+  it('canal só-embed: plano é o iframe do embed, sem resolver', () => {
     const sources: StreamSource[] = [
       {
         url: 'https://v1.rdembed.online/afazenda',
@@ -90,7 +90,10 @@ describe('mini player com fonte resolvida (1.3.1)', () => {
         label: 'A Fazenda',
       },
     ];
-    assert.deepEqual(miniPlaybackPlan(sources), { kind: 'resolved', slug: 'afazenda' });
+    assert.deepEqual(miniPlaybackPlan(sources), {
+      kind: 'iframe',
+      url: 'https://v1.rdembed.online/afazenda',
+    });
   });
 
   it('canal com link direto: plano é o vídeo direto (como o SporTV)', () => {

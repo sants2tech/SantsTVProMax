@@ -114,3 +114,23 @@ test('Rei dos Embeds: os 5 canais que falharam no teste de 2026-12-10 continuam 
   assert.equal(others.length, 322);
   assert.ok(others.every((c) => c.status_opcao1 === 'ativo na API'));
 });
+
+test('1.3.5: A Fazenda/ESPN/Globo AL/Globo BA/Band BA abrem iframe já; SporTV continua direto primeiro', () => {
+  const section = futemaxCatalogToSection(file);
+  for (const name of ['A Fazenda', 'ESPN', 'Globo AL', 'Globo BA', 'Band BA']) {
+    const item = section.items.find((i) => i.name === name)!;
+    assert.ok(item, name);
+    assert.equal(item.santstv_sources![0].kind, 'iframe', name);
+    assert.ok(item.santstv_sources![0].url.startsWith('https://v1.rdembed.online/'), name);
+    assert.equal(item.santstv_sources![0].resolveSlug, undefined, name);
+  }
+  const sportv = section.items.find((i) => i.name === 'SporTV')!;
+  assert.equal(sportv.santstv_sources![0].kind, 'video');
+  assert.ok(/\.m3u8$/.test(sportv.santstv_sources![0].url));
+  // Nenhuma fonte de nenhum canal leva resolveSlug (sem resolvedor).
+  for (const item of section.items) {
+    for (const src of item.santstv_sources || []) {
+      assert.equal(src.resolveSlug, undefined, item.name);
+    }
+  }
+});

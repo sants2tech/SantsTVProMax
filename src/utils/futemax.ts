@@ -7,7 +7,7 @@
 // como o retrato de 2026-12-10. É a ÚNICA lista padrão do Pro Max: a lista
 // Saimo (canais-saimo / filmes-saimo) NÃO é carregada por omissão.
 //
-// Reprodução (1.3.0, dois níveis + resolvedor — ver README):
+// Reprodução (1.3.5 — REVERTIDO ao comportamento simples que tocava):
 //  - 135 canais têm link direto Lixe HLS (https://live.lixe.net/hls/g3/.../index.m3u8,
 //    254 endereços; 127/246 verificados em 2026-12-10 + 8 canais novos
 //    verificados em 2026-12-11): essas fontes saem PRIMEIRO, com kind
@@ -16,17 +16,20 @@
 //    fallback silenciado + toque para ativar o som, ver
 //    src/utils/videoAutoplay.ts). O embed fica como fallback, kind 'iframe'.
 //  - Os outros 192 canais só existem dentro do embed ReiDosEmbeds: a
-//    fonte é o embed, kind 'iframe', COM resolveSlug — ao abrir, o
-//    PlayerModal chama /api/embed-resolve?slug= (cadeia rdembed →
-//    __play → penterosa → POST ref → src; ver src/utils/embedResolve.ts)
-//    e toca o HLS resolvido no próprio player, com autoplay e sem o
-//    popup do embed; as variantes ("Fonte") viram fontes normais do
-//    seletor. Se a resolução ou a reprodução falhar, cai para o iframe
-//    embed como antes (fallback obrigatório).
+//    fonte é o embed exterior, kind 'iframe', SEM resolveSlug — ao
+//    tocar, o player em tela cheia mostra o iframe
+//    https://v1.rdembed.online/<id> IMEDIATAMENTE (comportamento da
+//    1.1.0, que tocava no aparelho: canal abre direto no embed, um
+//    toque no play dentro do embed e o vídeo toca; variantes no
+//    seletor "Fonte" do próprio embed). O autoplay via resolvedor
+//    (1.3.0–1.3.4) foi REVERTIDO na 1.3.5: partiu canais que
+//    funcionavam (A Fazenda/ESPN lentos, pretos, 404 ou congelados).
+//    Sem sandbox no iframe (a sandbox faz o rdembed redirecionar
+//    para o diretório); o fornecedor pode abrir uma aba de anúncio
+//    no primeiro toque.
 // ---------------------------------------------------------------------------
 
 import type { Category, MediaItem, StreamSource } from '../types/media';
-import { rdembedSlug } from './embedResolve';
 import { slugifyName } from './santstvParser';
 
 export interface FutemaxChannelEntry {
@@ -84,17 +87,14 @@ export function futemaxEntryToMediaItem(entry: FutemaxChannelEntry): MediaItem {
     }));
   // Nível 2 — o embed ReiDosEmbeds é o fallback (e a única fonte dos
   // 192 canais sem link direto): toca num <iframe> no PlayerModal.
-  // Sem link direto, leva resolveSlug (1.3.0): ao abrir, o player
-  // resolve o embed para HLS via /api/embed-resolve e toca no próprio
-  // player; o iframe fica só como fallback se a resolução falhar.
-  // Com link direto, o embed é só fallback — sem resolução.
+  // 1.3.5 — SEM resolveSlug, com ou sem link direto: canal só-embed
+  // abre o iframe exterior imediatamente (sem chamada ao resolvedor,
+  // sem "A resolver a fonte…", sem corrida/sonda/atraso). Com link
+  // direto, o embed continua a ser só o fallback das diretas.
   const primary: StreamSource = {
     url: entry.embed_opcao1,
     label: entry.fonte_no_player && entry.fonte_no_player !== '(unica)' ? entry.fonte_no_player : entry.canal,
     kind: 'iframe',
-    ...(directSources.length === 0
-      ? { resolveSlug: rdembedSlug(entry.embed_opcao1) || undefined }
-      : {}),
   };
   const fallbacks: StreamSource[] = (entry.outros_embeds || [])
     .filter((u) => u && u !== entry.embed_opcao1)

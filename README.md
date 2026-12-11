@@ -4,7 +4,7 @@ Só canais ao vivo — 327 canais Rei dos Embeds — interface Dark Neon
 (`#080B16` / `#11182A` / `#286BFF` / `#16D9C0` / `#8B5CFF`), com player
 estilo TiviMate, futebol, favoritos, histórico e addons Stremio/Kodi
 adicionados pelo utilizador. Nome de exibição: **SantsTV Pro Max**.
-Versão **1.3.4** (inclui a 1.3.3, a 1.3.2, a 1.3.1, a 1.3.0 e a 1.2.1).
+Versão **1.3.5** (inclui a 1.3.4, a 1.3.3, a 1.3.2, a 1.3.1, a 1.3.0 e a 1.2.1).
 
 > Nova app separada, copiada do SantsTV+ 1.4.4. O SantsTV+ continua
 > intacto no seu repositório/site; nada aqui toca nele.
@@ -27,8 +27,29 @@ Versão **1.3.4** (inclui a 1.3.3, a 1.3.2, a 1.3.1, a 1.3.0 e a 1.2.1).
   `public/logo.svg`, `public/favicon.svg`, `public/manifest.webmanifest`,
   `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`).
 
-## Como os canais tocam (1.3.4 — autoplay em tela cheia + resolvedor híbrido)
+## Como os canais tocam (1.3.5 — diretos com autoplay; só-embed no iframe simples)
 
+> **1.3.5 — REVERTIDO o autoplay via resolvedor dos canais
+> só-embed.** As camadas de resolução (1.3.0–1.3.4) partiram canais
+> que funcionavam: A Fazenda/ESPN tocavam no embed simples e passaram
+> a ficar lentos, pretos, "404 Not Found" ou congelados nos retestes
+> no aparelho de 2026-12-11. A partir da 1.3.5, os 192 canais sem
+> link direto (A Fazenda, ESPN, Globo AL, Globo BA, Band BA, …)
+> voltam ao comportamento da 1.1.0: tocar no canal abre o player em
+> tela cheia com o iframe exterior `https://v1.rdembed.online/<id>`
+> **imediatamente** — sem chamada ao resolvedor, sem "A resolver a
+> fonte…", sem corrida/sonda, sem `__play`, sem sandbox (a sandbox
+> faz o rdembed redirecionar para o diretório). Um toque no play
+> dentro do embed inicia a reprodução; as variantes ficam no seletor
+> "Fonte" do próprio embed; os botões Fontes/Fechar do app continuam
+> sempre visíveis acima do iframe. Limite honesto: esses canais
+> precisam desse toque no play e o fornecedor pode abrir uma aba de
+> anúncio no primeiro toque. Os 135 canais com link direto Lixe
+> (.m3u8) não mudam: autoplay em tela cheia no player do app, com
+> desbloqueio de áudio no toque. O mini player dos canais só-embed
+> mostra o iframe do embed, como antes. `api/embed-resolve.ts` fica
+> no repositório, mas o cliente já não o chama.
+>
 > **1.3.4 — resolução híbrida (reteste no aparelho 2026-12-11
 > 09:55–09:59, 1.3.3).** Band BA presa >50 s, A Fazenda preta, Globo
 > AL/ESPN "404 Not Found" no player externo, Globo BA congelada; só o
