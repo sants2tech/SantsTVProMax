@@ -48,6 +48,12 @@ export interface StreamSource {
   resolveSlug?: string;
   /** A URL é HLS mesmo sem terminar em .m3u8 (src resolvido do embed). */
   isHls?: boolean;
+  /**
+   * Fonte HLS resolvida do embed (1.3.1): prazo duro de 12 s sem
+   * progresso real → próxima variante, sem repetir a mesma fonte
+   * (ver src/utils/resolvedFailover.ts).
+   */
+  resolvedEmbed?: boolean;
 }
 
 /** Um episódio de série resolvido a partir de um shard SantsTV. */

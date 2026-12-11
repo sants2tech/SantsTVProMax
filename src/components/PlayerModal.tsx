@@ -91,6 +91,13 @@ import {
   type ResolvedEmbedSource,
 } from '../utils/embedResolve';
 import { serverKeyForSource } from '../utils/servers';
+import {
+  RESOLVED_HLS_CONFIG,
+  RESOLVED_SOURCE_BUDGET_MS,
+  isResolvedEmbedSource,
+  resolvedAdvanceDecision,
+  tryingSourceStatus,
+} from '../utils/resolvedFailover';
 import { MediaImage } from './MediaImage';
 import { LiveTVGuide } from './LiveTVGuide';
 
@@ -243,6 +250,16 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   const lastAdvanceRef = useRef<number>(Date.now());
   const lastTimeRef = useRef(0);
   const stallTimerRef = useRef<number | null>(null);
+  // 1.3.1 — prazo duro das fontes resolvidas (12 s sem progresso real
+  // → próxima variante). Temporizador próprio, independente do
+  // watchdog geral: este é adiado pela repetição da mesma fonte e
+  // pelos retries internos do hls.js (Band BA ~90 s, A Fazenda presa
+  // na fonte 1 no teste de 2026-12-11).
+  const resolvedDeadlineRef = useRef<number | null>(null);
+  const realProgressRef = useRef(false);
+  const loadSourceRef = useRef<
+    ((index: number, viaProxy?: boolean, listOverride?: StreamSource[]) => Promise<void>) | null
+  >(null);
   const hideTimerRef = useRef<number | null>(null);
   const numberTimerRef = useRef<number | null>(null);
   const retryTimerRef = useRef<number | null>(null);
@@ -387,7 +404,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   }, []);
 
   // --- Watchdog --------------------------------------------------------------
-  const armWatchdog = useCallback(() => {
+  const armWatchdog = useCallback((budgetMs: number = STALL_TIMEOUT_MS) => {
     if (stallTimerRef.current !== null) window.clearInterval(stallTimerRef.current);
     stallTimerRef.current = window.setInterval(() => {
       const video = videoRef.current;
@@ -398,13 +415,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       const neverStarted = !startedRef.current;
       // Parado que nunca arrancou (inclui pausa em 00:00) conta como parado.
       const stalled =
-        (neverStarted && now - openedAtRef.current >= STALL_TIMEOUT_MS) ||
+        (neverStarted && now - openedAtRef.current >= budgetMs) ||
         (!neverStarted &&
           !video?.paused &&
           !video?.ended &&
           video != null &&
           video.currentTime <= lastTimeRef.current &&
-          now - lastAdvanceRef.current >= STALL_TIMEOUT_MS);
+          now - lastAdvanceRef.current >= budgetMs);
       if (stalled) {
         setIsStalled(true);
         setStatus('Sem sinal desta fonte.');
@@ -420,6 +437,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     if (stallTimerRef.current !== null) {
       window.clearInterval(stallTimerRef.current);
       stallTimerRef.current = null;
+    }
+  }, []);
+
+  const clearResolvedDeadline = useCallback(() => {
+    if (resolvedDeadlineRef.current !== null) {
+      window.clearTimeout(resolvedDeadlineRef.current);
+      resolvedDeadlineRef.current = null;
     }
   }, []);
 
@@ -632,6 +656,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       // interno do embed já traz os seus próprios `allow`/`referrerpolicy`.
       if (source.kind === 'iframe') {
         disarmWatchdog();
+        clearResolvedDeadline();
         clearFailureTimers();
         setIsIframeSource(true);
         setIsStalled(false);
@@ -676,7 +701,14 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         window.clearTimeout(audioNoticeTimerRef.current);
         audioNoticeTimerRef.current = null;
       }
-      setStatus('A ligar…');
+      // Failover entre variantes resolvidas: dizer em que fonte vai
+      // ("A tentar fonte 2 de 9…") em vez de um "A ligar…" eterno.
+      setStatus(
+        isResolvedEmbedSource(source) && index > 0
+          ? tryingSourceStatus(index, (listOverride ?? effectiveSources).length)
+          : 'A ligar…'
+      );
+      realProgressRef.current = false;
       startedRef.current = false;
       openedAtRef.current = Date.now();
       lastAdvanceRef.current = Date.now();
@@ -696,7 +728,37 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       // de video.play(): um play() que fica pendurado (stream lento) ou
       // uma resolução que nunca responde não pode deixar o player sem
       // watchdog — era assim que o VOD ficava preso em "A ligar…".
-      armWatchdog();
+      // Fonte resolvida: orçamento de 12 s (não os 25 s gerais) E um
+      // prazo duro próprio — sem progresso real ao fim de 12 s avança
+      // já para a próxima variante, sem repetir esta fonte nem passar
+      // pelo proxy; esgotadas as resolvidas, cai no iframe embed com
+      // o aviso. O prazo não é reposto por retries do hls.js nem por
+      // um play() silenciado que resolve sem imagem.
+      armWatchdog(isResolvedEmbedSource(source) ? RESOLVED_SOURCE_BUDGET_MS : STALL_TIMEOUT_MS);
+      clearResolvedDeadline();
+      if (isResolvedEmbedSource(source)) {
+        const list = listOverride ?? effectiveSourcesRef.current;
+        const startedAt = Date.now();
+        resolvedDeadlineRef.current = window.setTimeout(() => {
+          resolvedDeadlineRef.current = null;
+          if (index !== sourceIndexRef.current) return;
+          const decision = resolvedAdvanceDecision({
+            index,
+            total: list.length,
+            elapsedMs: Date.now() - startedAt,
+            hasRealProgress: realProgressRef.current,
+          });
+          if (decision.action === 'next' && decision.nextIndex !== null) {
+            const next = decision.nextIndex;
+            if (list[next]?.kind === 'iframe') embedFallbackRef.current = true;
+            setSourceIndex(next);
+            void loadSourceRef.current?.(next, false, list);
+          } else if (decision.action === 'exhausted') {
+            setIsStalled(true);
+            setStatus('Sem sinal desta fonte.');
+          }
+        }, RESOLVED_SOURCE_BUDGET_MS);
+      }
 
       let playUrl = source.url;
       if (source.kind === 'embed') {
@@ -769,6 +831,10 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           // carregador padrão — o proxy já reescreve os segmentos.
           const hls = new Hls({
             maxBufferLength: 30,
+            // Fonte resolvida: retries curtos — o erro fatal tem de
+            // chegar dentro do orçamento de 12 s, não depois de ~1 min
+            // de retries internos do hls.js.
+            ...(isResolvedEmbedSource(source) ? RESOLVED_HLS_CONFIG : {}),
             ...(viaProxy ? {} : { loader: makeNestedPathLoader(playUrl) }),
           });
           hlsRef.current = hls;
@@ -823,8 +889,20 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         handleSourceFailureRef.current(index);
       }
     },
-    [armWatchdog, checkAudioSilence, clearFailureTimers, disarmWatchdog, effectiveSources, refreshTracks]
+    [
+      armWatchdog,
+      checkAudioSilence,
+      clearFailureTimers,
+      clearResolvedDeadline,
+      disarmWatchdog,
+      effectiveSources,
+      refreshTracks,
+    ]
   );
+
+  useEffect(() => {
+    loadSourceRef.current = loadSource;
+  }, [loadSource]);
 
   // --- Falha de uma fonte: repetir, trocar ou mostrar o erro ------------
   // Um erro fatal (hls.js, erro nativo do <video> ou resolução de embed
@@ -853,6 +931,20 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         return;
       }
       failureHandledRef.current = { index, attempt: attempt.attempt };
+      // Fonte resolvida que falha: NÃO repetir a mesma variante (era
+      // metade do atraso da Band BA) — avançar já para a próxima, ou
+      // cair no iframe embed / cartão se não houver mais fontes.
+      if (isResolvedEmbedSource(effectiveSources[index])) {
+        clearResolvedDeadline();
+        if (index + 1 < effectiveSources.length) {
+          setStatus(tryingSourceStatus(index + 1, effectiveSources.length));
+          setIsStalled(true);
+        } else {
+          setIsStalled(true);
+          setStatus('Erro ao carregar o fluxo.');
+        }
+        return;
+      }
       if (attempt.index !== index || !attempt.retried) {
         attemptRef.current = {
           index,
@@ -894,7 +986,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         showCard();
       }
     },
-    [canTryProxy, effectiveSources, loadSource, sourceIndex]
+    [canTryProxy, clearResolvedDeadline, effectiveSources, loadSource, sourceIndex]
   );
 
   useEffect(() => {
@@ -965,6 +1057,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     return () => {
       cancelled = true;
       disarmWatchdog();
+      clearResolvedDeadline();
       clearFailureTimers();
       if (hlsRef.current) {
         hlsRef.current.destroy();
@@ -988,6 +1081,9 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     }
     if (sourceIndex + 1 < effectiveSources.length) {
       const next = sourceIndex + 1;
+      if (isResolvedEmbedSource(effectiveSources[next])) {
+        setStatus(tryingSourceStatus(next, effectiveSources.length));
+      }
       // Queda para o embed depois de as diretas falharem: marcar, para
       // o iframe dizer o motivo em vez de "A carregar player…".
       if (effectiveSources[next]?.kind === 'iframe' && source?.kind === 'video') {
@@ -1322,6 +1418,11 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     setCurrentTime(video.currentTime);
     setDuration(video.duration || 0);
     if (video.currentTime > 0.5) {
+      // Progresso real: o prazo duro da fonte resolvida está cumprido.
+      if (!realProgressRef.current && video.currentTime > lastTimeRef.current) {
+        realProgressRef.current = true;
+        clearResolvedDeadline();
+      }
       if (!startedRef.current) {
         startedRef.current = true;
         setStatus('');

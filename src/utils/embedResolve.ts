@@ -107,6 +107,7 @@ export function resolvedEmbedToStreamSources(
       label: s.label || 'Fonte',
       kind: 'video' as const,
       isHls: true,
+      resolvedEmbed: true,
     }));
 }
 

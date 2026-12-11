@@ -12,6 +12,16 @@ import { Maximize2, Volume2, VolumeX, X } from 'lucide-react';
 import type { MediaItem } from '../types/media';
 import { itemName } from '../utils/catalog';
 import { extractProxiedUrl, proxyStreamUrl } from '../utils/streamProxy';
+import {
+  resolvedEmbedToStreamSources,
+  type ResolvedEmbedSource,
+} from '../utils/embedResolve';
+import {
+  RESOLVED_HLS_CONFIG,
+  RESOLVED_SOURCE_BUDGET_MS,
+  miniPlaybackPlan,
+} from '../utils/resolvedFailover';
+import type { StreamSource } from '../types/media';
 
 export interface MiniLivePlayerProps {
   channel: MediaItem;
@@ -32,14 +42,62 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
   const [noSignal, setNoSignal] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
 
-  const url =
-    playUrl ||
-    channel.stream_url ||
-    (channel.embed_players && channel.embed_players[0]) ||
-    '';
-  // Canais FuteMax (Pro Max): a primeira fonte é um embed que só toca num
-  // <iframe> — tentar pô-lo num <video> daria sempre "Sem sinal".
-  const isIframeChannel = (channel.santstv_sources?.[0]?.kind ?? '') === 'iframe';
+  // 1.3.1 — canal só-embed: o mini player resolve o embed outra vez
+  // (tokens frescos) e toca a variante resolvida no próprio <video>,
+  // como o player inteiro. Antes recebia a URL crua do iframe e
+  // voltava a pedir toque no play do embed ao fechar o ecrã inteiro
+  // (teste no aparelho 2026-12-11). O iframe só entra se a resolução
+  // falhar ou se todas as variantes resolvidas falharem.
+  const plan = miniPlaybackPlan(channel.santstv_sources);
+  const resolveSlug = plan.kind === 'resolved' ? plan.slug : null;
+  const [resolvedSources, setResolvedSources] = useState<StreamSource[]>([]);
+  const [resolvedIndex, setResolvedIndex] = useState(0);
+  const [resolveFailed, setResolveFailed] = useState(false);
+  const [resolving, setResolving] = useState(Boolean(resolveSlug));
+
+  useEffect(() => {
+    setResolvedSources([]);
+    setResolvedIndex(0);
+    setResolveFailed(false);
+    setResolving(Boolean(resolveSlug));
+    if (!resolveSlug) return;
+    let cancelled = false;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    void (async () => {
+      try {
+        const res = await fetch(`/api/embed-resolve?slug=${encodeURIComponent(resolveSlug)}`, {
+          signal: controller.signal,
+        });
+        const data = (await res.json()) as { sources?: ResolvedEmbedSource[] };
+        const resolved = resolvedEmbedToStreamSources(data.sources, resolveSlug);
+        if (cancelled) return;
+        if (!resolved.length) throw new Error('sem fontes resolvidas');
+        setResolvedSources(resolved);
+      } catch {
+        if (!cancelled) setResolveFailed(true);
+      } finally {
+        window.clearTimeout(timeout);
+        if (!cancelled) setResolving(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [resolveSlug]);
+
+  const resolvedSource = resolvedSources[resolvedIndex];
+  const url = resolveSlug
+    ? resolvedSource?.url || (resolveFailed ? playUrl || channel.embed_players?.[0] || '' : '')
+    : playUrl ||
+      channel.stream_url ||
+      (channel.embed_players && channel.embed_players[0]) ||
+      '';
+  const isIframeChannel = resolveSlug
+    ? resolveFailed && !resolvedSource
+    : (channel.santstv_sources?.[0]?.kind ?? '') === 'iframe';
 
   useEffect(() => {
     if (isIframeChannel) return;
@@ -51,9 +109,22 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
     setNoSignal(false);
     const finalUrl = proxyStreamUrl(url);
     let cancelled = false;
-    const stallTimer = window.setTimeout(() => {
-      if (!cancelled) setNoSignal(true);
-    }, 25000);
+    // Fonte resolvida sem imagem em 12 s: próxima variante (mesmo
+    // orçamento do player inteiro); esgotadas, cai no iframe embed.
+    const stallTimer = window.setTimeout(
+      () => {
+        if (cancelled) return;
+        if (resolvedSource && resolvedIndex + 1 < resolvedSources.length) {
+          setResolvedIndex(resolvedIndex + 1);
+        } else if (resolvedSource) {
+          setResolveFailed(true);
+          setResolvedSources([]);
+        } else {
+          setNoSignal(true);
+        }
+      },
+      resolvedSource ? RESOLVED_SOURCE_BUDGET_MS : 25000
+    );
     const onPlaying = () => {
       window.clearTimeout(stallTimer);
       setNoSignal(false);
@@ -63,8 +134,14 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       // A URL do proxy pode terminar em `&ref=`/`&ua=` (fonte protegida):
       // testar o `.m3u8` na URL original, não na do proxy.
       const underlying = extractProxiedUrl(finalUrl) || finalUrl;
-      if (/\.m3u8(\?|$)/i.test(underlying) && Hls.isSupported()) {
-        const hls = new Hls({ maxBufferLength: 15 });
+      if (
+        (resolvedSource?.isHls || /\.m3u8(\?|$)/i.test(underlying)) &&
+        Hls.isSupported()
+      ) {
+        const hls = new Hls({
+          maxBufferLength: 15,
+          ...(resolvedSource ? RESOLVED_HLS_CONFIG : {}),
+        });
         hlsRef.current = hls;
         hls.loadSource(finalUrl);
         hls.attachMedia(video);
@@ -84,7 +161,8 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
         hlsRef.current = null;
       }
     };
-  }, [url]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, resolvedIndex]);
 
   return (
     <div className="fixed bottom-20 md:bottom-6 right-3 sm:right-5 z-40 w-[280px] sm:w-[320px] bg-[#11182A] border border-white/10 rounded-2xl overflow-hidden shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
@@ -132,7 +210,12 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
             onClick={onExpand}
           />
         )}
-        {noSignal && (
+        {resolving && !isIframeChannel && (
+          <div className="absolute inset-0 bg-black/70 text-white text-xs font-semibold flex items-center justify-center px-4">
+            A ligar…
+          </div>
+        )}
+        {noSignal && !resolving && (
           <button
             type="button"
             onClick={onExpand}

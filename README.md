@@ -4,7 +4,7 @@ Só canais ao vivo — 327 canais Rei dos Embeds — interface Dark Neon
 (`#080B16` / `#11182A` / `#286BFF` / `#16D9C0` / `#8B5CFF`), com player
 estilo TiviMate, futebol, favoritos, histórico e addons Stremio/Kodi
 adicionados pelo utilizador. Nome de exibição: **SantsTV Pro Max**.
-Versão **1.3.0** (inclui a 1.2.1, que estava pronta mas não publicada).
+Versão **1.3.1** (inclui a 1.3.0 e a 1.2.1).
 
 > Nova app separada, copiada do SantsTV+ 1.4.4. O SantsTV+ continua
 > intacto no seu repositório/site; nada aqui toca nele.
@@ -27,7 +27,26 @@ Versão **1.3.0** (inclui a 1.2.1, que estava pronta mas não publicada).
   `public/logo.svg`, `public/favicon.svg`, `public/manifest.webmanifest`,
   `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`).
 
-## Como os canais tocam (1.3.0 — autoplay em tela cheia + resolvedor do embed)
+## Como os canais tocam (1.3.1 — autoplay em tela cheia + resolvedor do embed)
+
+> **1.3.1 — correções do teste no aparelho de 2026-12-11 (08:50–08:55).**
+> Nesse teste o SporTV (direto) tocou sozinho em tela cheia sem anúncio,
+> mas: a Band BA ficou ~90 s em "A ligar…" na fonte 1 antes de avançar
+> para outra afiliada; a A Fazenda ficou ~2–3 min presa na fonte 1 de 9
+> sem imagem nem avanço; o arranque pareceu silenciado ("Ativar som");
+> e ao fechar com o X o mini player voltava ao embed antigo a pedir
+> toque no play. Correções: (1) fonte resolvida tem prazo duro de
+> **12 s sem progresso real → próxima variante** (sem repetir a mesma
+> fonte; retries curtos do hls.js; texto "A tentar fonte X de Y…";
+> esgotadas as variantes, iframe embed com o aviso); (2) **desbloqueio
+> de áudio sincronamente no toque** (AudioContext + prime de vídeo
+> oculto, antes de qualquer await da resolução) para o autoplay tentar
+> arrancar com som — o fallback silenciado + "Ativar som" mantém-se se
+> o navegador bloquear; (3) o **mini player resolve o embed outra vez**
+> e continua a tocar a variante resolvida no próprio player, em vez do
+> iframe. **Nada disto está provado no aparelho ainda**: falta o reteste
+> confirmar A Fazenda com imagem+som sem toque no play nem popup, a
+> Band BA a ficar na BA ou avançar rápido, e som no autoplay.
 
 Um toque num canal (guia, grade "Ao vivo agora", favoritos, histórico ou
 pesquisa — incluindo a prateleira **"Continuar assistindo"** do Início,

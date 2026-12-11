@@ -45,6 +45,7 @@ import { PlayerModal } from './components/PlayerModal';
 import { DetailModal } from './components/DetailModal';
 import { LiveTVGuide } from './components/LiveTVGuide';
 import { MiniLivePlayer } from './components/MiniLivePlayer';
+import { unlockAudioOnTap } from './utils/audioUnlock';
 import { useTVKeyboardNavigation } from './hooks/useTVKeyboardNavigation';
 import { useWakeLock } from './hooks/useWakeLock';
 import {
@@ -922,6 +923,11 @@ export default function App(): React.ReactElement {
       episode?: SantsTVEpisode,
       options?: { fromStart?: boolean; startAt?: number }
     ) => {
+      // 1.3.1 — desbloquear o áudio JÁ, sincronamente dentro do gesto
+      // do toque e antes de qualquer await: a resolução assíncrona do
+      // embed fazia o play() posterior cair fora da ativação do gesto
+      // e o canal arrancava silenciado. Ver utils/audioUnlock.ts.
+      unlockAudioOnTap();
       // Troca de conteúdo: guardar o retomar do episódio anterior antes
       // de o substituir, e limpar a contagem do próximo episódio.
       saveSeriesResumeNow();
@@ -1307,6 +1313,8 @@ export default function App(): React.ReactElement {
    */
   const openItemDirect = useCallback(
     (item: MediaItem, view: MediaKind) => {
+      // Toque no canal: desbloquear o áudio dentro do gesto (1.3.1).
+      unlockAudioOnTap();
       const effectiveView = item._view || view;
       if (effectiveView === 'canais' || item.stream_type === 'live') {
         void playItem(item, 'canais');
