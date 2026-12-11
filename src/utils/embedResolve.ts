@@ -88,11 +88,10 @@ export function parseEmbedPlayerSources(html: string): EmbedPlayerSource[] {
 
 /**
  * Fontes resolvidas → fontes normais do player (kind 'video', HLS).
- * A URL tocada NÃO é o src: o src está ligado ao IP de quem fez o POST
- * (verificado ao vivo em 2026-12-11 — playlist do src a partir de
- * outro IP devolve 403). Toca-se o modo stream do resolvedor
- * (/api/embed-resolve?slug=&stream=<índice>), que re-resolve e busca
- * a playlist na mesma invocação (segmentos idem, via &seg=).
+ * LEGADO (1.3.0–1.3.3): tocava o modo stream do resolvedor porque o
+ * src está ligado ao IP de quem fez o POST. Mantido para compatibilidade
+ * de testes/API; o cliente 1.3.4 usa resolveEmbedInBrowser (POST no
+ * navegador do utilizador — ver abaixo).
  */
 export function resolvedEmbedToStreamSources(
   resolved: ResolvedEmbedSource[] | null | undefined,
@@ -123,4 +122,159 @@ export function embedResolveSlugFor(sources: StreamSource[]): string | null {
   return first.resolveSlug && isValidEmbedSlug(first.resolveSlug)
     ? first.resolveSlug
     : rdembedSlug(first.url);
+}
+
+
+// --- 1.3.4: resolução híbrida — POST final no navegador do utilizador ---
+// Reteste no aparelho 2026-12-11 (1.3.3): Band BA presa >50 s, A Fazenda
+// preta, Globo AL/ESPN 404 no player externo, Globo BA congelada. Causa
+// estrutural: o src/segmentos estão ligados ao IP de quem faz o POST do
+// ref. No embed real, o player penterosa corre no navegador do
+// utilizador, faz o POST do IP dele e busca os segmentos do mesmo IP —
+// por isso A Fazenda/Globo tocam no embed e 403 quando a Vercel resolve.
+// CORS medido por curl 2026-12-11: página exterior rdembed e /__play NÃO
+// devolvem Access-Control-Allow-Origin (o navegador não os pode ler), e
+// penterosa.lat devolve 403 a partir da VM (Cloudflare/datacenter), por
+// isso o POST cross-origin não se prova da VM. Rota híbrida: o servidor
+// corre os passos 1–3 e devolve só os refs; o NAVEGADOR faz o POST final
+// a penterosa.lat<ref> exatamente como o player deles (POST simples, sem
+// corpo, credentials:'omit', Accept: application/json — lido do HTML do
+// player via egress Vercel). Se o CORS bloquear a leitura, a promessa
+// rejeita em segundos e o cliente cai JÁ para o iframe exterior (que
+// toca no aparelho com um toque no play) — nunca minutos de preto/404.
+// O token __play é de uso único (1.º GET 200, 2.º 404, curl 2026-12-11)
+// e o fallback __play sandboxed deu 404 no aparelho (Globo AL/ESPN), por
+// isso o fallback 1.3.4 é só o iframe exterior, sem sandbox.
+
+export interface EmbedRefSource {
+  index: number;
+  label: string;
+  type?: string;
+  ref: string;
+}
+
+export const EMBED_REFS_TIMEOUT_MS = 6000;
+export const EMBED_POST_TIMEOUT_MS = 4000;
+/** Pior caso até imagem ou fallback: refs (6 s) + POST (4 s) + prazo da 1.ª fonte (12 s). */
+export const EMBED_HYBRID_WORST_CASE_MS =
+  EMBED_REFS_TIMEOUT_MS + EMBED_POST_TIMEOUT_MS + 12000;
+
+type BrowserFetch = (
+  url: string,
+  init?: {
+    method?: string;
+    credentials?: string;
+    cache?: string;
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
+  }
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
+async function fetchJsonWithTimeout(
+  fetchFn: BrowserFetch,
+  url: string,
+  timeoutMs: number,
+  init: Parameters<BrowserFetch>[1] = {}
+): Promise<unknown> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchFn(url, { ...init, signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** POST do ref a partir do navegador — idêntico ao player penterosa. */
+export async function postEmbedRefFromBrowser(
+  ref: string,
+  fetchFn: BrowserFetch = fetch as unknown as BrowserFetch,
+  timeoutMs: number = EMBED_POST_TIMEOUT_MS
+): Promise<string | null> {
+  if (!ref.startsWith('/') || ref.startsWith('//')) return null;
+  try {
+    const data = (await fetchJsonWithTimeout(
+      fetchFn,
+      `https://penterosa.lat${ref}`,
+      timeoutMs,
+      {
+        method: 'POST',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      }
+    )) as { src?: unknown };
+    return typeof data?.src === 'string' && /^https:\/\//i.test(data.src)
+      ? data.src
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve um canal só-embed no navegador: refs do servidor (passos 1–3),
+ * POST de cada variante em paralelo a partir do IP do utilizador.
+ * Ordem: variante própria primeiro (se o POST dela resultar), depois as
+ * outras pela ordem de conclusão. [] = cair para o iframe exterior já.
+ */
+export async function resolveEmbedInBrowser(
+  slug: string,
+  fetchFn: BrowserFetch = fetch as unknown as BrowserFetch
+): Promise<StreamSource[]> {
+  if (!isValidEmbedSlug(slug)) return [];
+  let refs: EmbedRefSource[];
+  try {
+    const data = (await fetchJsonWithTimeout(
+      fetchFn,
+      `/api/embed-resolve?slug=${encodeURIComponent(slug)}&refs=1`,
+      EMBED_REFS_TIMEOUT_MS
+    )) as { sources?: EmbedRefSource[] };
+    refs = (data.sources || []).filter(
+      (s) => s && typeof s.ref === 'string' && s.ref.startsWith('/')
+    );
+  } catch {
+    return [];
+  }
+  if (!refs.length) return [];
+  const settled = await Promise.all(
+    refs.map(async (r, order) => ({
+      r,
+      order,
+      src: await postEmbedRefFromBrowser(r.ref, fetchFn),
+    }))
+  );
+  const ok = settled.filter((x) => x.src);
+  ok.sort((a, b) => {
+    const ownA = a.r.index === 0 ? 0 : 1;
+    const ownB = b.r.index === 0 ? 0 : 1;
+    return ownA - ownB || a.order - b.order;
+  });
+  return ok.map(({ r, src }) => ({
+    url: src as string,
+    label: r.label || 'Fonte',
+    kind: 'video' as const,
+    isHls: true,
+    resolvedEmbed: true,
+  }));
+}
+
+// Single-flight: efeito duplo (StrictMode/remount) e mini+fullscreen não
+// podem consumir tokens duas vezes nem duplicar a resolução. A promessa
+// partilha-se por slug durante uma janela curta; depois resolve fresco.
+const inflight = new Map<string, { at: number; promise: Promise<StreamSource[]> }>();
+export const EMBED_SINGLE_FLIGHT_TTL_MS = 20000;
+
+export function resolveEmbedSingleFlight(
+  slug: string,
+  resolver: (slug: string) => Promise<StreamSource[]> = resolveEmbedInBrowser,
+  nowMs: number = Date.now()
+): Promise<StreamSource[]> {
+  const hit = inflight.get(slug);
+  if (hit && nowMs - hit.at < EMBED_SINGLE_FLIGHT_TTL_MS) return hit.promise;
+  const promise = resolver(slug).catch(() => [] as StreamSource[]);
+  inflight.set(slug, { at: nowMs, promise });
+  return promise;
 }

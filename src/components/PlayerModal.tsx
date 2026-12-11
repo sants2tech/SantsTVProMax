@@ -87,22 +87,16 @@ import {
 import { startVideoPlayback } from '../utils/videoAutoplay';
 import {
   embedResolveSlugFor,
-  resolvedEmbedToStreamSources,
-  type ResolvedEmbedSource,
+  resolveEmbedSingleFlight,
 } from '../utils/embedResolve';
 import { serverKeyForSource } from '../utils/servers';
 import {
-  EMBED_FALLBACK_SANDBOX,
-  EMBED_PLAY_LOAD_TIMEOUT_MS,
   RESOLVED_HLS_CONFIG,
   RESOLVED_SOURCE_BUDGET_MS,
   hasVisibleFrame,
   isResolvedEmbedSource,
-  orderSourcesAfterRace,
-  raceResolvedVariants,
   resolvedAdvanceDecision,
   tryingSourceStatus,
-  validEmbedPlayUrl,
 } from '../utils/resolvedFailover';
 import { MediaImage } from './MediaImage';
 import { LiveTVGuide } from './LiveTVGuide';
@@ -263,13 +257,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   // na fonte 1 no teste de 2026-12-11).
   const resolvedDeadlineRef = useRef<number | null>(null);
   const realProgressRef = useRef(false);
-  // 1.3.2 — fallback limpo: URL __play fresca do resolvedor e modo do
-  // iframe ('play' = __play com sandbox sem popups, só na queda
-  // automática; 'outer' = embed exterior sem sandbox, como sempre).
-  const embedPlayUrlRef = useRef<string | null>(null);
-  const embedPlayUrlIssuedAtRef = useRef<number | null>(null);
-  const [iframePlayMode, setIframePlayMode] = useState<'outer' | 'play'>('outer');
-  const iframeLoadTimerRef = useRef<number | null>(null);
   const lastFrameSampleRef = useRef(0);
   const loadSourceRef = useRef<
     ((index: number, viaProxy?: boolean, listOverride?: StreamSource[]) => Promise<void>) | null
@@ -578,7 +565,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
    */
   const canTryProxy = useCallback((source: StreamSource | undefined): boolean => {
     if (!source) return false;
-    return isHttpsUrl(source.url) && !needsProxyForSource(source);
+    return isHttpsUrl(source.url) && !needsProxyForSource(source) && !source.resolvedEmbed;
   }, []);
 
   /**
@@ -678,31 +665,11 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         disarmWatchdog();
         clearResolvedDeadline();
         clearFailureTimers();
-        // 1.3.2 — queda AUTOMÁTICA para o embed: iframe direto ao
-        // __play (salta a página exterior da camada de clique do
-        // anúncio) com sandbox sem allow-popups. O anti-sandbox está
-        // na página exterior, que nunca é mostrada; o detectSandbox do
-        // player interno olha para o frameElement imediato (sem
-        // atributo sandbox). Não provado sem navegador: se o __play
-        // não carregar em EMBED_PLAY_LOAD_TIMEOUT_MS, volta ao iframe
-        // exterior sem sandbox. Troca manual mantém o exterior.
-        // Token __play: uso único e com validade — só o fresco e não
-        // usado que o resolvedor devolve no fim da cadeia; velho
-        // demais → iframe exterior (nunca um __play morto/404, 1.3.2).
-        const cleanPlayUrl = embedFallbackRef.current
-          ? validEmbedPlayUrl(embedPlayUrlRef.current, embedPlayUrlIssuedAtRef.current)
-          : null;
-        setIframePlayMode(cleanPlayUrl ? 'play' : 'outer');
-        if (iframeLoadTimerRef.current !== null) {
-          window.clearTimeout(iframeLoadTimerRef.current);
-          iframeLoadTimerRef.current = null;
-        }
-        if (cleanPlayUrl) {
-          iframeLoadTimerRef.current = window.setTimeout(() => {
-            iframeLoadTimerRef.current = null;
-            setIframePlayMode('outer');
-          }, EMBED_PLAY_LOAD_TIMEOUT_MS);
-        }
+        // 1.3.4 — fallback é SÓ o iframe exterior sem sandbox (o que
+        // tocava no aparelho em 1.1.0, com um toque no play). O
+        // fallback __play sandboxed deu "404 Not Found" no aparelho
+        // (Globo AL/ESPN, reteste 1.3.3) e o token __play é de uso
+        // único — qualquer remontagem do iframe o consome outra vez.
         setIsIframeSource(true);
         setIsStalled(false);
         setMutedAutoplay(false);
@@ -712,7 +679,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         // motivo. Troca manual para o embed não mostra o aviso.
         setStatus(
           embedFallbackRef.current
-            ? 'As fontes diretas não responderam — a abrir o player do canal… Toque no play para iniciar.'
+            ? 'A abrir o player do canal… Toque no play para iniciar.'
             : 'A carregar player…'
         );
         embedFallbackRef.current = false;
@@ -1063,9 +1030,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     // cai para o iframe atual — o comportamento de sempre. Canais com
     // link direto não passam por aqui (direto primeiro, como antes).
     setResolvedState(null);
-    embedPlayUrlRef.current = null;
-    embedPlayUrlIssuedAtRef.current = null;
-    setIframePlayMode('outer');
     const slug = embedResolveSlugFor(effectiveSourcesRef.current);
     let cancelled = false;
     if (slug) {
@@ -1073,53 +1037,31 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       setIsIframeSource(false);
       setIsStalled(false);
       setStatus('A ligar…');
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), EMBED_RESOLVE_TIMEOUT_MS);
       void (async () => {
         try {
-          const res = await fetch(`/api/embed-resolve?slug=${encodeURIComponent(slug)}`, {
-            signal: controller.signal,
-          });
-          const data = (await res.json()) as {
-            sources?: ResolvedEmbedSource[];
-            playUrl?: string | null;
-            playUrlIssuedAt?: number;
-          };
-          embedPlayUrlIssuedAtRef.current =
-            typeof data.playUrlIssuedAt === 'number' ? data.playUrlIssuedAt : null;
-          embedPlayUrlRef.current = validEmbedPlayUrl(
-            data.playUrl,
-            embedPlayUrlIssuedAtRef.current
-          );
-          const resolved = resolvedEmbedToStreamSources(data.sources, slug);
+          // 1.3.4 híbrido: refs do servidor + POST final neste
+          // navegador (IP do utilizador — src/segmentos ligados a esse
+          // IP, como no embed real). Single-flight: efeito duplo ou
+          // mini+fullscreen não consomem tokens duas vezes. Prazos:
+          // refs 6 s + POST 4 s; falhar = iframe exterior JÁ.
+          const resolved = await resolveEmbedSingleFlight(slug);
           if (cancelled) return;
           if (resolved.length) {
-            // 1.3.2 — corrida de sondas em paralelo (playlist +
-            // primeiro segmento direto do navegador) em vez de
-            // percorrer as variantes 12 s de cada vez (Band ~65 s até
-            // à imagem; A Fazenda ~3,5 min sem cair no embed). Toca a
-            // primeira provada, com graça para a variante própria;
-            // nenhuma provada → fallback embed imediato. Pior caso
-            // limitado: resolução (10 s) + corrida (12 s) + até 3
-            // tentativas no player (12 s cada).
-            setStatus('A ligar…');
-            const outcome = await raceResolvedVariants(resolved.map((r) => r.url));
-            if (cancelled) return;
             const raw = effectiveSourcesRef.current;
-            const ordered = orderSourcesAfterRace(resolved, raw, outcome);
+            const ordered = [...resolved, ...raw];
             effectiveSourcesRef.current = ordered;
             setResolvedState({ key: resolvedKey, sources: ordered });
-            if (outcome.winnerIndex === null) embedFallbackRef.current = true;
             setSourceIndex(0);
             void loadSource(0, false, ordered);
             return;
           }
-          throw new Error('sem fontes resolvidas');
+          throw new Error('sem fontes resolvidas no navegador');
         } catch {
-          // Fallback obrigatório: o iframe embed, como antes de 1.3.0.
-          if (!cancelled) void loadSource(0);
+          if (!cancelled) {
+            embedFallbackRef.current = true;
+            void loadSource(0);
+          }
         } finally {
-          window.clearTimeout(timeout);
           if (!cancelled) setResolvingEmbed(false);
         }
       })();
@@ -1130,10 +1072,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       cancelled = true;
       disarmWatchdog();
       clearResolvedDeadline();
-      if (iframeLoadTimerRef.current !== null) {
-        window.clearTimeout(iframeLoadTimerRef.current);
-        iframeLoadTimerRef.current = null;
-      }
       clearFailureTimers();
       if (hlsRef.current) {
         hlsRef.current.destroy();
@@ -1600,34 +1538,14 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           "Rei dos Embeds" em vez do canal (ver comentário em loadSource). */}
       {isIframeSource && currentSource && (
         <iframe
-          key={iframePlayMode}
-          src={
-            iframePlayMode === 'play' && embedPlayUrlRef.current
-              ? embedPlayUrlRef.current
-              : currentSource.url
-          }
+          src={currentSource.url}
           title={title}
           className="absolute inset-0 w-full h-full bg-black border-0"
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
           allowFullScreen
           referrerPolicy="no-referrer"
-          // 1.3.2 — sandbox SÓ no __play da queda automática, sem
-          // allow-popups (sem página de anúncio). O iframe exterior do
-          // rdembed continua SEM sandbox: ele deteta sandbox e
-          // redireciona para o diretório (ver loadSource).
-          {...(iframePlayMode === 'play'
-            ? { sandbox: EMBED_FALLBACK_SANDBOX }
-            : {})}
           onLoad={() => {
-            if (iframeLoadTimerRef.current !== null) {
-              window.clearTimeout(iframeLoadTimerRef.current);
-              iframeLoadTimerRef.current = null;
-            }
-            setStatus(
-              iframePlayMode === 'play'
-                ? 'Player do canal aberto — toque no play para iniciar.'
-                : 'A reproduzir'
-            );
+            setStatus('Player do canal aberto — toque no play para iniciar.');
             setIsPlaying(true);
           }}
         />

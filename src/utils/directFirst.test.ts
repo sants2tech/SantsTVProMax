@@ -75,7 +75,7 @@ test('1.2.1 PlayerModal: abre sempre na Fonte 1 (sourceIndex 0) e avisa quando c
   assert.ok(!src.includes('localStorage'), 'nenhum índice de fonte guardado');
   // Queda para o embed: marcada no avanço automático e mostrada no iframe.
   assert.ok(src.includes('embedFallbackRef'));
-  assert.ok(src.includes("As fontes diretas não responderam — a abrir o player do canal…"));
+  assert.ok(src.includes("A abrir o player do canal… Toque no play para iniciar."));
   // Troca manual para o embed não mostra o aviso de queda.
   assert.ok(src.includes('embedFallbackRef.current = false;'));
 });

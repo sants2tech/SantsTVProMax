@@ -12,20 +12,12 @@ import { Maximize2, Volume2, VolumeX, X } from 'lucide-react';
 import type { MediaItem } from '../types/media';
 import { itemName } from '../utils/catalog';
 import { extractProxiedUrl, proxyStreamUrl } from '../utils/streamProxy';
+import { resolveEmbedSingleFlight } from '../utils/embedResolve';
 import {
-  resolvedEmbedToStreamSources,
-  type ResolvedEmbedSource,
-} from '../utils/embedResolve';
-import {
-  EMBED_FALLBACK_SANDBOX,
-  EMBED_PLAY_LOAD_TIMEOUT_MS,
   RESOLVED_HLS_CONFIG,
   RESOLVED_SOURCE_BUDGET_MS,
   hasVisibleFrame,
   miniPlaybackPlan,
-  orderSourcesAfterRace,
-  raceResolvedVariants,
-  validEmbedPlayUrl,
 } from '../utils/resolvedFailover';
 import type { StreamSource } from '../types/media';
 
@@ -66,64 +58,41 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
   // falhar ou se todas as variantes resolvidas falharem.
   const plan = miniPlaybackPlan(channel.santstv_sources);
   const resolveSlug = plan.kind === 'resolved' ? plan.slug : null;
-  // 1.3.2 — mesma corrida do player inteiro: sondar as variantes em
-  // paralelo e tocar a primeira provada; nenhuma provada → fallback
-  // embed limpo (__play com sandbox sem popups) sem percorrer variantes
-  // mortas. `orderedSources` já traz provadas → iframe → restantes.
+  // 1.3.4 — mesma resolução híbrida do player inteiro (POST no
+  // navegador, single-flight partilhado); sem corrida de sondas nem
+  // fallback __play (404 no aparelho). Falhar = iframe exterior já.
   const [orderedSources, setOrderedSources] = useState<StreamSource[]>([]);
   const [sourceIndex, setSourceIndex] = useState(0);
   const [resolveFailed, setResolveFailed] = useState(false);
   const [resolving, setResolving] = useState(Boolean(resolveSlug));
-  const [embedPlayUrl, setEmbedPlayUrl] = useState<string | null>(null);
-  const [iframePlayMode, setIframePlayMode] = useState<'outer' | 'play'>('outer');
-  const iframeLoadTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setOrderedSources([]);
     setSourceIndex(0);
     setResolveFailed(false);
-    setEmbedPlayUrl(null);
-    setIframePlayMode('outer');
     setResolving(Boolean(resolveSlug));
     if (!resolveSlug) return;
     let cancelled = false;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 10000);
     void (async () => {
       try {
-        const res = await fetch(`/api/embed-resolve?slug=${encodeURIComponent(resolveSlug)}`, {
-          signal: controller.signal,
-        });
-        const data = (await res.json()) as {
-          sources?: ResolvedEmbedSource[];
-          playUrl?: string | null;
-          playUrlIssuedAt?: number;
-        };
+        const resolved = await resolveEmbedSingleFlight(resolveSlug);
         if (cancelled) return;
-        // Token fresco e não usado (uso único — ver resolvedFailover).
-        setEmbedPlayUrl(validEmbedPlayUrl(data.playUrl, data.playUrlIssuedAt));
-        const resolved = resolvedEmbedToStreamSources(data.sources, resolveSlug);
         if (!resolved.length) throw new Error('sem fontes resolvidas');
-        const outcome = await raceResolvedVariants(resolved.map((r) => r.url));
-        if (cancelled) return;
         const iframeSource: StreamSource = {
           url: playUrl || channel.embed_players?.[0] || `https://v1.rdembed.online/${resolveSlug}`,
           kind: 'iframe',
           label: 'Player do canal',
         };
-        setOrderedSources(orderSourcesAfterRace(resolved, [iframeSource], outcome));
+        setOrderedSources([...resolved, iframeSource]);
         setSourceIndex(0);
       } catch {
         if (!cancelled) setResolveFailed(true);
       } finally {
-        window.clearTimeout(timeout);
         if (!cancelled) setResolving(false);
       }
     })();
     return () => {
       cancelled = true;
-      window.clearTimeout(timeout);
-      controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resolveSlug]);
@@ -142,27 +111,6 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
     ? Boolean(currentSource && currentSource.kind === 'iframe') ||
       (resolveFailed && !currentSource)
     : (channel.santstv_sources?.[0]?.kind ?? '') === 'iframe';
-
-  // Queda para o iframe: __play com sandbox sem popups se houver URL
-  // fresca; se não carregar em 8 s, iframe exterior sem sandbox.
-  useEffect(() => {
-    if (!isIframeChannel || !resolveSlug) return;
-    if (embedPlayUrl) {
-      setIframePlayMode('play');
-      iframeLoadTimerRef.current = window.setTimeout(() => {
-        iframeLoadTimerRef.current = null;
-        setIframePlayMode('outer');
-      }, EMBED_PLAY_LOAD_TIMEOUT_MS);
-    } else {
-      setIframePlayMode('outer');
-    }
-    return () => {
-      if (iframeLoadTimerRef.current !== null) {
-        window.clearTimeout(iframeLoadTimerRef.current);
-        iframeLoadTimerRef.current = null;
-      }
-    };
-  }, [isIframeChannel, resolveSlug, embedPlayUrl, sourceIndex]);
 
   useEffect(() => {
     if (isIframeChannel) return;
@@ -282,27 +230,13 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       <div className="relative bg-black aspect-video">
         {isIframeChannel ? (
           <iframe
-            key={iframePlayMode}
-            src={iframePlayMode === 'play' && embedPlayUrl ? embedPlayUrl : url}
+            src={url}
             title={itemName(channel)}
             className="w-full h-full border-0"
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
             referrerPolicy="no-referrer"
             onClick={onExpand}
-            onLoad={() => {
-              if (iframeLoadTimerRef.current !== null) {
-                window.clearTimeout(iframeLoadTimerRef.current);
-                iframeLoadTimerRef.current = null;
-              }
-            }}
-            // Sandbox SÓ no __play da queda automática, sem
-            // allow-popups. O iframe exterior continua SEM sandbox: o
-            // rdembed deteta sandbox e redireciona para o diretório
-            // "Rei dos Embeds" (detectSandbox → /sanbox.php).
-            {...(iframePlayMode === 'play'
-              ? { sandbox: EMBED_FALLBACK_SANDBOX }
-              : {})}
           />
         ) : (
           <video

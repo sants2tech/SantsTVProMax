@@ -9,7 +9,10 @@ import {
   isValidEmbedSlug,
   parseEmbedPlayerSources,
   rdembedSlug,
+  resolveEmbedInBrowser,
+  resolveEmbedSingleFlight,
   resolvedEmbedToStreamSources,
+  EMBED_HYBRID_WORST_CASE_MS,
 } from './embedResolve.ts';
 import { futemaxCatalogToSection } from './futemax.ts';
 import type { FutemaxCatalogFile } from './futemax.ts';
@@ -124,4 +127,70 @@ test('embedResolve: só canais só-embed resolvem; com link direto mantêm o com
     assert.equal(item.santstv_sources![0].kind, 'video', name);
     assert.ok(item.santstv_sources![0].url.startsWith('https://live.lixe.net/hls/g3/'), name);
   }
+});
+
+
+test('1.3.4 híbrido: POST final no navegador, variante própria primeiro', async () => {
+  const calls: Array<{ url: string; init?: Record<string, unknown> }> = [];
+  const fetchFn = async (url: string, init?: Record<string, unknown>) => {
+    calls.push({ url, init });
+    if (url.startsWith('/api/embed-resolve')) {
+      assert.ok(url.includes('refs=1'));
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sources: [
+            { index: 0, label: 'Band BA', ref: '/ref-ba' },
+            { index: 1, label: 'Band PA', ref: '/ref-pa' },
+          ],
+        }),
+      };
+    }
+    // POST idêntico ao player penterosa: simples, sem corpo, omit.
+    assert.equal(init?.method, 'POST');
+    assert.equal(init?.credentials, 'omit');
+    assert.deepEqual(init?.headers, { Accept: 'application/json' });
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ src: `https://cdn.example${url.replace('https://penterosa.lat', '')}.m3u8` }),
+    };
+  };
+  const sources = await resolveEmbedInBrowser('bandba', fetchFn as never);
+  assert.equal(sources.length, 2);
+  assert.equal(sources[0].label, 'Band BA');
+  assert.equal(sources[0].kind, 'video');
+  assert.equal(sources[0].resolvedEmbed, true);
+  assert.ok(sources[0].url.startsWith('https://cdn.example/'));
+  assert.equal(calls.filter((c) => c.url.startsWith('https://penterosa.lat/')).length, 2);
+});
+
+test('1.3.4 híbrido: CORS bloqueado no POST → [] rápido (fallback exterior já)', async () => {
+  const fetchFn = async (url: string) => {
+    if (url.startsWith('/api/embed-resolve')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ sources: [{ index: 0, label: 'Globo AL', ref: '/ref-al' }] }),
+      };
+    }
+    throw new TypeError('Failed to fetch'); // CORS
+  };
+  assert.deepEqual(await resolveEmbedInBrowser('globoal', fetchFn as never), []);
+  assert.ok(EMBED_HYBRID_WORST_CASE_MS <= 30000);
+});
+
+test('1.3.4 single-flight: resolução dupla partilha a promessa (sem consumir tokens 2x)', async () => {
+  let count = 0;
+  const resolver = async () => {
+    count += 1;
+    return [{ url: 'https://cdn.example/x.m3u8', label: 'X', kind: 'video' as const }];
+  };
+  const [a, b] = await Promise.all([
+    resolveEmbedSingleFlight('espn-test', resolver, 1000),
+    resolveEmbedSingleFlight('espn-test', resolver, 1001),
+  ]);
+  assert.equal(count, 1);
+  assert.deepEqual(a, b);
 });

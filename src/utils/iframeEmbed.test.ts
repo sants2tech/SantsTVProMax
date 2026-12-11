@@ -17,18 +17,14 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 for (const file of ['src/components/PlayerModal.tsx', 'src/components/MiniLivePlayer.tsx']) {
-  test(`${file}: iframe exterior sem sandbox; sandbox só no __play (1.3.2)`, () => {
+  test(`${file}: iframe exterior sem sandbox e sem __play (1.3.4)`, () => {
     const src = readFileSync(join(root, file), 'utf-8');
-    // 1.3.2: a ÚNICA sandbox permitida é a do fallback limpo __play
-    // (EMBED_FALLBACK_SANDBOX, sem allow-popups), condicionada ao modo
-    // 'play'. Um atributo sandbox literal no iframe exterior continua
-    // proibido — o rdembed redireciona para o diretório.
-    assert.ok(
-      !/sandbox="/.test(src),
-      `${file} não pode ter sandbox literal no iframe do embed (o rdembed redireciona para o diretório)`,
-    );
-    assert.ok(src.includes('EMBED_FALLBACK_SANDBOX'));
-    assert.ok(src.includes("iframePlayMode === 'play'"));
+    // 1.3.4: nenhuma sandbox e nenhum fallback __play — o __play
+    // sandboxed deu "404 Not Found" no aparelho (Globo AL/ESPN,
+    // reteste 1.3.3) e o token é de uso único. Fallback = iframe
+    // exterior sem sandbox, como em 1.1.0.
+    assert.ok(!/sandbox\s*[=:]/.test(src), `${file} sem atributo sandbox`);
+    assert.ok(!src.includes('embedPlayUrl'), `${file} sem fallback __play`);
     assert.ok(
       src.includes('referrerPolicy="no-referrer"'),
       `${file} deve manter referrerPolicy="no-referrer" no iframe do embed`,

@@ -4,7 +4,7 @@ Só canais ao vivo — 327 canais Rei dos Embeds — interface Dark Neon
 (`#080B16` / `#11182A` / `#286BFF` / `#16D9C0` / `#8B5CFF`), com player
 estilo TiviMate, futebol, favoritos, histórico e addons Stremio/Kodi
 adicionados pelo utilizador. Nome de exibição: **SantsTV Pro Max**.
-Versão **1.3.3** (inclui a 1.3.2, a 1.3.1, a 1.3.0 e a 1.2.1).
+Versão **1.3.4** (inclui a 1.3.3, a 1.3.2, a 1.3.1, a 1.3.0 e a 1.2.1).
 
 > Nova app separada, copiada do SantsTV+ 1.4.4. O SantsTV+ continua
 > intacto no seu repositório/site; nada aqui toca nele.
@@ -27,7 +27,30 @@ Versão **1.3.3** (inclui a 1.3.2, a 1.3.1, a 1.3.0 e a 1.2.1).
   `public/logo.svg`, `public/favicon.svg`, `public/manifest.webmanifest`,
   `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`).
 
-## Como os canais tocam (1.3.3 — autoplay em tela cheia + resolvedor do embed)
+## Como os canais tocam (1.3.4 — autoplay em tela cheia + resolvedor híbrido)
+
+> **1.3.4 — resolução híbrida (reteste no aparelho 2026-12-11
+> 09:55–09:59, 1.3.3).** Band BA presa >50 s, A Fazenda preta, Globo
+> AL/ESPN "404 Not Found" no player externo, Globo BA congelada; só o
+> SporTV (direto) tocou. Causa estrutural: o `src`/segmentos estão
+> ligados ao IP de quem faz o POST do `ref` — no embed real esse POST
+> sai do navegador/IP do utilizador (por isso A Fazenda/ESPN tocam no
+> embed), e 403 quando a Vercel resolve. CORS medido por curl: a
+> página exterior e o `/__play` não devolvem
+> `Access-Control-Allow-Origin` e penterosa.lat dá 403 da VM
+> (Cloudflare), logo o POST cross-origin só se prova no aparelho.
+> Agora o servidor corre os passos 1–3 e devolve só os `ref`s
+> (`?refs=1`, sem POSTs sequenciais nem corrida de sondas a
+> re-resolver por variante — era isso que prendia a Band); o
+> **navegador faz o POST final** a penterosa.lat, idêntico ao player
+> deles. Se o CORS bloquear, cai **já** para o iframe exterior sem
+> sandbox (o que tocava em 1.1.0, um toque no play, popup possível) —
+> o fallback `__play` sandboxed foi removido (404 no aparelho; token
+> de uso único). Single-flight por slug evita consumo duplo de
+> tokens. Pior caso limitado: refs 6 s + POST 4 s + prazo da fonte
+> 12 s. Falta o reteste no aparelho confirmar se o POST do navegador
+> é aceite (autoplay A Fazenda/Globo AL/Globo BA/ESPN/Band) ou se cai
+> rápido para o embed.
 
 > **1.3.3 — correção da regressão da 1.3.2 (reteste no aparelho
 > 2026-12-11 09:39–09:42).** Na 1.3.2 a Band BA e a A Fazenda caíam numa

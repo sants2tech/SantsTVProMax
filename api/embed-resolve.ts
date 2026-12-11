@@ -45,7 +45,7 @@
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-const STEP_TIMEOUT_MS = 8000;
+const STEP_TIMEOUT_MS = 5000;
 
 function isValidSlug(slug: string): boolean {
   return /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(slug);
@@ -222,6 +222,25 @@ export default async function handler(req: any, res: any): Promise<void> {
     const playerHtml = await fetchText(playerUrl, playUrl);
     const playerSources = parsePlayerSources(playerHtml);
     if (!playerSources.length) throw new Error('sources não encontrado no HTML do player');
+    // Modo refs (1.3.4, híbrido): devolver só os refs das variantes.
+    // O POST final tem de sair do navegador do utilizador — o src e os
+    // segmentos ficam ligados ao IP de quem faz o POST, e no embed real
+    // esse POST sai do IP do utilizador (é por isso que A Fazenda/Globo
+    // tocam no embed e 403 quando a Vercel resolve). Sem POSTs aqui, a
+    // resposta é rápida (antes: POST sequencial por variante + corrida
+    // de sondas a re-resolver por variante = Band >50 s no aparelho).
+    if (String(req.query?.refs || '') === '1') {
+      res.status(200).json({
+        slug,
+        sources: playerSources.map((source, index) => ({
+          index,
+          label: source.label,
+          type: source.type,
+          ref: source.ref,
+        })),
+      });
+      return;
+    }
     // Modo stream: POST só da variante pedida + playlist na mesma
     // invocação (o src está ligado ao IP de quem fez o POST).
     const streamIndex = Number.parseInt(String(req.query?.stream ?? ''), 10);
