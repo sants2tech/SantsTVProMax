@@ -35,6 +35,8 @@ export interface EmbedPlayerSource {
 }
 
 export interface ResolvedEmbedSource {
+  /** Posição da variante no player (para o modo stream). */
+  index?: number;
   label: string;
   type?: string;
   src: string;
@@ -86,24 +88,25 @@ export function parseEmbedPlayerSources(html: string): EmbedPlayerSource[] {
 
 /**
  * Fontes resolvidas → fontes normais do player (kind 'video', HLS).
- * O referer penterosa faz o PlayerModal encaminhar playlist e segmentos
- * pelo /api/proxy com esse cabeçalho: o src pode estar ligado ao
- * IP/Referer de quem resolveu (foi o servidor Vercel que resolveu), e
- * pelo proxy é o mesmo egress a pedir o stream. Sem referer, um src
- * ligado ao IP falharia no navegador do utilizador.
+ * A URL tocada NÃO é o src: o src está ligado ao IP de quem fez o POST
+ * (verificado ao vivo em 2026-12-11 — playlist do src a partir de
+ * outro IP devolve 403). Toca-se o modo stream do resolvedor
+ * (/api/embed-resolve?slug=&stream=<índice>), que re-resolve e busca
+ * a playlist na mesma invocação, com segmentos via /api/proxy.
  */
 export function resolvedEmbedToStreamSources(
-  resolved: ResolvedEmbedSource[] | null | undefined
+  resolved: ResolvedEmbedSource[] | null | undefined,
+  slug: string
 ): StreamSource[] {
-  if (!Array.isArray(resolved)) return [];
+  if (!Array.isArray(resolved) || !isValidEmbedSlug(slug)) return [];
   return resolved
-    .filter((s) => s && typeof s.src === 'string' && /^https:\/\//i.test(s.src))
-    .map((s) => ({
-      url: s.src,
+    .map((s, index) => ({ s, index }))
+    .filter(({ s }) => s && typeof s.src === 'string' && /^https:\/\//i.test(s.src))
+    .map(({ s, index }) => ({
+      url: `/api/embed-resolve?slug=${encodeURIComponent(slug)}&stream=${typeof s.index === 'number' ? s.index : index}`,
       label: s.label || 'Fonte',
       kind: 'video' as const,
       isHls: true,
-      referer: 'https://penterosa.lat/',
     }));
 }
 

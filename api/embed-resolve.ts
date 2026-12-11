@@ -24,6 +24,16 @@
 // Erros devolvem JSON { sources: [], error } — nunca crash — para o
 // cliente cair para o iframe atual.
 //
+// MODO STREAM (?slug=<id>&stream=<índice>): o src devolvido pelo POST
+// está ligado ao IP de quem resolveu — verificado ao vivo em
+// 2026-12-11: buscar a playlist do src a partir da VM ou de outra
+// invocação (/api/proxy) devolve 403 "Your request was blocked", com
+// ou sem Referer/Origin. Por isso o cliente NÃO toca o src direto:
+// toca /api/embed-resolve?slug=&stream=<índice>, que corre a cadeia,
+// faz o POST e busca a playlist NA MESMA invocação (mesmo egress),
+// reescrevendo segmentos/chaves para o /api/proxy com referer
+// penterosa. Cada recarga da playlist pelo hls.js re-resolve fresco.
+//
 // NOTA: autocontida de propósito — NÃO importar de ../src (a Vercel
 // compila api/*.ts para ESM e o import sem extensão falhava com
 // ERR_MODULE_NOT_FOUND; ver api/proxy.ts). O parsing espelha
@@ -117,6 +127,31 @@ async function postRef(ref: string, playerUrl: string): Promise<string | null> {
   }
 }
 
+/** Playlist com segmentos/chaves reescritos para o /api/proxy. */
+function rewritePlaylist(playlistText: string, playlistUrl: string, origin: string): string {
+  const proxied = (raw: string): string => {
+    let resolved = raw;
+    try {
+      resolved = new URL(raw, playlistUrl).toString();
+    } catch {
+      return raw;
+    }
+    return `${origin}/api/proxy?url=${encodeURIComponent(resolved)}&ref=${encodeURIComponent('https://penterosa.lat/')}`;
+  };
+  return String(playlistText || '')
+    .split(/\r?\n/)
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return line;
+      if (trimmed.startsWith('#')) {
+        const keyMatch = trimmed.match(/^(#EXT-X-KEY:[^]*?URI=")([^"]+)(".*)$/);
+        return keyMatch ? `${keyMatch[1]}${proxied(keyMatch[2])}${keyMatch[3]}` : line;
+      }
+      return proxied(trimmed);
+    })
+    .join('\n');
+}
+
 export default async function handler(req: any, res: any): Promise<void> {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -153,11 +188,57 @@ export default async function handler(req: any, res: any): Promise<void> {
     const playerHtml = await fetchText(playerUrl, playUrl);
     const playerSources = parsePlayerSources(playerHtml);
     if (!playerSources.length) throw new Error('sources não encontrado no HTML do player');
-    // 4. POST <ref> por variante -> { src }
-    const resolved: Array<{ label: string; type?: string; src: string }> = [];
-    for (const source of playerSources) {
+    // Modo stream: POST só da variante pedida + playlist na mesma
+    // invocação (o src está ligado ao IP de quem fez o POST).
+    const streamIndex = Number.parseInt(String(req.query?.stream ?? ''), 10);
+    if (Number.isInteger(streamIndex) && streamIndex >= 0) {
+      const source = playerSources[streamIndex];
+      if (!source) {
+        res.status(404).json({ sources: [], error: 'Variante não encontrada.' });
+        return;
+      }
       const src = await postRef(source.ref, playerUrl);
-      if (src) resolved.push({ label: source.label, type: source.type, src });
+      if (!src) {
+        res.status(502).json({ sources: [], error: 'A variante não devolveu src.' });
+        return;
+      }
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), STEP_TIMEOUT_MS);
+      try {
+        const upstream = await fetch(src, {
+          signal: controller.signal,
+          headers: {
+            'User-Agent': USER_AGENT,
+            Accept: '*/*',
+            Referer: playerUrl,
+            Origin: 'https://penterosa.lat',
+          },
+        });
+        if (!upstream.ok) {
+          res
+            .status(502)
+            .json({ sources: [], error: `Playlist do stream respondeu HTTP ${upstream.status}.` });
+          return;
+        }
+        const text = await upstream.text();
+        const proto = req.headers?.['x-forwarded-proto'] || 'https';
+        const host = req.headers?.['x-forwarded-host'] || req.headers?.host || '';
+        const origin = host ? `${proto}://${host}` : '';
+        res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
+        res.status(200).send(rewritePlaylist(text, upstream.url || src, origin));
+        return;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    // 4. POST <ref> por variante -> { src }
+    const resolved: Array<{ index: number; label: string; type?: string; src: string }> = [];
+    for (let index = 0; index < playerSources.length; index++) {
+      const source = playerSources[index];
+      const src = await postRef(source.ref, playerUrl);
+      // index = posição da variante no player (o modo stream usa-a;
+      // variantes que falham o POST não deslocam as outras).
+      if (src) resolved.push({ index, label: source.label, type: source.type, src });
     }
     if (!resolved.length) {
       res.status(502).json({

@@ -941,7 +941,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
             signal: controller.signal,
           });
           const data = (await res.json()) as { sources?: ResolvedEmbedSource[] };
-          const resolved = resolvedEmbedToStreamSources(data.sources);
+          const resolved = resolvedEmbedToStreamSources(data.sources, slug);
           if (cancelled) return;
           if (resolved.length) {
             const list = [...resolved, ...effectiveSourcesRef.current];

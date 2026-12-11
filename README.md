@@ -72,9 +72,11 @@ Dois níveis de autoplay, por canal:
   (a página exterior com a camada de clique nunca é mostrada); as
   variantes ("Fonte") viram fontes normais do seletor "Fontes". A
   resolução é fresca a cada abertura (tokens de ~10 min; o `src` nunca
-  é cacheado nem guardado) e as fontes resolvidas passam pelo
-  `/api/proxy` com referer penterosa, porque o `src` pode estar ligado
-  ao IP/Referer de quem resolveu. **Fallback obrigatório:** se a
+  é cacheado nem guardado). O `src` está ligado ao IP de quem fez o
+  POST (403 de outro IP, verificado ao vivo em 2026-12-11), por isso o
+  player toca o modo stream do resolvedor
+  (`/api/embed-resolve?slug=&stream=<índice>`), que re-resolve e busca
+  a playlist na mesma invocação, com segmentos via `/api/proxy`. **Fallback obrigatório:** se a
   resolução ou a reprodução falhar, cai para o iframe embed atual
   (**sem sandbox** — a sandbox faz o rdembed redirecionar para o
   diretório "Rei dos Embeds" em vez do canal, verificado em 2026-12-10),

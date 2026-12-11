@@ -73,20 +73,25 @@ test('embedResolve: slug rdembed e validação', () => {
   assert.equal(isValidEmbedSlug(''), false);
 });
 
-test('embedResolve: fontes resolvidas viram fontes de vídeo HLS via proxy (referer penterosa)', () => {
-  const sources = resolvedEmbedToStreamSources([
-    { label: 'A Fazenda', type: 'application/x-mpegURL', src: 'https://cdn.example/stream?token=x' },
-    { label: 'Má', src: 'http://inseguro.example/x' },
-  ]);
+test('embedResolve: fontes resolvidas tocam o modo stream (src está ligado ao IP de quem resolveu)', () => {
+  const sources = resolvedEmbedToStreamSources(
+    [
+      { index: 2, label: 'A Fazenda 3', type: 'application/x-mpegURL', src: 'https://cdn.example/stream?token=x' },
+      { label: 'Má', src: 'http://inseguro.example/x' },
+    ],
+    'afazenda'
+  );
   assert.equal(sources.length, 1);
   assert.equal(sources[0].kind, 'video');
   assert.equal(sources[0].isHls, true);
-  assert.equal(sources[0].referer, 'https://penterosa.lat/');
-  assert.equal(sources[0].label, 'A Fazenda');
+  // Não toca o src direto (403 de outro IP): toca o resolvedor em
+  // modo stream, com o índice da variante no player.
+  assert.equal(sources[0].url, '/api/embed-resolve?slug=afazenda&stream=2');
+  assert.equal(sources[0].label, 'A Fazenda 3');
   // Resolução falhada/vazia: [] — o cliente cai para o iframe embed.
-  assert.deepEqual(resolvedEmbedToStreamSources([]), []);
-  assert.deepEqual(resolvedEmbedToStreamSources(null), []);
-  assert.deepEqual(resolvedEmbedToStreamSources(undefined), []);
+  assert.deepEqual(resolvedEmbedToStreamSources([], 'afazenda'), []);
+  assert.deepEqual(resolvedEmbedToStreamSources(null, 'afazenda'), []);
+  assert.deepEqual(resolvedEmbedToStreamSources(undefined, 'afazenda'), []);
 });
 
 test('embedResolve: só canais só-embed resolvem; com link direto mantêm o comportamento atual', () => {
