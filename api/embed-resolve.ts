@@ -28,11 +28,14 @@
 // está ligado ao IP de quem resolveu — verificado ao vivo em
 // 2026-12-11: buscar a playlist do src a partir da VM ou de outra
 // invocação (/api/proxy) devolve 403 "Your request was blocked", com
-// ou sem Referer/Origin. Por isso o cliente NÃO toca o src direto:
-// toca /api/embed-resolve?slug=&stream=<índice>, que corre a cadeia,
-// faz o POST e busca a playlist NA MESMA invocação (mesmo egress),
-// reescrevendo segmentos/chaves para o /api/proxy com referer
-// penterosa. Cada recarga da playlist pelo hls.js re-resolve fresco.
+// ou sem Referer/Origin; os SEGMENTOS também (502 via proxy). Por isso
+// o cliente NÃO toca o src direto: toca
+// /api/embed-resolve?slug=&stream=<índice>, que corre a cadeia, faz o
+// POST e busca a playlist NA MESMA invocação (mesmo egress — playlist
+// 200 verificada ao vivo), reescrevendo segmentos/chaves para
+// ?slug=&stream=<índice>&seg=<url>: cada segmento re-resolve (POST
+// fresco) e é buscado na mesma invocação que fez esse POST. Cada
+// recarga da playlist pelo hls.js também re-resolve fresco.
 //
 // NOTA: autocontida de propósito — NÃO importar de ../src (a Vercel
 // compila api/*.ts para ESM e o import sem extensão falhava com
@@ -128,7 +131,13 @@ async function postRef(ref: string, playerUrl: string): Promise<string | null> {
 }
 
 /** Playlist com segmentos/chaves reescritos para o /api/proxy. */
-function rewritePlaylist(playlistText: string, playlistUrl: string, origin: string): string {
+function rewritePlaylist(
+  playlistText: string,
+  playlistUrl: string,
+  origin: string,
+  slug: string,
+  streamIndex: number
+): string {
   const proxied = (raw: string): string => {
     let resolved = raw;
     try {
@@ -136,7 +145,7 @@ function rewritePlaylist(playlistText: string, playlistUrl: string, origin: stri
     } catch {
       return raw;
     }
-    return `${origin}/api/proxy?url=${encodeURIComponent(resolved)}&ref=${encodeURIComponent('https://penterosa.lat/')}`;
+    return `${origin}/api/embed-resolve?slug=${encodeURIComponent(slug)}&stream=${streamIndex}&seg=${encodeURIComponent(resolved)}`;
   };
   return String(playlistText || '')
     .split(/\r?\n/)
@@ -202,6 +211,49 @@ export default async function handler(req: any, res: any): Promise<void> {
         res.status(502).json({ sources: [], error: 'A variante não devolveu src.' });
         return;
       }
+      // Segmento/chave: buscar na mesma invocação que acabou de fazer
+      // o POST (os segmentos também estão ligados ao IP — 403 via
+      // proxy verificado ao vivo). Só https público.
+      const segUrl = String(req.query?.seg || '').trim();
+      if (segUrl) {
+        let parsedSeg: URL;
+        try {
+          parsedSeg = new URL(segUrl);
+        } catch {
+          res.status(400).json({ sources: [], error: 'Segmento inválido.' });
+          return;
+        }
+        if (parsedSeg.protocol !== 'https:') {
+          res.status(400).json({ sources: [], error: 'Segmento inválido.' });
+          return;
+        }
+        const segController = new AbortController();
+        const segTimeout = setTimeout(() => segController.abort(), 15000);
+        try {
+          const segUpstream = await fetch(parsedSeg.toString(), {
+            signal: segController.signal,
+            headers: {
+              'User-Agent': USER_AGENT,
+              Accept: '*/*',
+              Referer: playerUrl,
+              Origin: 'https://penterosa.lat',
+            },
+          });
+          if (!segUpstream.ok) {
+            res
+              .status(502)
+              .json({ sources: [], error: `Segmento respondeu HTTP ${segUpstream.status}.` });
+            return;
+          }
+          const contentType = segUpstream.headers.get('content-type');
+          if (contentType) res.setHeader('Content-Type', contentType);
+          const body = Buffer.from(await segUpstream.arrayBuffer());
+          res.status(200).send(body);
+          return;
+        } finally {
+          clearTimeout(segTimeout);
+        }
+      }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), STEP_TIMEOUT_MS);
       try {
@@ -225,7 +277,7 @@ export default async function handler(req: any, res: any): Promise<void> {
         const host = req.headers?.['x-forwarded-host'] || req.headers?.host || '';
         const origin = host ? `${proto}://${host}` : '';
         res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-        res.status(200).send(rewritePlaylist(text, upstream.url || src, origin));
+        res.status(200).send(rewritePlaylist(text, upstream.url || src, origin, slug, streamIndex));
         return;
       } finally {
         clearTimeout(timeout);

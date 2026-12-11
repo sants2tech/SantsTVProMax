@@ -92,7 +92,7 @@ export function parseEmbedPlayerSources(html: string): EmbedPlayerSource[] {
  * (verificado ao vivo em 2026-12-11 — playlist do src a partir de
  * outro IP devolve 403). Toca-se o modo stream do resolvedor
  * (/api/embed-resolve?slug=&stream=<índice>), que re-resolve e busca
- * a playlist na mesma invocação, com segmentos via /api/proxy.
+ * a playlist na mesma invocação (segmentos idem, via &seg=).
  */
 export function resolvedEmbedToStreamSources(
   resolved: ResolvedEmbedSource[] | null | undefined,
