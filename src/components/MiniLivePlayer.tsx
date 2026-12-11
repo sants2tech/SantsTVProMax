@@ -96,10 +96,12 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
         });
         const data = (await res.json()) as {
           sources?: ResolvedEmbedSource[];
-          playUrl?: string;
+          playUrl?: string | null;
+          playUrlIssuedAt?: number;
         };
         if (cancelled) return;
-        setEmbedPlayUrl(validEmbedPlayUrl(data.playUrl));
+        // Token fresco e não usado (uso único — ver resolvedFailover).
+        setEmbedPlayUrl(validEmbedPlayUrl(data.playUrl, data.playUrlIssuedAt));
         const resolved = resolvedEmbedToStreamSources(data.sources, resolveSlug);
         if (!resolved.length) throw new Error('sem fontes resolvidas');
         const outcome = await raceResolvedVariants(resolved.map((r) => r.url));

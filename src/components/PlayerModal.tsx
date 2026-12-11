@@ -267,6 +267,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   // iframe ('play' = __play com sandbox sem popups, só na queda
   // automática; 'outer' = embed exterior sem sandbox, como sempre).
   const embedPlayUrlRef = useRef<string | null>(null);
+  const embedPlayUrlIssuedAtRef = useRef<number | null>(null);
   const [iframePlayMode, setIframePlayMode] = useState<'outer' | 'play'>('outer');
   const iframeLoadTimerRef = useRef<number | null>(null);
   const lastFrameSampleRef = useRef(0);
@@ -685,10 +686,12 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         // atributo sandbox). Não provado sem navegador: se o __play
         // não carregar em EMBED_PLAY_LOAD_TIMEOUT_MS, volta ao iframe
         // exterior sem sandbox. Troca manual mantém o exterior.
-        const cleanPlayUrl =
-          embedFallbackRef.current && validEmbedPlayUrl(embedPlayUrlRef.current)
-            ? validEmbedPlayUrl(embedPlayUrlRef.current)
-            : null;
+        // Token __play: uso único e com validade — só o fresco e não
+        // usado que o resolvedor devolve no fim da cadeia; velho
+        // demais → iframe exterior (nunca um __play morto/404, 1.3.2).
+        const cleanPlayUrl = embedFallbackRef.current
+          ? validEmbedPlayUrl(embedPlayUrlRef.current, embedPlayUrlIssuedAtRef.current)
+          : null;
         setIframePlayMode(cleanPlayUrl ? 'play' : 'outer');
         if (iframeLoadTimerRef.current !== null) {
           window.clearTimeout(iframeLoadTimerRef.current);
@@ -1061,6 +1064,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     // link direto não passam por aqui (direto primeiro, como antes).
     setResolvedState(null);
     embedPlayUrlRef.current = null;
+    embedPlayUrlIssuedAtRef.current = null;
     setIframePlayMode('outer');
     const slug = embedResolveSlugFor(effectiveSourcesRef.current);
     let cancelled = false;
@@ -1078,9 +1082,15 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           });
           const data = (await res.json()) as {
             sources?: ResolvedEmbedSource[];
-            playUrl?: string;
+            playUrl?: string | null;
+            playUrlIssuedAt?: number;
           };
-          embedPlayUrlRef.current = validEmbedPlayUrl(data.playUrl);
+          embedPlayUrlIssuedAtRef.current =
+            typeof data.playUrlIssuedAt === 'number' ? data.playUrlIssuedAt : null;
+          embedPlayUrlRef.current = validEmbedPlayUrl(
+            data.playUrl,
+            embedPlayUrlIssuedAtRef.current
+          );
           const resolved = resolvedEmbedToStreamSources(data.sources, slug);
           if (cancelled) return;
           if (resolved.length) {
@@ -1090,7 +1100,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
             // à imagem; A Fazenda ~3,5 min sem cair no embed). Toca a
             // primeira provada, com graça para a variante própria;
             // nenhuma provada → fallback embed imediato. Pior caso
-            // limitado: resolução (10 s) + corrida (15 s) + até 3
+            // limitado: resolução (10 s) + corrida (12 s) + até 3
             // tentativas no player (12 s cada).
             setStatus('A ligar…');
             const outcome = await raceResolvedVariants(resolved.map((r) => r.url));

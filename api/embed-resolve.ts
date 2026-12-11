@@ -163,6 +163,29 @@ function rewritePlaylist(playlistText: string, playlistUrl: string): string {
     .join('\n');
 }
 
+/** Token __play NOVO e NÃO USADO para o fallback do cliente.
+ *  O token é de USO ÚNICO (verificado por curl 2026-12-11: primeiro
+ *  GET 200, segundo GET ao mesmo URL 404, com ou sem Referer). A
+ *  1.3.2 devolvia o playUrl que o próprio resolvedor já tinha
+ *  consumido no passo 2 — o iframe do cliente recebia sempre
+ *  "404 Not Found" (Band BA/A Fazenda no aparelho). Por isso busca-se
+ *  a página exterior outra vez no fim e devolve-se esse token fresco,
+ *  nunca tocado; se falhar, devolve-se null e o cliente usa o iframe
+ *  exterior sem sandbox de sempre. */
+async function freshPlayUrl(outerUrl: string): Promise<string | null> {
+  try {
+    const html = await fetchText(outerUrl);
+    const path = extractIframeSrc(html);
+    if (!path) return null;
+    const url = new URL(path, outerUrl);
+    return url.hostname === 'v1.rdembed.online' && url.pathname.startsWith('/__play/')
+      ? url.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function handler(req: any, res: any): Promise<void> {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -332,16 +355,24 @@ export default async function handler(req: any, res: any): Promise<void> {
       // (iframe direto ao __play, sem a camada de clique do anúncio).
       res.status(502).json({
         sources: [],
-        playUrl,
+        playUrl: await freshPlayUrl(outerUrl),
+        playUrlIssuedAt: Date.now(),
         error: `Nenhuma das ${playerSources.length} fontes do player devolveu src.`,
       });
       return;
     }
-    // 1.3.2 — playUrl: URL do __play (tokens frescos, ~10 min) para o
-    // fallback limpo do cliente quando nenhuma variante resolvida
-    // tocar: iframe direto ao __play com sandbox sem allow-popups,
-    // saltando a página exterior (anti-sandbox + clique do anúncio).
-    res.status(200).json({ slug, sources: resolved, playUrl });
+    // playUrl: token __play FRESCO e não usado (ver freshPlayUrl —
+    // o do passo 2 já foi consumido e daria 404 no cliente) para o
+    // fallback limpo: iframe direto ao __play com sandbox sem
+    // allow-popups, saltando a página exterior (anti-sandbox +
+    // clique do anúncio). playUrlIssuedAt permite ao cliente
+    // descartar um token velho demais e usar o iframe exterior.
+    res.status(200).json({
+      slug,
+      sources: resolved,
+      playUrl: await freshPlayUrl(outerUrl),
+      playUrlIssuedAt: Date.now(),
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Falha ao resolver o embed.';
     res.status(502).json({ sources: [], error: message });

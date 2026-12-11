@@ -116,6 +116,7 @@ describe('mini player com fonte resolvida (1.3.1)', () => {
 
 import {
   EMBED_FALLBACK_SANDBOX,
+  EMBED_PLAY_URL_MAX_AGE_MS,
   MAX_AUTO_RESOLVED_ATTEMPTS,
   RACE_BUDGET_MS,
   hasVisibleFrame,
@@ -174,9 +175,9 @@ describe('1.3.2 — prazo duro só com fotograma visível', () => {
   });
 
   it('pior caso até ao embed é limitado e declarado', () => {
-    // resolução 10 s + corrida 15 s + 3 tentativas × 12 s = 61 s.
-    assert.equal(worstCaseToEmbedFallbackMs(10000), 61000);
-    assert.ok(RACE_BUDGET_MS <= 15000);
+    // resolução 10 s + corrida 12 s + 3 tentativas × 12 s = 58 s.
+    assert.equal(worstCaseToEmbedFallbackMs(10000), 58000);
+    assert.ok(RACE_BUDGET_MS <= 12000);
     assert.equal(MAX_AUTO_RESOLVED_ATTEMPTS, 3);
   });
 });
@@ -321,5 +322,100 @@ describe('1.3.2 — fallback limpo __play com sandbox sem popups', () => {
     assert.equal(validEmbedPlayUrl(null), null);
     assert.equal(EMBED_FALLBACK_SANDBOX, 'allow-scripts allow-same-origin');
     assert.ok(!EMBED_FALLBACK_SANDBOX.includes('allow-popups'));
+  });
+});
+
+describe('1.3.3 — regressão 1.3.2: sonda sem Range + token __play fresco', () => {
+  it('sonda busca o segmento com GET simples, SEM Range (sem preflight)', async () => {
+    const seen: Array<{ url: string; headers?: Record<string, string> }> = [];
+    const fetchFn = async (url: string, init?: { headers?: Record<string, string> }) => {
+      seen.push({ url, headers: init?.headers });
+      if (url.includes('stream=')) {
+        return {
+          ok: true, status: 200, url,
+          text: async () => '#EXTM3U\nhttps://stmv8.samcast.com.br/bandpa/seg.ts\n',
+          arrayBuffer: async () => new ArrayBuffer(0),
+        };
+      }
+      // Host tipo Band PA: GET simples 206/200 ACAO=*; com Range o
+      // preflight não autoriza "range" e o navegador bloqueia.
+      return {
+        ok: true, status: 200, url,
+        body: {
+          getReader: () => ({
+            read: async () => ({ done: false, value: { byteLength: 188 } }),
+            cancel: async () => undefined,
+          }),
+        },
+        text: async () => '',
+        arrayBuffer: async () => new ArrayBuffer(188),
+      };
+    };
+    assert.equal(
+      await probeResolvedVariant(
+        'https://app.example/api/embed-resolve?slug=bandba&stream=1',
+        fetchFn as never
+      ),
+      true
+    );
+    const segCall = seen.find((c) => c.url.includes('samcast'));
+    assert.ok(segCall, 'segmento foi buscado');
+    assert.equal(segCall.headers?.Range, undefined, 'nunca Range na sonda');
+    assert.equal(segCall.headers, undefined, 'GET simples, sem cabeçalhos');
+  });
+
+  it('fixture tipo Band: BA 403 (IP-bound), PA passa e ganha a corrida', async () => {
+    const playlists: Record<string, string> = {
+      'stream=0': '#EXTM3U\nhttps://xn--host.icu/docs/ambar/seg.woff\n',
+      'stream=1': '#EXTM3U\nhttps://stmv8.samcast.com.br/bandpa/seg.ts\n',
+      'stream=2': '#EXTM3U\nhttps://xn--host.buzz/docs/valente/seg.woff\n',
+    };
+    const fetchFn = async (url: string) => {
+      const key = Object.keys(playlists).find((k) => url.includes(k));
+      if (key) {
+        return {
+          ok: true, status: 200, url,
+          text: async () => playlists[key],
+          arrayBuffer: async () => new ArrayBuffer(0),
+        };
+      }
+      if (url.includes('samcast')) {
+        return {
+          ok: true, status: 200, url,
+          text: async () => '',
+          arrayBuffer: async () => new ArrayBuffer(1024),
+        };
+      }
+      return {
+        ok: false, status: 403, url,
+        text: async () => '',
+        arrayBuffer: async () => new ArrayBuffer(0),
+      };
+    };
+    const urls = [0, 1, 2].map(
+      (i) => `https://app.example/api/embed-resolve?slug=bandba&stream=${i}`
+    );
+    const outcome = await raceResolvedVariants(
+      urls,
+      (url) => probeResolvedVariant(url, fetchFn as never),
+      { budgetMs: 2000, graceMs: 50, tickMs: 5 }
+    );
+    assert.equal(outcome.winnerIndex, 1, 'Band PA prova e toca');
+    assert.deepEqual(
+      orderSourcesAfterRace(['BA', 'PA', 'PB'], ['IFRAME'], outcome),
+      ['PA', 'IFRAME', 'BA', 'PB']
+    );
+  });
+
+  it('token __play velho é descartado — nunca renderiza __play morto', () => {
+    const url = 'https://v1.rdembed.online/__play/globoba?pt=a&pc=b&ib=c';
+    const issued = 1_000_000;
+    assert.equal(validEmbedPlayUrl(url, issued, issued + 60_000), url);
+    assert.equal(
+      validEmbedPlayUrl(url, issued, issued + EMBED_PLAY_URL_MAX_AGE_MS + 1),
+      null,
+      'velho demais → iframe exterior, não 404'
+    );
+    assert.equal(validEmbedPlayUrl(null, issued, issued), null);
   });
 });

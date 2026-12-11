@@ -4,7 +4,7 @@ Só canais ao vivo — 327 canais Rei dos Embeds — interface Dark Neon
 (`#080B16` / `#11182A` / `#286BFF` / `#16D9C0` / `#8B5CFF`), com player
 estilo TiviMate, futebol, favoritos, histórico e addons Stremio/Kodi
 adicionados pelo utilizador. Nome de exibição: **SantsTV Pro Max**.
-Versão **1.3.2** (inclui a 1.3.1, a 1.3.0 e a 1.2.1).
+Versão **1.3.3** (inclui a 1.3.2, a 1.3.1, a 1.3.0 e a 1.2.1).
 
 > Nova app separada, copiada do SantsTV+ 1.4.4. O SantsTV+ continua
 > intacto no seu repositório/site; nada aqui toca nele.
@@ -27,7 +27,28 @@ Versão **1.3.2** (inclui a 1.3.1, a 1.3.0 e a 1.2.1).
   `public/logo.svg`, `public/favicon.svg`, `public/manifest.webmanifest`,
   `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`).
 
-## Como os canais tocam (1.3.2 — autoplay em tela cheia + resolvedor do embed)
+## Como os canais tocam (1.3.3 — autoplay em tela cheia + resolvedor do embed)
+
+> **1.3.3 — correção da regressão da 1.3.2 (reteste no aparelho
+> 2026-12-11 09:39–09:42).** Na 1.3.2 a Band BA e a A Fazenda caíam numa
+> página branca "404 Not Found" e a Band deixou de tocar (tocava na
+> 1.3.1 via Band PA). Causas provadas por curl: (1) o token `__play` é
+> de **uso único** — primeiro GET 200, segundo 404 — e o resolvedor
+> devolvia ao cliente o token que ele próprio já tinha consumido;
+> agora busca a página exterior outra vez no fim e devolve um token
+> **fresco e não usado** (com `playUrlIssuedAt`; token velho demais é
+> descartado no cliente e usa-se o iframe exterior, nunca um 404);
+> (2) a sonda buscava o segmento com `Range`, o que dispara preflight
+> CORS — o host aberto da Band PA não autoriza `range` no preflight e
+> o navegador bloqueava a sonda, embora o hls.js (GET simples) toque;
+> a sonda agora usa **GET simples sem Range**, como o hls.js, lendo só
+> o primeiro pedaço. Corrida limitada a 12 s. Globo AL/BA têm uma só
+> variante, com segmentos 403 fora do IP do resolvedor (como a A
+> Fazenda): para esses canais o resultado honesto continua a ser o
+> player do canal no fallback limpo, com um toque no play — não é
+> autoplay, mas também não é 404 nem página de anúncio. Falta o
+> reteste no aparelho confirmar Band a tocar, A Fazenda/Globo AL/Globo
+> BA no player do canal sem 404 e sem anúncio.
 
 > **1.3.2 — correções do reteste no aparelho de 2026-12-11 (09:00–09:03,
 > versão 1.3.1 confirmada no Perfil).** SporTV direto tocou sozinho sem

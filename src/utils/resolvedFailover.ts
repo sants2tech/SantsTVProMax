@@ -135,10 +135,10 @@ export function miniPlaybackPlan(sources: StreamSource[] | undefined | null): Mi
 //     exterior sem sandbox de sempre. Este fallback continua a precisar
 //     de um toque no play dentro do embed — não é autoplay.
 
-export const RACE_BUDGET_MS = 15000;
+export const RACE_BUDGET_MS = 12000;
 export const OWN_VARIANT_GRACE_MS = 3000;
-export const PROBE_PLAYLIST_TIMEOUT_MS = 9000;
-export const PROBE_SEGMENT_TIMEOUT_MS = 6000;
+export const PROBE_PLAYLIST_TIMEOUT_MS = 8000;
+export const PROBE_SEGMENT_TIMEOUT_MS = 5000;
 /** Variantes provadas que o avanço automático tenta no player. */
 export const MAX_AUTO_RESOLVED_ATTEMPTS = 3;
 export const EMBED_PLAY_LOAD_TIMEOUT_MS = 8000;
@@ -248,6 +248,12 @@ type FetchLike = (
   ok: boolean;
   status: number;
   url?: string;
+  body?: {
+    getReader(): {
+      read(): Promise<{ done: boolean; value?: { byteLength: number } }>;
+      cancel(): Promise<void>;
+    };
+  } | null;
   text(): Promise<string>;
   arrayBuffer(): Promise<ArrayBuffer>;
 }>;
@@ -270,8 +276,15 @@ async function fetchWithTimeout(
 /**
  * Sonda uma variante: playlist (via resolvedor, mesma origem) tem de
  * responder #EXTM3U e o PRIMEIRO segmento tem de ser buscável DIRETAMENTE
- * pelo navegador (é assim que o hls.js o busca; Range curto para não
- * gastar banda — 8 sondas × ≤64 KB). Playlist master desce um nível.
+ * pelo navegador, EXATAMENTE como o hls.js o busca: GET simples, SEM
+ * cabeçalho Range. A 1.3.2 usava Range: bytes=0-65535 — isso torna o
+ * pedido não-simples e dispara preflight CORS; o host aberto da Band PA
+ * (stmv8.samcast.com.br, segmento 206 ACAO=*) responde ao preflight com
+ * Access-Control-Allow-Headers SEM "range", o navegador bloqueia a
+ * sonda e a Band perdeu a variante que tocava em 1.3.1 (verificado por
+ * curl 2026-12-11). Sem Range não há preflight; lê-se só o primeiro
+ * pedaço do corpo e cancela-se, para não gastar banda. Playlist
+ * master desce um nível.
  */
 export async function probeResolvedVariant(
   url: string,
@@ -293,10 +306,19 @@ export async function probeResolvedVariant(
         playlistUrl = entry;
         continue;
       }
-      const seg = await fetchWithTimeout(fetchFn, entry, segmentMs, {
-        Range: 'bytes=0-65535',
-      });
+      // GET simples, sem Range (ver acima: Range = preflight = sonda
+      // bloqueada em hosts que o hls.js toca sem problema).
+      const seg = await fetchWithTimeout(fetchFn, entry, segmentMs);
       if (!seg.ok && seg.status !== 206) return false;
+      const reader = seg.body?.getReader?.();
+      if (reader) {
+        try {
+          const first = await reader.read();
+          return Boolean(first.value && first.value.byteLength > 0);
+        } finally {
+          void reader.cancel().catch(() => undefined);
+        }
+      }
       const body = await seg.arrayBuffer();
       return body.byteLength > 0;
     }
@@ -426,14 +448,34 @@ export function orderSourcesAfterRace<T>(
   ];
 }
 
-/** URL __play válida para o fallback limpo (só rdembed, só /__play/). */
-export function validEmbedPlayUrl(url: string | null | undefined): string | null {
+/** Idade máxima do token __play do fallback (uso único, ~10 min). */
+export const EMBED_PLAY_URL_MAX_AGE_MS = 240000;
+
+/**
+ * URL __play válida para o fallback limpo (só rdembed, só /__play/).
+ * Com issuedAtMs, um token velho demais é descartado (null) e o
+ * cliente usa o iframe exterior — nunca um __play morto/404. O token
+ * tem de ser FRESCO e não usado: o resolvedor devolve um novo no fim
+ * da cadeia (o que ele próprio consumiu daria 404 — regressão 1.3.2).
+ */
+export function validEmbedPlayUrl(
+  url: string | null | undefined,
+  issuedAtMs?: number | null,
+  nowMs: number = Date.now()
+): string | null {
   const raw = String(url || '').trim();
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== 'https:') return null;
     if (parsed.hostname !== 'v1.rdembed.online') return null;
     if (!parsed.pathname.startsWith('/__play/')) return null;
+    if (
+      typeof issuedAtMs === 'number' &&
+      issuedAtMs > 0 &&
+      nowMs - issuedAtMs > EMBED_PLAY_URL_MAX_AGE_MS
+    ) {
+      return null;
+    }
     return parsed.toString();
   } catch {
     return null;
