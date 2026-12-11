@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Teste embed — SantsTV Pro Max</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #000; color: #fff;
+        font-family: system-ui, -apple-system, sans-serif; }
+      #bar { height: 44px; display: flex; align-items: center; gap: 10px;
+        padding: 0 10px; background: #11182a; font-size: 13px;
+        white-space: nowrap; overflow-x: auto; }
+      #status { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+      #bar a { color: #16d9c0; text-decoration: none; font-weight: 600; }
+      #frame { display: block; width: 100%; height: calc(100dvh - 44px);
+        border: 0; background: #000; }
+    </style>
+  </head>
+  <body>
+    <!--
+      Página de TESTE isolada (2026-12-11) — fora da navegação, URL direta.
+      Prova se um token __play FRESCO (uso único) dentro de iframe com
+      sandbox="allow-scripts allow-same-origin" (SEM allow-popups e SEM
+      allow-top-navigation) toca sem a página de anúncio abrir.
+      Modos (mesma página, para comparar numa sessão só):
+        ?slug=afazenda            -> __play fresco + sandbox (padrão)
+        ?slug=afazenda&sandbox=0  -> __play fresco, sem sandbox
+        ?slug=afazenda&outer=1    -> iframe exterior rdembed, sem sandbox
+                                     (comportamento atual do player)
+      O resolvedor é chamado UMA vez (guard `started`): o token __play é
+      de uso único — 1.º GET 200, 2.º GET 404 (provado 2026-12-11).
+      Sem fallback: se falhar, mostra o erro na barra, para não contaminar
+      o teste. Não alterar o player principal com base nisto sem reteste
+      no aparelho.
+    -->
+    <div id="bar">
+      <span id="status">A iniciar…</span>
+      <a id="link-sandbox" href="#">sandbox</a>
+      <a id="link-nosandbox" href="#">sem sandbox</a>
+      <a id="link-outer" href="#">exterior</a>
+    </div>
+    <iframe
+      id="frame"
+      title="Teste embed"
+      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+      allowfullscreen
+      referrerpolicy="no-referrer"
+    ></iframe>
+    <script>
+      (function () {
+        var started = false;
+        var t0 = performance.now();
+        var statusEl = document.getElementById('status');
+        var frame = document.getElementById('frame');
+        var params = new URLSearchParams(location.search);
+        var slug = (params.get('slug') || 'afazenda').trim().toLowerCase();
+        var outer = params.get('outer') === '1';
+        var sandbox = params.get('sandbox') !== '0';
+        var mode = outer ? 'exterior' : sandbox ? '__play+sandbox' : '__play sem sandbox';
+
+        function secs() {
+          return ((performance.now() - t0) / 1000).toFixed(1) + 's';
+        }
+        function setStatus(msg) {
+          statusEl.textContent = slug + ' · ' + mode + ' · ' + msg;
+        }
+
+        document.getElementById('link-sandbox').href =
+          '/teste-embed.html?slug=' + encodeURIComponent(slug);
+        document.getElementById('link-nosandbox').href =
+          '/teste-embed.html?slug=' + encodeURIComponent(slug) + '&sandbox=0';
+        document.getElementById('link-outer').href =
+          '/teste-embed.html?slug=' + encodeURIComponent(slug) + '&outer=1';
+
+        if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(slug)) {
+          setStatus('slug inválido');
+          return;
+        }
+
+        frame.addEventListener('load', function () {
+          setStatus('iframe carregado em ' + secs() + ' — toque no play');
+        });
+
+        if (outer) {
+          setStatus('a carregar iframe exterior…');
+          frame.src = 'https://v1.rdembed.online/' + encodeURIComponent(slug);
+          return;
+        }
+
+        if (started) return;
+        started = true;
+        setStatus('a resolver token fresco…');
+        fetch('/api/embed-resolve?slug=' + encodeURIComponent(slug), {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        })
+          .then(function (res) {
+            return res.json().then(function (data) {
+              return { status: res.status, data: data };
+            });
+          })
+          .then(function (r) {
+            var playUrl = r.data && r.data.playUrl;
+            var resolvedIn = secs();
+            if (!playUrl) {
+              setStatus(
+                'ERRO resolvedor HTTP ' + r.status + ' em ' + resolvedIn +
+                  (r.data && r.data.error ? ' — ' + r.data.error : '') +
+                  ' (sem playUrl fresco)'
+              );
+              return;
+            }
+            var url;
+            try {
+              url = new URL(playUrl);
+            } catch (e) {
+              setStatus('ERRO playUrl inválido em ' + resolvedIn);
+              return;
+            }
+            if (url.hostname !== 'v1.rdembed.online' ||
+                url.pathname.indexOf('/__play/') !== 0) {
+              setStatus('ERRO playUrl fora do esperado em ' + resolvedIn);
+              return;
+            }
+            if (sandbox) {
+              frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+            }
+            setStatus('resolvido em ' + resolvedIn + ' · a carregar __play…');
+            frame.src = url.toString();
+          })
+          .catch(function (err) {
+            setStatus('ERRO de rede em ' + secs() + ' — ' + err.message);
+          });
+      })();
+    </script>
+  </body>
+</html>
