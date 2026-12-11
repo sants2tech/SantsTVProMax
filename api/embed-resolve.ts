@@ -227,10 +227,46 @@ export default async function handler(req: any, res: any): Promise<void> {
           res.status(400).json({ sources: [], error: 'Segmento inválido.' });
           return;
         }
+        // O URL do segmento pedido foi emitido sob o POST de OUTRA
+        // invocação e continua 403 mesmo depois de um POST fresco
+        // (verificado ao vivo). Por isso busca-se a playlist desta
+        // invocação e troca-se o segmento pelo equivalente emitido
+        // sob ESTE POST (mesmo nome de ficheiro; se já rodou para
+        // fora da janela ao vivo, o último segmento da playlist).
+        let segTarget = parsedSeg.toString();
+        try {
+          const plRes = await fetch(src, {
+            headers: {
+              'User-Agent': USER_AGENT,
+              Accept: '*/*',
+              Referer: playerUrl,
+              Origin: 'https://penterosa.lat',
+            },
+          });
+          if (plRes.ok) {
+            const plText = await plRes.text();
+            const segLines = plText
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter((l) => l && !l.startsWith('#'));
+            const wantedBase = parsedSeg.pathname.split('/').pop();
+            const match = segLines.find((l) => {
+              try {
+                return new URL(l, plRes.url || src).pathname.split('/').pop() === wantedBase;
+              } catch {
+                return false;
+              }
+            });
+            const chosen = match || segLines[segLines.length - 1];
+            if (chosen) segTarget = new URL(chosen, plRes.url || src).toString();
+          }
+        } catch {
+          // Sem playlist fresca, tenta-se o URL pedido como está.
+        }
         const segController = new AbortController();
         const segTimeout = setTimeout(() => segController.abort(), 15000);
         try {
-          const segUpstream = await fetch(parsedSeg.toString(), {
+          const segUpstream = await fetch(segTarget, {
             signal: segController.signal,
             headers: {
               'User-Agent': USER_AGENT,
