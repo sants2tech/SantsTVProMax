@@ -4,7 +4,7 @@ Só canais ao vivo — 327 canais Rei dos Embeds — interface Dark Neon
 (`#080B16` / `#11182A` / `#286BFF` / `#16D9C0` / `#8B5CFF`), com player
 estilo TiviMate, futebol, favoritos, histórico e addons Stremio/Kodi
 adicionados pelo utilizador. Nome de exibição: **SantsTV Pro Max**.
-Versão **1.3.1** (inclui a 1.3.0 e a 1.2.1).
+Versão **1.3.2** (inclui a 1.3.1, a 1.3.0 e a 1.2.1).
 
 > Nova app separada, copiada do SantsTV+ 1.4.4. O SantsTV+ continua
 > intacto no seu repositório/site; nada aqui toca nele.
@@ -27,7 +27,35 @@ Versão **1.3.1** (inclui a 1.3.0 e a 1.2.1).
   `public/logo.svg`, `public/favicon.svg`, `public/manifest.webmanifest`,
   `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`).
 
-## Como os canais tocam (1.3.1 — autoplay em tela cheia + resolvedor do embed)
+## Como os canais tocam (1.3.2 — autoplay em tela cheia + resolvedor do embed)
+
+> **1.3.2 — correções do reteste no aparelho de 2026-12-11 (09:00–09:03,
+> versão 1.3.1 confirmada no Perfil).** SporTV direto tocou sozinho sem
+> "Ativar som"; Band BA saiu da BA e só mostrou imagem ~65 s depois (Band
+> PA); A Fazenda percorreu as fontes e ficou presa na fonte 7 >90 s,
+> preta, sem cair no embed. Causa do travamento: o `timeupdate` marcava
+> progresso real e limpava o prazo duro só com `currentTime > 0,5` — um
+> stream preto que avança desarmava o deadline para sempre. Correções:
+> (1) progresso real = **fotograma visível não-preto** amostrado do
+> vídeo; o prazo duro de 12 s dispara mesmo com stream preto a avançar;
+> (2) **corrida de sondas em paralelo** (playlist + primeiro segmento
+> buscado direto pelo navegador) — toca a primeira variante provada,
+> com 3 s de graça para a variante própria do canal; pior caso até ao
+> fallback limitado a ~61 s (resolução 10 s + corrida 15 s + até 3
+> tentativas de 12 s), nunca ecrã preto indefinido; (3) **fallback
+> limpo**: iframe direto ao `__play` do rdembed com
+> `sandbox="allow-scripts allow-same-origin"` e sem `allow-popups`
+> (salta a página da camada de clique do anúncio; se não carregar em
+> 8 s, volta ao iframe exterior sem sandbox) — este fallback **continua
+> a precisar de um toque no play dentro do embed**, não é autoplay;
+> (4) mini player com a mesma corrida/prazo e **som herdado** do player
+> inteiro. Evidência (curl, 2026-12-11): todas as variantes da A
+> Fazenda têm os segmentos num CDN que devolve **403 fora do IP do
+> resolvedor** — para esses canais o resultado honesto é o fallback
+> limpo rápido, não mais retries; Band PA/PE estão em hosts abertos.
+> **Nada disto está provado no aparelho ainda** — falta o reteste
+> confirmar Band rápida (BA ou PA), A Fazenda a cair no player do canal
+> sem anúncio em ~30 s, e o mini player com imagem e som herdado.
 
 > **1.3.1 — correções do teste no aparelho de 2026-12-11 (08:50–08:55).**
 > Nesse teste o SporTV (direto) tocou sozinho em tela cheia sem anúncio,

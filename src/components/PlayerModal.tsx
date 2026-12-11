@@ -92,11 +92,17 @@ import {
 } from '../utils/embedResolve';
 import { serverKeyForSource } from '../utils/servers';
 import {
+  EMBED_FALLBACK_SANDBOX,
+  EMBED_PLAY_LOAD_TIMEOUT_MS,
   RESOLVED_HLS_CONFIG,
   RESOLVED_SOURCE_BUDGET_MS,
+  hasVisibleFrame,
   isResolvedEmbedSource,
+  orderSourcesAfterRace,
+  raceResolvedVariants,
   resolvedAdvanceDecision,
   tryingSourceStatus,
+  validEmbedPlayUrl,
 } from '../utils/resolvedFailover';
 import { MediaImage } from './MediaImage';
 import { LiveTVGuide } from './LiveTVGuide';
@@ -148,12 +154,12 @@ export interface PlayerModalProps {
   categories?: Category[];
   epgMap?: Record<string, EPGProgram[]>;
   favoriteIds?: string[];
-  onClose: () => void;
+  onClose: (opts?: { muted: boolean }) => void;
   onToggleFavorite?: (item: MediaItem, view: MediaKind) => void;
   /** Mudar de canal sem desmontar o player (App: playItem). */
   onZapChannel?: (channel: MediaItem) => void;
   /** Minimizar: fecha o ecrã inteiro e mantém o canal no MiniLivePlayer. */
-  onMinimize?: (item: MediaItem) => void;
+  onMinimize?: (item: MediaItem, opts?: { muted: boolean }) => void;
   /** O App é o único dono do botão Voltar: avisa-o quando a grade abre/fecha. */
   onOverlayChange?: (open: boolean) => void;
   /** Pedido do App para fechar a grade (botão Voltar com a grade aberta). */
@@ -257,6 +263,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   // na fonte 1 no teste de 2026-12-11).
   const resolvedDeadlineRef = useRef<number | null>(null);
   const realProgressRef = useRef(false);
+  // 1.3.2 — fallback limpo: URL __play fresca do resolvedor e modo do
+  // iframe ('play' = __play com sandbox sem popups, só na queda
+  // automática; 'outer' = embed exterior sem sandbox, como sempre).
+  const embedPlayUrlRef = useRef<string | null>(null);
+  const [iframePlayMode, setIframePlayMode] = useState<'outer' | 'play'>('outer');
+  const iframeLoadTimerRef = useRef<number | null>(null);
+  const lastFrameSampleRef = useRef(0);
   const loadSourceRef = useRef<
     ((index: number, viaProxy?: boolean, listOverride?: StreamSource[]) => Promise<void>) | null
   >(null);
@@ -344,7 +357,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   // Fontes que já apontam para o placeholder de bloqueio nunca chegam
   // a ser tentadas: não há vídeo nenhum nelas, só o clip de bloqueio.
   const effectiveSources = useMemo(
-    () => [...resolvedSources, ...rawSources.filter((s) => !isBlockedPlaceholderUrl(s.url))],
+    () =>
+      // 1.3.2: depois da corrida, resolvedSources JÁ é a lista completa
+      // ordenada (provadas → iframe → restantes); juntar as cruas outra
+      // vez duplicava o iframe e desfazia o limite de tentativas.
+      resolvedSources.length
+        ? resolvedSources
+        : rawSources.filter((s) => !isBlockedPlaceholderUrl(s.url)),
     [rawSources, resolvedSources]
   );
   // Todas as fontes do título já vinham como placeholder de bloqueio
@@ -658,6 +677,29 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         disarmWatchdog();
         clearResolvedDeadline();
         clearFailureTimers();
+        // 1.3.2 — queda AUTOMÁTICA para o embed: iframe direto ao
+        // __play (salta a página exterior da camada de clique do
+        // anúncio) com sandbox sem allow-popups. O anti-sandbox está
+        // na página exterior, que nunca é mostrada; o detectSandbox do
+        // player interno olha para o frameElement imediato (sem
+        // atributo sandbox). Não provado sem navegador: se o __play
+        // não carregar em EMBED_PLAY_LOAD_TIMEOUT_MS, volta ao iframe
+        // exterior sem sandbox. Troca manual mantém o exterior.
+        const cleanPlayUrl =
+          embedFallbackRef.current && validEmbedPlayUrl(embedPlayUrlRef.current)
+            ? validEmbedPlayUrl(embedPlayUrlRef.current)
+            : null;
+        setIframePlayMode(cleanPlayUrl ? 'play' : 'outer');
+        if (iframeLoadTimerRef.current !== null) {
+          window.clearTimeout(iframeLoadTimerRef.current);
+          iframeLoadTimerRef.current = null;
+        }
+        if (cleanPlayUrl) {
+          iframeLoadTimerRef.current = window.setTimeout(() => {
+            iframeLoadTimerRef.current = null;
+            setIframePlayMode('outer');
+          }, EMBED_PLAY_LOAD_TIMEOUT_MS);
+        }
         setIsIframeSource(true);
         setIsStalled(false);
         setMutedAutoplay(false);
@@ -667,7 +709,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         // motivo. Troca manual para o embed não mostra o aviso.
         setStatus(
           embedFallbackRef.current
-            ? 'As fontes diretas não responderam — a abrir o player do canal…'
+            ? 'As fontes diretas não responderam — a abrir o player do canal… Toque no play para iniciar.'
             : 'A carregar player…'
         );
         embedFallbackRef.current = false;
@@ -1018,6 +1060,8 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     // cai para o iframe atual — o comportamento de sempre. Canais com
     // link direto não passam por aqui (direto primeiro, como antes).
     setResolvedState(null);
+    embedPlayUrlRef.current = null;
+    setIframePlayMode('outer');
     const slug = embedResolveSlugFor(effectiveSourcesRef.current);
     let cancelled = false;
     if (slug) {
@@ -1032,14 +1076,32 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           const res = await fetch(`/api/embed-resolve?slug=${encodeURIComponent(slug)}`, {
             signal: controller.signal,
           });
-          const data = (await res.json()) as { sources?: ResolvedEmbedSource[] };
+          const data = (await res.json()) as {
+            sources?: ResolvedEmbedSource[];
+            playUrl?: string;
+          };
+          embedPlayUrlRef.current = validEmbedPlayUrl(data.playUrl);
           const resolved = resolvedEmbedToStreamSources(data.sources, slug);
           if (cancelled) return;
           if (resolved.length) {
-            const list = [...resolved, ...effectiveSourcesRef.current];
-            effectiveSourcesRef.current = list;
-            setResolvedState({ key: resolvedKey, sources: resolved });
-            void loadSource(0, false, list);
+            // 1.3.2 — corrida de sondas em paralelo (playlist +
+            // primeiro segmento direto do navegador) em vez de
+            // percorrer as variantes 12 s de cada vez (Band ~65 s até
+            // à imagem; A Fazenda ~3,5 min sem cair no embed). Toca a
+            // primeira provada, com graça para a variante própria;
+            // nenhuma provada → fallback embed imediato. Pior caso
+            // limitado: resolução (10 s) + corrida (15 s) + até 3
+            // tentativas no player (12 s cada).
+            setStatus('A ligar…');
+            const outcome = await raceResolvedVariants(resolved.map((r) => r.url));
+            if (cancelled) return;
+            const raw = effectiveSourcesRef.current;
+            const ordered = orderSourcesAfterRace(resolved, raw, outcome);
+            effectiveSourcesRef.current = ordered;
+            setResolvedState({ key: resolvedKey, sources: ordered });
+            if (outcome.winnerIndex === null) embedFallbackRef.current = true;
+            setSourceIndex(0);
+            void loadSource(0, false, ordered);
             return;
           }
           throw new Error('sem fontes resolvidas');
@@ -1058,6 +1120,10 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       cancelled = true;
       disarmWatchdog();
       clearResolvedDeadline();
+      if (iframeLoadTimerRef.current !== null) {
+        window.clearTimeout(iframeLoadTimerRef.current);
+        iframeLoadTimerRef.current = null;
+      }
       clearFailureTimers();
       if (hlsRef.current) {
         hlsRef.current.destroy();
@@ -1418,12 +1484,30 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     setCurrentTime(video.currentTime);
     setDuration(video.duration || 0);
     if (video.currentTime > 0.5) {
-      // Progresso real: o prazo duro da fonte resolvida está cumprido.
-      if (!realProgressRef.current && video.currentTime > lastTimeRef.current) {
-        realProgressRef.current = true;
-        clearResolvedDeadline();
-      }
-      if (!startedRef.current) {
+      // 1.3.2 — progresso real de uma fonte RESOLVIDA é um fotograma
+      // VISÍVEL não-preto, não currentTime a avançar: um stream preto
+      // que avança (A Fazenda fonte 7, >90 s presa no reteste
+      // 2026-12-11) marcava progresso, limpava o prazo duro e
+      // satisfazia o watchdog para sempre. Amostrar no máximo 2×/s;
+      // só o fotograma visível limpa o prazo e rearma o watchdog com
+      // o orçamento normal de paragem. Fontes não-resolvidas mantêm
+      // o comportamento anterior.
+      const current = effectiveSourcesRef.current[sourceIndexRef.current];
+      if (isResolvedEmbedSource(current) && !realProgressRef.current) {
+        const now = Date.now();
+        if (now - lastFrameSampleRef.current >= 500) {
+          lastFrameSampleRef.current = now;
+          if (hasVisibleFrame(video)) {
+            realProgressRef.current = true;
+            clearResolvedDeadline();
+            armWatchdog(STALL_TIMEOUT_MS);
+            if (!startedRef.current) {
+              startedRef.current = true;
+              setStatus('');
+            }
+          }
+        }
+      } else if (!isResolvedEmbedSource(current) && !startedRef.current) {
         startedRef.current = true;
         setStatus('');
       }
@@ -1506,14 +1590,34 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           "Rei dos Embeds" em vez do canal (ver comentário em loadSource). */}
       {isIframeSource && currentSource && (
         <iframe
-          src={currentSource.url}
+          key={iframePlayMode}
+          src={
+            iframePlayMode === 'play' && embedPlayUrlRef.current
+              ? embedPlayUrlRef.current
+              : currentSource.url
+          }
           title={title}
           className="absolute inset-0 w-full h-full bg-black border-0"
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
           allowFullScreen
           referrerPolicy="no-referrer"
+          // 1.3.2 — sandbox SÓ no __play da queda automática, sem
+          // allow-popups (sem página de anúncio). O iframe exterior do
+          // rdembed continua SEM sandbox: ele deteta sandbox e
+          // redireciona para o diretório (ver loadSource).
+          {...(iframePlayMode === 'play'
+            ? { sandbox: EMBED_FALLBACK_SANDBOX }
+            : {})}
           onLoad={() => {
-            setStatus('A reproduzir');
+            if (iframeLoadTimerRef.current !== null) {
+              window.clearTimeout(iframeLoadTimerRef.current);
+              iframeLoadTimerRef.current = null;
+            }
+            setStatus(
+              iframePlayMode === 'play'
+                ? 'Player do canal aberto — toque no play para iniciar.'
+                : 'A reproduzir'
+            );
             setIsPlaying(true);
           }}
         />
@@ -1532,7 +1636,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          onClose();
+          onClose({ muted: mutedAutoplay || Boolean(videoRef.current?.muted) });
         }}
         aria-label="Fechar player"
         className="absolute top-4 left-4 z-30 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#0B1220]/85 backdrop-blur border border-white/15 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-[#FF3B30]"
@@ -1666,7 +1770,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => onClose({ muted: mutedAutoplay || Boolean(videoRef.current?.muted) })}
                 className="px-5 py-2.5 rounded-xl bg-[#17213B] hover:bg-white/10 text-white text-sm font-semibold cursor-pointer"
               >
                 Fechar
@@ -1971,7 +2075,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => onClose({ muted: mutedAutoplay || Boolean(videoRef.current?.muted) })}
               className="px-4 py-2.5 rounded-xl bg-[#17213B] hover:bg-white/10 text-white text-sm font-semibold cursor-pointer"
             >
               Fechar
@@ -2156,7 +2260,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                onMinimize(item);
+                onMinimize(item, { muted: mutedAutoplay || Boolean(videoRef.current?.muted) });
               }}
               aria-label="Mini Player"
               className="min-w-11 min-h-11 p-2.5 rounded-xl bg-[#17213B] hover:bg-white/10 text-white cursor-pointer"

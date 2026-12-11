@@ -17,9 +17,15 @@ import {
   type ResolvedEmbedSource,
 } from '../utils/embedResolve';
 import {
+  EMBED_FALLBACK_SANDBOX,
+  EMBED_PLAY_LOAD_TIMEOUT_MS,
   RESOLVED_HLS_CONFIG,
   RESOLVED_SOURCE_BUDGET_MS,
+  hasVisibleFrame,
   miniPlaybackPlan,
+  orderSourcesAfterRace,
+  raceResolvedVariants,
+  validEmbedPlayUrl,
 } from '../utils/resolvedFailover';
 import type { StreamSource } from '../types/media';
 
@@ -27,6 +33,12 @@ export interface MiniLivePlayerProps {
   channel: MediaItem;
   /** URL já resolvida (primeira fonte). Se omitida, usa stream_url/embed. */
   playUrl?: string;
+  /**
+   * Som herdado do player inteiro (1.3.2): se o utilizador já tinha som
+   * em tela cheia, o mini não força silenciado + "Ativar som". Sem
+   * herança (seleção no guia), começa silenciado (autoplay).
+   */
+  initialMuted?: boolean;
   onExpand: () => void;
   onClose: () => void;
 }
@@ -34,13 +46,17 @@ export interface MiniLivePlayerProps {
 export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
   channel,
   playUrl,
+  initialMuted = true,
   onExpand,
   onClose,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const [noSignal, setNoSignal] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(initialMuted);
+  useEffect(() => {
+    setIsMuted(initialMuted);
+  }, [initialMuted, channel]);
 
   // 1.3.1 — canal só-embed: o mini player resolve o embed outra vez
   // (tokens frescos) e toca a variante resolvida no próprio <video>,
@@ -50,15 +66,24 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
   // falhar ou se todas as variantes resolvidas falharem.
   const plan = miniPlaybackPlan(channel.santstv_sources);
   const resolveSlug = plan.kind === 'resolved' ? plan.slug : null;
-  const [resolvedSources, setResolvedSources] = useState<StreamSource[]>([]);
-  const [resolvedIndex, setResolvedIndex] = useState(0);
+  // 1.3.2 — mesma corrida do player inteiro: sondar as variantes em
+  // paralelo e tocar a primeira provada; nenhuma provada → fallback
+  // embed limpo (__play com sandbox sem popups) sem percorrer variantes
+  // mortas. `orderedSources` já traz provadas → iframe → restantes.
+  const [orderedSources, setOrderedSources] = useState<StreamSource[]>([]);
+  const [sourceIndex, setSourceIndex] = useState(0);
   const [resolveFailed, setResolveFailed] = useState(false);
   const [resolving, setResolving] = useState(Boolean(resolveSlug));
+  const [embedPlayUrl, setEmbedPlayUrl] = useState<string | null>(null);
+  const [iframePlayMode, setIframePlayMode] = useState<'outer' | 'play'>('outer');
+  const iframeLoadTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setResolvedSources([]);
-    setResolvedIndex(0);
+    setOrderedSources([]);
+    setSourceIndex(0);
     setResolveFailed(false);
+    setEmbedPlayUrl(null);
+    setIframePlayMode('outer');
     setResolving(Boolean(resolveSlug));
     if (!resolveSlug) return;
     let cancelled = false;
@@ -69,11 +94,23 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
         const res = await fetch(`/api/embed-resolve?slug=${encodeURIComponent(resolveSlug)}`, {
           signal: controller.signal,
         });
-        const data = (await res.json()) as { sources?: ResolvedEmbedSource[] };
-        const resolved = resolvedEmbedToStreamSources(data.sources, resolveSlug);
+        const data = (await res.json()) as {
+          sources?: ResolvedEmbedSource[];
+          playUrl?: string;
+        };
         if (cancelled) return;
+        setEmbedPlayUrl(validEmbedPlayUrl(data.playUrl));
+        const resolved = resolvedEmbedToStreamSources(data.sources, resolveSlug);
         if (!resolved.length) throw new Error('sem fontes resolvidas');
-        setResolvedSources(resolved);
+        const outcome = await raceResolvedVariants(resolved.map((r) => r.url));
+        if (cancelled) return;
+        const iframeSource: StreamSource = {
+          url: playUrl || channel.embed_players?.[0] || `https://v1.rdembed.online/${resolveSlug}`,
+          kind: 'iframe',
+          label: 'Player do canal',
+        };
+        setOrderedSources(orderSourcesAfterRace(resolved, [iframeSource], outcome));
+        setSourceIndex(0);
       } catch {
         if (!cancelled) setResolveFailed(true);
       } finally {
@@ -86,18 +123,44 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       window.clearTimeout(timeout);
       controller.abort();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resolveSlug]);
 
-  const resolvedSource = resolvedSources[resolvedIndex];
+  const currentSource = resolveSlug ? orderedSources[sourceIndex] : undefined;
+  const resolvedSource =
+    currentSource && currentSource.kind === 'video' ? currentSource : undefined;
   const url = resolveSlug
-    ? resolvedSource?.url || (resolveFailed ? playUrl || channel.embed_players?.[0] || '' : '')
+    ? currentSource?.url ||
+      (resolveFailed ? playUrl || channel.embed_players?.[0] || '' : '')
     : playUrl ||
       channel.stream_url ||
       (channel.embed_players && channel.embed_players[0]) ||
       '';
   const isIframeChannel = resolveSlug
-    ? resolveFailed && !resolvedSource
+    ? Boolean(currentSource && currentSource.kind === 'iframe') ||
+      (resolveFailed && !currentSource)
     : (channel.santstv_sources?.[0]?.kind ?? '') === 'iframe';
+
+  // Queda para o iframe: __play com sandbox sem popups se houver URL
+  // fresca; se não carregar em 8 s, iframe exterior sem sandbox.
+  useEffect(() => {
+    if (!isIframeChannel || !resolveSlug) return;
+    if (embedPlayUrl) {
+      setIframePlayMode('play');
+      iframeLoadTimerRef.current = window.setTimeout(() => {
+        iframeLoadTimerRef.current = null;
+        setIframePlayMode('outer');
+      }, EMBED_PLAY_LOAD_TIMEOUT_MS);
+    } else {
+      setIframePlayMode('outer');
+    }
+    return () => {
+      if (iframeLoadTimerRef.current !== null) {
+        window.clearTimeout(iframeLoadTimerRef.current);
+        iframeLoadTimerRef.current = null;
+      }
+    };
+  }, [isIframeChannel, resolveSlug, embedPlayUrl, sourceIndex]);
 
   useEffect(() => {
     if (isIframeChannel) return;
@@ -109,16 +172,29 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
     setNoSignal(false);
     const finalUrl = proxyStreamUrl(url);
     let cancelled = false;
-    // Fonte resolvida sem imagem em 12 s: próxima variante (mesmo
-    // orçamento do player inteiro); esgotadas, cai no iframe embed.
+    // 1.3.2 — prazo duro independente: fonte resolvida sem fotograma
+    // VISÍVEL em 12 s avança (provadas → iframe), mesmo que o stream
+    // preto esteja a "tocar" (o evento playing limpava o temporizador
+    // e o mini ficava preto/mudo >60 s no reteste da Band). Só um
+    // fotograma não-preto amostrado desarma o prazo.
+    let visible = false;
+    let lastSample = 0;
+    const onTimeUpdate = () => {
+      if (visible || !resolvedSource) return;
+      const now = Date.now();
+      if (now - lastSample < 500) return;
+      lastSample = now;
+      if (video.currentTime > 0.5 && hasVisibleFrame(video)) {
+        visible = true;
+        window.clearTimeout(stallTimer);
+        setNoSignal(false);
+      }
+    };
     const stallTimer = window.setTimeout(
       () => {
-        if (cancelled) return;
-        if (resolvedSource && resolvedIndex + 1 < resolvedSources.length) {
-          setResolvedIndex(resolvedIndex + 1);
-        } else if (resolvedSource) {
-          setResolveFailed(true);
-          setResolvedSources([]);
+        if (cancelled || visible) return;
+        if (resolvedSource && sourceIndex + 1 < orderedSources.length) {
+          setSourceIndex(sourceIndex + 1);
         } else {
           setNoSignal(true);
         }
@@ -126,10 +202,15 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       resolvedSource ? RESOLVED_SOURCE_BUDGET_MS : 25000
     );
     const onPlaying = () => {
-      window.clearTimeout(stallTimer);
-      setNoSignal(false);
+      // playing NÃO desarma o prazo de fonte resolvida (stream preto
+      // também dispara playing); só fontes diretas o usam.
+      if (!resolvedSource) {
+        window.clearTimeout(stallTimer);
+        setNoSignal(false);
+      }
     };
     video.addEventListener('playing', onPlaying);
+    video.addEventListener('timeupdate', onTimeUpdate);
     try {
       // A URL do proxy pode terminar em `&ref=`/`&ua=` (fonte protegida):
       // testar o `.m3u8` na URL original, não na do proxy.
@@ -148,7 +229,16 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       } else {
         video.src = finalUrl;
       }
-      void video.play().catch(() => undefined);
+      // Som herdado: tentar com som; se o navegador bloquear, cai
+      // para silenciado (ícone "Ativar som") em vez de não tocar.
+      video.muted = isMuted;
+      void video.play().catch(() => {
+        if (!video.muted) {
+          video.muted = true;
+          setIsMuted(true);
+          void video.play().catch(() => undefined);
+        }
+      });
     } catch {
       setNoSignal(true);
     }
@@ -156,13 +246,14 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       cancelled = true;
       window.clearTimeout(stallTimer);
       video.removeEventListener('playing', onPlaying);
+      video.removeEventListener('timeupdate', onTimeUpdate);
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url, resolvedIndex]);
+  }, [url, sourceIndex]);
 
   return (
     <div className="fixed bottom-20 md:bottom-6 right-3 sm:right-5 z-40 w-[280px] sm:w-[320px] bg-[#11182A] border border-white/10 rounded-2xl overflow-hidden shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
@@ -189,17 +280,28 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       <div className="relative bg-black aspect-video">
         {isIframeChannel ? (
           <iframe
-            src={url}
+            key={iframePlayMode}
+            src={iframePlayMode === 'play' && embedPlayUrl ? embedPlayUrl : url}
             title={itemName(channel)}
             className="w-full h-full border-0"
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
             referrerPolicy="no-referrer"
             onClick={onExpand}
+            onLoad={() => {
+              if (iframeLoadTimerRef.current !== null) {
+                window.clearTimeout(iframeLoadTimerRef.current);
+                iframeLoadTimerRef.current = null;
+              }
+            }}
+            // Sandbox SÓ no __play da queda automática, sem
+            // allow-popups. O iframe exterior continua SEM sandbox: o
+            // rdembed deteta sandbox e redireciona para o diretório
+            // "Rei dos Embeds" (detectSandbox → /sanbox.php).
+            {...(iframePlayMode === 'play'
+              ? { sandbox: EMBED_FALLBACK_SANDBOX }
+              : {})}
           />
-          // SEM sandbox: a sandbox faz o rdembed redirecionar o iframe
-          // para o diretório "Rei dos Embeds" em vez do canal
-          // (detectSandbox no HTML do embed → /sanbox.php).
         ) : (
           <video
             ref={videoRef}

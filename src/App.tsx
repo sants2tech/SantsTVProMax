@@ -294,6 +294,9 @@ export default function App(): React.ReactElement {
   const [detailEpisodesSource, setDetailEpisodesSource] = useState<string | null>(null);
   const [detailNoEpisodesHint, setDetailNoEpisodesHint] = useState<string | null>(null);
   const [guideChannel, setGuideChannel] = useState<MediaItem | null>(null);
+  // 1.3.2 — som herdado pelo mini player ao fechar/minimizar o player
+  // inteiro: quem já tinha som não volta a "Ativar som" no mini.
+  const [miniMuted, setMiniMuted] = useState(true);
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
   // Botão Voltar (um só dono, aqui no App) e confirmação de fecho do app.
   const [playerOverlayOpen, setPlayerOverlayOpen] = useState(false);
@@ -785,12 +788,16 @@ export default function App(): React.ReactElement {
   }, []);
 
   /** Fechar o player: guarda o retomar exato antes de desmontar. */
-  const closePlayer = useCallback(() => {
-    saveSeriesResumeNow();
-    setNextUp(null);
-    setSeriesEnded(false);
-    setPlaying(null);
-  }, [saveSeriesResumeNow]);
+  const closePlayer = useCallback(
+    (opts?: { muted: boolean }) => {
+      saveSeriesResumeNow();
+      if (opts) setMiniMuted(opts.muted);
+      setNextUp(null);
+      setSeriesEnded(false);
+      setPlaying(null);
+    },
+    [saveSeriesResumeNow]
+  );
 
   // Streams crus de um item de addon Stremio (/stream/{type}/{id}.json),
   // sem filtro de servidores (quem chama aplica-o e decide o
@@ -1153,12 +1160,16 @@ export default function App(): React.ReactElement {
 
   // Minimizar o player: guarda o retomar exato, fecha o ecrã inteiro e
   // mantém o canal no MiniLivePlayer.
-  const handleMinimizePlayer = useCallback(() => {
-    if (!playing) return;
-    saveSeriesResumeNow();
-    if (playing.view === 'canais') setGuideChannel(playing.item);
-    setPlaying(null);
-  }, [playing, saveSeriesResumeNow]);
+  const handleMinimizePlayer = useCallback(
+    (_item?: MediaItem, opts?: { muted: boolean }) => {
+      if (!playing) return;
+      saveSeriesResumeNow();
+      if (opts) setMiniMuted(opts.muted);
+      if (playing.view === 'canais') setGuideChannel(playing.item);
+      setPlaying(null);
+    },
+    [playing, saveSeriesResumeNow]
+  );
 
   const handlePlayerProgress = useCallback(
     (seconds: number, duration: number) => {
@@ -1823,6 +1834,7 @@ export default function App(): React.ReactElement {
       {guideChannel && !playing && (
         <MiniLivePlayer
           channel={guideChannel}
+          initialMuted={miniMuted}
           playUrl={resolveItemSources(guideChannel, disabledServers)[0]?.url}
           onExpand={() => void playItem(guideChannel, 'canais')}
           onClose={() => setGuideChannel(null)}

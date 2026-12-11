@@ -328,13 +328,20 @@ export default async function handler(req: any, res: any): Promise<void> {
       if (src) resolved.push({ index, label: source.label, type: source.type, src });
     }
     if (!resolved.length) {
+      // playUrl vai mesmo no erro: é o fallback limpo do cliente
+      // (iframe direto ao __play, sem a camada de clique do anúncio).
       res.status(502).json({
         sources: [],
+        playUrl,
         error: `Nenhuma das ${playerSources.length} fontes do player devolveu src.`,
       });
       return;
     }
-    res.status(200).json({ slug, sources: resolved });
+    // 1.3.2 — playUrl: URL do __play (tokens frescos, ~10 min) para o
+    // fallback limpo do cliente quando nenhuma variante resolvida
+    // tocar: iframe direto ao __play com sandbox sem allow-popups,
+    // saltando a página exterior (anti-sandbox + clique do anúncio).
+    res.status(200).json({ slug, sources: resolved, playUrl });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Falha ao resolver o embed.';
     res.status(502).json({ sources: [], error: message });

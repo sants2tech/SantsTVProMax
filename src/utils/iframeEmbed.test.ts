@@ -17,12 +17,18 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 for (const file of ['src/components/PlayerModal.tsx', 'src/components/MiniLivePlayer.tsx']) {
-  test(`${file}: iframe do embed sem sandbox`, () => {
+  test(`${file}: iframe exterior sem sandbox; sandbox só no __play (1.3.2)`, () => {
     const src = readFileSync(join(root, file), 'utf-8');
+    // 1.3.2: a ÚNICA sandbox permitida é a do fallback limpo __play
+    // (EMBED_FALLBACK_SANDBOX, sem allow-popups), condicionada ao modo
+    // 'play'. Um atributo sandbox literal no iframe exterior continua
+    // proibido — o rdembed redireciona para o diretório.
     assert.ok(
-      !src.includes('sandbox='),
-      `${file} não pode ter atributo sandbox no iframe do embed (o rdembed redireciona para o diretório)`,
+      !/sandbox="/.test(src),
+      `${file} não pode ter sandbox literal no iframe do embed (o rdembed redireciona para o diretório)`,
     );
+    assert.ok(src.includes('EMBED_FALLBACK_SANDBOX'));
+    assert.ok(src.includes("iframePlayMode === 'play'"));
     assert.ok(
       src.includes('referrerPolicy="no-referrer"'),
       `${file} deve manter referrerPolicy="no-referrer" no iframe do embed`,

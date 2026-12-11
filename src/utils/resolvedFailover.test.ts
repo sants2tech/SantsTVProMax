@@ -113,3 +113,213 @@ describe('mini player com fonte resolvida (1.3.1)', () => {
     assert.deepEqual(miniPlaybackPlan(undefined), { kind: 'none' });
   });
 });
+
+import {
+  EMBED_FALLBACK_SANDBOX,
+  MAX_AUTO_RESOLVED_ATTEMPTS,
+  RACE_BUDGET_MS,
+  hasVisibleFrame,
+  isBlackFramePixels,
+  orderSourcesAfterRace,
+  probeResolvedVariant,
+  raceDecision,
+  raceResolvedVariants,
+  validEmbedPlayUrl,
+  worstCaseToEmbedFallbackMs,
+} from './resolvedFailover';
+
+describe('1.3.2 — prazo duro só com fotograma visível', () => {
+  it('pixels pretos não são progresso; um logo passa', () => {
+    assert.equal(isBlackFramePixels(new Uint8ClampedArray([0, 0, 0, 255, 5, 5, 5, 255])), true);
+    assert.equal(isBlackFramePixels(new Uint8ClampedArray([0, 0, 0, 255, 200, 30, 30, 255])), false);
+  });
+
+  it('stream preto a avançar não conta como progresso (A Fazenda fonte 7)', () => {
+    const blackCanvas = () => ({
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        drawImage: () => undefined,
+        getImageData: () => ({ data: new Uint8ClampedArray(32 * 18 * 4) }),
+      }),
+    });
+    const video = { videoWidth: 1280, videoHeight: 720, readyState: 4 };
+    // currentTime a avançar não entra nesta função: preto = sem progresso,
+    // por isso o prazo de 12 s dispara mesmo com timeupdate.
+    assert.equal(hasVisibleFrame(video, blackCanvas), false);
+    assert.equal(
+      resolvedAdvanceDecision({ index: 6, total: 9, elapsedMs: 12000, hasRealProgress: false })
+        .action,
+      'next'
+    );
+    const litCanvas = () => ({
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        drawImage: () => undefined,
+        getImageData: () => ({
+          data: new Uint8ClampedArray(32 * 18 * 4).fill(120),
+        }),
+      }),
+    });
+    assert.equal(hasVisibleFrame(video, litCanvas), true);
+    // Sem dimensões ainda não há imagem; canvas contaminado não inventa falha.
+    assert.equal(hasVisibleFrame({ videoWidth: 0, videoHeight: 0, readyState: 0 }), false);
+    assert.equal(
+      hasVisibleFrame(video, () => {
+        throw new Error('tainted');
+      }),
+      true
+    );
+  });
+
+  it('pior caso até ao embed é limitado e declarado', () => {
+    // resolução 10 s + corrida 15 s + 3 tentativas × 12 s = 61 s.
+    assert.equal(worstCaseToEmbedFallbackMs(10000), 61000);
+    assert.ok(RACE_BUDGET_MS <= 15000);
+    assert.equal(MAX_AUTO_RESOLVED_ATTEMPTS, 3);
+  });
+});
+
+describe('1.3.2 — corrida de sondas das variantes', () => {
+  it('variante própria ganha assim que prova; outra espera a graça', () => {
+    // PA provou aos 2 s, BA ainda pendente: dentro da graça, espera.
+    assert.deepEqual(
+      raceDecision({
+        results: [{ index: 1, ok: true, elapsedMs: 2000 }],
+        total: 5,
+        elapsedMs: 3000,
+      }),
+      { done: false, winnerIndex: null }
+    );
+    // Graça expirada: PA ganha (não fica 65 s à espera sequencial).
+    assert.deepEqual(
+      raceDecision({
+        results: [{ index: 1, ok: true, elapsedMs: 2000 }],
+        total: 5,
+        elapsedMs: 5001,
+      }),
+      { done: true, winnerIndex: 1 }
+    );
+    // BA falhou: PA ganha já, sem graça.
+    assert.deepEqual(
+      raceDecision({
+        results: [
+          { index: 0, ok: false, elapsedMs: 1500 },
+          { index: 1, ok: true, elapsedMs: 2000 },
+        ],
+        total: 5,
+        elapsedMs: 2000,
+      }),
+      { done: true, winnerIndex: 1 }
+    );
+    // BA provou (mesmo depois da PA): BA fica BA.
+    assert.deepEqual(
+      raceDecision({
+        results: [
+          { index: 1, ok: true, elapsedMs: 2000 },
+          { index: 0, ok: true, elapsedMs: 4000 },
+        ],
+        total: 5,
+        elapsedMs: 4000,
+      }),
+      { done: true, winnerIndex: 0 }
+    );
+    // Nenhuma provou (A Fazenda): sem vencedor → fallback imediato.
+    assert.deepEqual(
+      raceDecision({
+        results: [
+          { index: 0, ok: false, elapsedMs: 1000 },
+          { index: 1, ok: false, elapsedMs: 1000 },
+        ],
+        total: 2,
+        elapsedMs: 1000,
+      }),
+      { done: true, winnerIndex: null }
+    );
+  });
+
+  it('corrida paralela escolhe a primeira provada e ordena as fontes', async () => {
+    const delays = [60, 10, 30];
+    const outcome = await raceResolvedVariants(
+      ['a', 'b', 'c'],
+      async (_url, index) => {
+        await new Promise((r) => setTimeout(r, delays[index]));
+        return index !== 0; // própria falha; b prova primeiro
+      },
+      { budgetMs: 1000, graceMs: 50, tickMs: 5 }
+    );
+    assert.equal(outcome.winnerIndex, 1);
+    assert.deepEqual(outcome.provenOrder, [1, 2]);
+    const ordered = orderSourcesAfterRace(
+      ['BA', 'PA', 'PB'],
+      ['IFRAME'],
+      outcome
+    );
+    assert.deepEqual(ordered, ['PA', 'PB', 'IFRAME', 'BA']);
+  });
+
+  it('sem nenhuma provada, o iframe vem primeiro (fallback imediato)', async () => {
+    const outcome = await raceResolvedVariants(['a', 'b'], async () => false, {
+      budgetMs: 1000,
+      tickMs: 5,
+    });
+    assert.equal(outcome.winnerIndex, null);
+    assert.deepEqual(orderSourcesAfterRace(['A1', 'A2'], ['IFRAME'], outcome), [
+      'IFRAME',
+      'A1',
+      'A2',
+    ]);
+  });
+
+  it('sonda exige playlist #EXTM3U e segmento buscável pelo navegador', async () => {
+    const okFetch = async (url: string) => {
+      if (url.includes('stream=')) {
+        return {
+          ok: true,
+          status: 200,
+          url,
+          text: async () => '#EXTM3U\nhttps://seg.example/1.ts\n',
+          arrayBuffer: async () => new ArrayBuffer(0),
+        };
+      }
+      return {
+        ok: true,
+        status: 206,
+        url,
+        text: async () => '',
+        arrayBuffer: async () => new ArrayBuffer(1024),
+      };
+    };
+    assert.equal(
+      await probeResolvedVariant('https://app.example/api/embed-resolve?slug=x&stream=0', okFetch as never),
+      true
+    );
+    // Segmento 403 (host ligado ao IP do resolvedor, caso A Fazenda).
+    const blockedFetch = async (url: string) => {
+      if (url.includes('stream=')) return okFetch(url);
+      return {
+        ok: false,
+        status: 403,
+        url,
+        text: async () => '',
+        arrayBuffer: async () => new ArrayBuffer(0),
+      };
+    };
+    assert.equal(
+      await probeResolvedVariant('https://app.example/api/embed-resolve?slug=x&stream=0', blockedFetch as never),
+      false
+    );
+  });
+});
+
+describe('1.3.2 — fallback limpo __play com sandbox sem popups', () => {
+  it('só aceita __play do rdembed e sandbox não tem allow-popups', () => {
+    assert.ok(validEmbedPlayUrl('https://v1.rdembed.online/__play/afazenda?pt=a&pc=b&ib=c'));
+    assert.equal(validEmbedPlayUrl('https://v1.rdembed.online/afazenda'), null);
+    assert.equal(validEmbedPlayUrl('https://example.invalid/__play/afazenda'), null);
+    assert.equal(validEmbedPlayUrl(null), null);
+    assert.equal(EMBED_FALLBACK_SANDBOX, 'allow-scripts allow-same-origin');
+    assert.ok(!EMBED_FALLBACK_SANDBOX.includes('allow-popups'));
+  });
+});

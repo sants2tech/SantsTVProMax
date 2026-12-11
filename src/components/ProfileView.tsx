@@ -222,7 +222,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <span className="text-sm font-semibold text-[#F4F7FF]">Sobre o SantsTV Pro Max</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs font-medium text-[#8E9BB8] tabular-nums shrink-0">
-                  <span>Versão 1.3.1</span>
+                  <span>Versão 1.3.2</span>
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </button>
@@ -231,7 +231,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {showAbout && (
             <div className="rounded-2xl bg-[#11182A] border border-[#286BFF]/30 p-4 text-xs text-[#C8D2EA] leading-relaxed">
-              SantsTV Pro Max · Versão 1.3.1. Só canais ao vivo (327 canais Rei dos Embeds) num
+              SantsTV Pro Max · Versão 1.3.2. Só canais ao vivo (327 canais Rei dos Embeds) num
               player estilo TiviMate, com futebol, favoritos, histórico e controle dos pais integrado.
               Sem guia EPG: a lista Rei dos Embeds não traz programação.
             </div>
