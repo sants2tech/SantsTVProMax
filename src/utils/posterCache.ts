@@ -29,7 +29,7 @@
 //    ou uma nota errados.
 // ---------------------------------------------------------------------------
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, MediaKind } from '../types/media';
 import { itemImg, itemName } from './catalog';
 import { fetchCertification, getCachedCertification } from './tmdbCatalog';
@@ -583,13 +583,35 @@ function attachMeta(item: MediaItem, kind: MediaKind): MediaItem {
  * falta — só para os itens recebidos (a página atual), no máximo 4
  * pedidos de poster e 2 de classificação em simultâneo. Os itens que já
  * têm imagem passam intactos (só lhes falta a nota/classificação).
+ *
+ * `active=false` (aba keep-alive oculta): não subscreve atualizações nem
+ * dispara procuras — uma grelha escondida não re-renderiza a cada poster
+ * que chega para outra aba. Ao voltar a ficar ativa, um bump de versão
+ * reaplica de uma vez tudo o que já está em cache.
  */
-export function useEnrichedItems<T extends MediaItem>(items: T[], kind: MediaKind): T[] {
+export function useEnrichedItems<T extends MediaItem>(
+  items: T[],
+  kind: MediaKind,
+  active = true
+): T[] {
   const [version, setVersion] = useState(0);
-
-  useEffect(() => subscribePosterUpdates(() => setVersion((v) => v + 1)), []);
+  const wasActiveRef = useRef(active);
 
   useEffect(() => {
+    if (!active) {
+      wasActiveRef.current = false;
+      return;
+    }
+    // Reativação depois de oculta: reaplica o que entrou em cache
+    // entretanto. No primeiro mount não é preciso (o render inicial já
+    // leu a cache) — evita um re-render extra da grelha.
+    if (!wasActiveRef.current) setVersion((v) => v + 1);
+    wasActiveRef.current = true;
+    return subscribePosterUpdates(() => setVersion((v) => v + 1));
+  }, [active]);
+
+  useEffect(() => {
+    if (!active) return;
     for (const item of items) {
       const title = itemName(item);
       if (!title || title === 'Sem título') continue;
@@ -612,7 +634,7 @@ export function useEnrichedItems<T extends MediaItem>(items: T[], kind: MediaKin
         );
       }
     }
-  }, [items, kind]);
+  }, [items, kind, active]);
 
   return useMemo(
     () => items.map((item) => attachMeta(item, kind) as T),

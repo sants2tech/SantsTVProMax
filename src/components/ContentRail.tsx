@@ -16,9 +16,11 @@ interface ContentRailProps {
   onSeeAll?: () => void;
   onOpenItem: (item: MediaItem, view: MediaKind) => void;
   onRemoveHistory?: (id: string) => void;
+  /** Aba keep-alive visível? Oculta não enriquece posters nem re-renderiza. */
+  active?: boolean;
 }
 
-export const ContentRail: React.FC<ContentRailProps> = ({
+export const ContentRail: React.FC<ContentRailProps> = React.memo(function ContentRail({
   title,
   items,
   view,
@@ -27,10 +29,11 @@ export const ContentRail: React.FC<ContentRailProps> = ({
   onSeeAll,
   onOpenItem,
   onRemoveHistory,
-}) => {
+  active = true,
+}) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   // Posters dos filmes/séries do carrossel (só estes itens, via /api/poster).
-  const enrichedItems = useEnrichedItems(items, view);
+  const enrichedItems = useEnrichedItems(items, view, active);
 
   if (!enrichedItems.length) return null;
 
@@ -257,4 +260,4 @@ export const ContentRail: React.FC<ContentRailProps> = ({
       </div>
     </section>
   );
-};
+});

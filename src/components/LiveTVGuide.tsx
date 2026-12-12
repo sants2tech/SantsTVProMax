@@ -6,12 +6,13 @@
 // normalizado, como o resto do código.
 // ---------------------------------------------------------------------------
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Info, Play, Tv } from 'lucide-react';
 import type { Category, ChannelDBRecord, EPGProgram, MediaItem } from '../types/media';
 import { computeEpgWindow } from '../utils/iptvFallback';
 import { formatEPGTime, getCurrentAndNextEPG, normalizeChannelName, resolveChannelEPG } from '../utils/epg';
 import { itemId, itemImg, itemName } from '../utils/catalog';
+import { GUIDE_PAGE_SIZE, nextVisibleCount, visibleSlice } from '../utils/keepAlive';
 import { MediaImage } from './MediaImage';
 
 export interface LiveTVGuideProps {
@@ -24,18 +25,36 @@ export interface LiveTVGuideProps {
       do nome — nunca como passo obrigatório antes de tocar. */
   onOpenDetail?: (channel: MediaItem) => void;
   onPlayChannel: (channel: MediaItem) => void;
+  /** Aba keep-alive visível? O relógio do EPG só avança com ela à vista. */
+  active?: boolean;
 }
 
-export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
+export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveTVGuide({
   channels,
   categories,
   epgMap,
   selectedChannelId,
   onOpenDetail,
   onPlayChannel,
-}) => {
+  active = true,
+}) {
   const [offsetHours, setOffsetHours] = useState(0);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  // Paginação de linhas: a primeira visita monta só uma página do guia
+  // (antes eram os 386 canais de uma vez); o resto entra ao rolar. Com o
+  // keep-alive, voltar à aba não remonta nada disto.
+  const [visibleCount, setVisibleCount] = useState(GUIDE_PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  // "Agora" do guia: avança de minuto a minuto só com a aba visível, para
+  // a janela/programa atual não ficarem velhos numa aba keep-alive — sem
+  // re-renderizar centenas de linhas escondidas.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [active]);
 
   const channelDB = useMemo(() => {
     const map = new Map<string, ChannelDBRecord>();
@@ -52,7 +71,10 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
     return map;
   }, [channels]);
 
-  const windowInfo = useMemo(() => computeEpgWindow(Date.now(), offsetHours, 2, 30), [offsetHours]);
+  const windowInfo = useMemo(
+    () => computeEpgWindow(nowMs, offsetHours, 2, 30),
+    [nowMs, offsetHours]
+  );
 
   const filtered = useMemo(
     () =>
@@ -61,6 +83,31 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
         : channels,
     [channels, selectedCategoryId]
   );
+
+  // Trocar de categoria volta à primeira página do guia.
+  useEffect(() => {
+    setVisibleCount(GUIDE_PAGE_SIZE);
+  }, [selectedCategoryId]);
+
+  const visibleChannels = visibleSlice(filtered, visibleCount);
+
+  // Sentinela: aproxima-se do fim → mais uma página de linhas (mesmo
+  // padrão do MediaGrid). Só observa com a aba visível.
+  useEffect(() => {
+    if (!active || visibleCount >= filtered.length) return;
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((prev) => nextVisibleCount(prev, filtered.length));
+        }
+      },
+      { rootMargin: '400px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [active, visibleCount, filtered.length]);
 
   const programsFor = (channel: MediaItem): EPGProgram[] => {
     const { epgIds } = resolveChannelEPG(channel, channelDB);
@@ -135,11 +182,12 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
               </div>
             ))}
           </div>
-          {filtered.map((channel) => {
+          {visibleChannels.map((channel) => {
             const id = itemId(channel);
             const programs = programsFor(channel);
             const { current } = getCurrentAndNextEPG(
-              programs.length ? { source: 'guide', programs } : null
+              programs.length ? { source: 'guide', programs } : null,
+              nowMs
             );
             const isSelected = selectedChannelId === id;
             return (
@@ -203,6 +251,20 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
         </div>
       </div>
 
+      {visibleCount < filtered.length && (
+        <div ref={sentinelRef} className="py-2 text-center">
+          <button
+            type="button"
+            onClick={() =>
+              setVisibleCount((prev) => nextVisibleCount(prev, filtered.length))
+            }
+            className="px-5 py-2 rounded-xl bg-[#11182A] hover:bg-[#286BFF] border border-white/10 text-xs font-semibold text-white transition-colors cursor-pointer"
+          >
+            Carregar mais canais ({filtered.length - visibleCount} restantes)
+          </button>
+        </div>
+      )}
+
       <p className="text-xs text-[#8E9BB8]">
         Toque num canal para abrir o player em tela cheia e começar a tocar. O botão (i) ao lado do nome abre os detalhes do canal. Use “Agora” para voltar ao horário atual.
       </p>
@@ -222,4 +284,4 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = ({
       )}
     </section>
   );
-};
+});

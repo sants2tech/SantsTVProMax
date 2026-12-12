@@ -22,9 +22,16 @@ test('App: existe openItemDirect — canais tocam direto, VOD continua no detalh
   assert.ok(src.includes("if (effectiveView === 'canais' || item.stream_type === 'live')"));
   assert.ok(src.includes('void playItem(item, \'canais\')'));
   // Os pontos de toque dos canais usam-no; o detalhe de VOD não.
-  assert.ok(src.includes('onOpenItem={(item) => openItemDirect(item, \'canais\')}'), 'Ao vivo agora (Início)');
-  assert.ok(src.includes('onOpenItem={(item, v) => openItemDirect(item, item._view || v)}'), 'Favoritos');
-  assert.ok(src.includes('onOpenItem={(item, v) => openItemDirect(item, v)}'), 'Histórico/Pesquisa');
+  // (Callbacks estáveis p/ keep-alive: openChannelDirect é o atalho
+  // memoizado de openItemDirect(item, 'canais'); Favoritos/Histórico
+  // passam o próprio openItemDirect, que resolve item._view || view.)
+  assert.ok(
+    src.includes("(item: MediaItem) => openItemDirect(item, 'canais')"),
+    'openChannelDirect toca canal direto'
+  );
+  assert.ok(src.includes('onOpenItem={openChannelDirect}'), 'Ao vivo agora/Rádios (Início)');
+  assert.ok(src.includes('onOpenItem={openItemDirect}'), 'Favoritos/Histórico');
+  assert.ok(src.includes('onOpenItem={(item, v) => openItemDirect(item, v)}'), 'Pesquisa');
 });
 
 test('LiveTVGuide: um toque no nome do canal toca direto; duplo toque não existe mais', () => {
@@ -54,7 +61,7 @@ test('1.2.1 App: "Continuar assistindo" do Início também abre o canal direto (
   assert.ok(start >= 0, 'prateleira existe');
   const block = src.slice(start, src.indexOf('onRemoveHistory', start));
   assert.ok(
-    block.includes('onOpenItem={(item, v) => openItemDirect(item, item._view || v)}'),
+    block.includes('onOpenItem={openItemDirect}'),
     'canal do histórico toca direto; VOD continua no detalhe via openItemDirect'
   );
   assert.ok(!block.includes('openDetail(item, v)'), 'o detalhe não é passo obrigatório aqui');

@@ -17,9 +17,11 @@ interface HeroCarouselProps {
   onPlayNow: (item: MediaItem, view: MediaKind) => void;
   onToggleFavorite: (item: MediaItem, view: MediaKind) => void;
   onPlayLastChannel: () => void;
+  /** Aba keep-alive visível? Oculta pausa a rotação automática. */
+  active?: boolean;
 }
 
-export const HeroCarousel: React.FC<HeroCarouselProps> = ({
+export const HeroCarousel: React.FC<HeroCarouselProps> = React.memo(function HeroCarousel({
   slides: slidesProp,
   favoriteIds,
   lastChannel,
@@ -27,7 +29,8 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
   onPlayNow,
   onToggleFavorite,
   onPlayLastChannel,
-}) => {
+  active = true,
+}) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -35,19 +38,19 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
   // Posters dos destaques (só estes, via /api/poster). O `item` de cada
   // slide passa a trazer `cover` quando o poster resolve.
   const slideItems = useMemo(() => slidesProp.map((s) => s.item), [slidesProp]);
-  const enrichedSlideItems = useEnrichedItems(slideItems, 'filmes');
+  const enrichedSlideItems = useEnrichedItems(slideItems, 'filmes', active);
   const slides = useMemo(
     () => slidesProp.map((s, i) => ({ ...s, item: enrichedSlideItems[i] || s.item })),
     [slidesProp, enrichedSlideItems]
   );
 
   useEffect(() => {
-    if (slides.length <= 1) return;
+    if (!active || slides.length <= 1) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, 9000);
     return () => window.clearInterval(timer);
-  }, [slides.length]);
+  }, [slides.length, active]);
 
   useEffect(() => {
     if (activeIndex >= slides.length) setActiveIndex(0);
@@ -237,4 +240,4 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
       )}
     </section>
   );
-};
+});

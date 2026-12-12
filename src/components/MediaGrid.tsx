@@ -25,9 +25,11 @@ interface MediaGridProps {
   onSelectCategory: (catId: string | null) => void;
   onOpenItem: (item: MediaItem, view: MediaKind) => void;
   onRetry?: () => void;
+  /** Aba keep-alive visível? Oculta não enriquece posters nem re-renderiza. */
+  active?: boolean;
 }
 
-export const MediaGrid: React.FC<MediaGridProps> = ({
+export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid({
   title,
   subtitle,
   items,
@@ -44,7 +46,8 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
   onSelectCategory,
   onOpenItem,
   onRetry,
-}) => {
+  active = true,
+}) {
   const [visibleCount, setVisibleCount] = useState(48);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -55,7 +58,8 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
   const displayedItems = useMemo(() => items.slice(0, visibleCount), [items, visibleCount]);
   // Posters: os shards VOD não trazem imagem; procura-se o poster (via
   // /api/poster) só dos itens desta página, no máximo 4 em simultâneo.
-  const enrichedItems = useEnrichedItems(displayedItems, defaultView);
+  // Aba oculta (keep-alive) não procura nem re-renderiza por posters.
+  const enrichedItems = useEnrichedItems(displayedItems, defaultView, active);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -281,4 +285,4 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
       </div>
     </section>
   );
-};
+});

@@ -10,7 +10,14 @@
 // addons pré-instalados; nada de títulos/posters fictícios do PDF de design.
 // ---------------------------------------------------------------------------
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { onAuthStateChanged, signOut, updateProfile, type User } from 'firebase/auth';
 import { auth } from './firebase';
 import type {
@@ -119,6 +126,7 @@ import {
   tmdbGenreIdFromCategoryId,
   useTmdbBrowse,
   useTmdbGenres,
+  type TmdbGenre,
 } from './utils/tmdbCatalog';
 import { normalizeChannelName } from './utils/epg';
 import { isBackKey, isEditableElement } from './utils/spatialNav';
@@ -152,6 +160,7 @@ import {
   type SeriesResume,
 } from './utils/seriesResume';
 import { registerFichasPosterResolver } from './utils/posterCache';
+import { isViewHidden, markViewVisited, shouldRenderView } from './utils/keepAlive';
 
 const EMPTY_CATALOGS: CatalogMap = {
   canais: { categories: [], items: [], loaded: false, error: null },
@@ -159,6 +168,79 @@ const EMPTY_CATALOGS: CatalogMap = {
   series: { categories: [], items: [], loaded: false, error: null },
   kids: { categories: [], items: [], loaded: false, error: null },
 };
+
+/** Categorias vazias estáveis: um `[]` novo a cada render furava o memo das grelhas. */
+const EMPTY_CATEGORIES: Category[] = [];
+
+/** onSelectCategory estável para grelhas sem faixa de categorias. */
+const noopSelectCategory = (): void => undefined;
+
+/**
+ * Faixa de categorias Filmes/Séries: Lançamentos (primeira), géneros TMDB
+ * em pt-BR, e depois as etiquetas locais do categorias.txt (Kids, Anime,
+ * Dorama, Novela…) que não duplicam um género TMDB. As categorias
+ * "Letra X" saem da faixa — o catálogo completo continua em "Todos" e na
+ * pesquisa. Por aba (keep-alive): cada grelha tem as suas.
+ */
+function buildVodCategories(
+  sectionCategories: Category[] | undefined,
+  tmdbGenres: TmdbGenre[]
+): Category[] {
+  const norm = (s: string): string =>
+    String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  const tmdbNames = new Set(tmdbGenres.map((g) => norm(g.name)));
+  const localKept = (sectionCategories || []).filter((cat) => {
+    const name = String(cat.category_name || '').trim();
+    if (/^letra\s/i.test(name)) return false;
+    return !tmdbNames.has(norm(name));
+  });
+  return [
+    { category_id: LANCAMENTOS_CATEGORY_ID, category_name: 'Lançamentos', parent_id: 0 },
+    ...tmdbGenres.map((g) => ({
+      category_id: tmdbGenreCategoryId(g.id),
+      category_name: g.name,
+      parent_id: 0,
+    })),
+    ...localKept,
+  ];
+}
+
+/** Seleção TMDB (Lançamentos ou género) vs etiqueta local/Todos. */
+function isTmdbCategorySelection(categoryId: string | null): boolean {
+  return isLancamentosCategoryId(categoryId) || tmdbGenreIdFromCategoryId(categoryId) > 0;
+}
+
+/** Itens locais da grelha conforme a etiqueta escolhida (Todos = tudo). */
+function filterVodItems(base: MediaItem[], categoryId: string | null): MediaItem[] {
+  if (!categoryId) return base;
+  return base.filter(
+    (item) =>
+      (item.category_ids || []).includes(categoryId) ||
+      String(item.category_id) === String(categoryId)
+  );
+}
+
+function vodSubtitleFor(
+  kind: 'filmes' | 'series',
+  categoryId: string | null,
+  tmdbGenres: TmdbGenre[]
+): string {
+  if (isLancamentosCategoryId(categoryId))
+    return 'Lançamentos · últimos 8 meses, do mais recente ao mais antigo';
+  const genreId = tmdbGenreIdFromCategoryId(categoryId);
+  if (genreId > 0) {
+    const genre = tmdbGenres.find((g) => g.id === genreId);
+    if (genre)
+      return kind === 'series'
+        ? `Séries de ${genre.name} · da lista`
+        : `Filmes de ${genre.name} · da lista`;
+  }
+  return kind === 'series' ? 'Séries da lista e addons' : 'Catálogo da lista e addons';
+}
 
 /** Põe a mesma mensagem de erro nas secções vazias (nunca por cima de conteúdo carregado). */
 function withSectionErrors(catalogs: CatalogMap, message: string): CatalogMap {
@@ -197,6 +279,17 @@ export default function App(): React.ReactElement {
   useWakeLock();
 
   const [view, setView] = useState<NavView>('inicio');
+  // Transição instantânea de abas (keep-alive): abas de conteúdo visitadas
+  // ficam montadas e só ocultas — voltar a uma aba não remonta cards nem
+  // re-decodifica imagens. A posição de scroll de cada aba guarda-se à
+  // parte e repõe-se na troca (o contentor de scroll é um só, o <main>).
+  const [visitedViews, setVisitedViews] = useState<ReadonlySet<NavView>>(
+    () => new Set<NavView>(['inicio'])
+  );
+  const mainRef = useRef<HTMLElement>(null);
+  const scrollPositionsRef = useRef<Partial<Record<NavView, number>>>({});
+  const viewRef = useRef<NavView>('inicio');
+  viewRef.current = view;
   const [settingsFocus, setSettingsFocus] = useState<'general' | 'parental' | undefined>(undefined);
   const [catalogs, setCatalogs] = useState<CatalogMap>(EMPTY_CATALOGS);
   const [epgMap, setEpgMap] = useState<Record<string, EPGProgram[]>>({});
@@ -275,7 +368,11 @@ export default function App(): React.ReactElement {
   const [lastLiveChannel, setLastLiveChannel] = useState<{ id: string; name: string } | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  // Categoria escolhida POR ABA (Filmes/Séries): com keep-alive, voltar à
+  // aba encontra o filtro como ficou — antes cada troca repunha "Todos" e
+  // a grelha TMDB voltava a buscar páginas.
+  const [filmesCategoryId, setFilmesCategoryId] = useState<string | null>(null);
+  const [seriesCategoryId, setSeriesCategoryId] = useState<string | null>(null);
   const [playing, setPlaying] = useState<PlayingState | null>(null);
   const playingRef = useRef<PlayingState | null>(null);
   playingRef.current = playing;
@@ -633,95 +730,65 @@ export default function App(): React.ReactElement {
     [visibleChannels]
   );
 
-  // --- Categorias TMDB (Filmes/Séries) --------------------------------------
-  // Ordem da faixa: Lançamentos (primeira), géneros TMDB em pt-BR, e depois
-  // as etiquetas locais do categorias.txt (Kids, Anime, Dorama, Novela…)
-  // que não duplicam um género TMDB. As categorias "Letra X" saem da
-  // faixa — o catálogo completo continua em "Todos" e na pesquisa.
-  const tmdbKind = view === 'series' ? 'tv' : 'movie';
-  const { genres: tmdbGenres } = useTmdbGenres(tmdbKind);
-  const isTmdbSelection =
-    isLancamentosCategoryId(selectedCategoryId) ||
-    tmdbGenreIdFromCategoryId(selectedCategoryId) > 0;
-  const isVodBlocked = useCallback(
-    (item: MediaItem) => isExplicitItemBlocked(item, view, blockedItems),
-    [view, blockedItems]
+  // --- Categorias TMDB (Filmes/Séries), uma grelha por aba -----------------
+  // Keep-alive: Filmes e Séries têm estado próprio (categoria, páginas TMDB
+  // já buscadas) e ficam montadas depois da primeira visita — voltar à aba
+  // não remonta a grelha nem repete pedidos ao TMDB.
+  const { genres: movieGenres } = useTmdbGenres('movie');
+  const { genres: seriesGenres } = useTmdbGenres('tv');
+  const isFilmesBlocked = useCallback(
+    (item: MediaItem) => isExplicitItemBlocked(item, 'filmes', blockedItems),
+    [blockedItems]
   );
-  const tmdbBrowse = useTmdbBrowse(
-    tmdbKind,
-    selectedCategoryId,
-    view === 'series' ? visibleSeries : visibleMovies,
-    isVodBlocked
+  const isSeriesBlocked = useCallback(
+    (item: MediaItem) => isExplicitItemBlocked(item, 'series', blockedItems),
+    [blockedItems]
+  );
+  const filmesBrowse = useTmdbBrowse('movie', filmesCategoryId, visibleMovies, isFilmesBlocked);
+  const seriesBrowse = useTmdbBrowse('tv', seriesCategoryId, visibleSeries, isSeriesBlocked);
+
+  const filmesCategories = useMemo(
+    () => buildVodCategories(catalogs.filmes.categories, movieGenres),
+    [catalogs.filmes.categories, movieGenres]
+  );
+  const seriesCategories = useMemo(
+    () => buildVodCategories(catalogs.series.categories, seriesGenres),
+    [catalogs.series.categories, seriesGenres]
   );
 
-  const vodCategories = useMemo(() => {
-    const section =
-      view === 'filmes' ? catalogs.filmes : view === 'series' ? catalogs.series : null;
-    if (!section) return [];
-    const norm = (s: string): string =>
-      String(s || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim();
-    const tmdbNames = new Set(tmdbGenres.map((g) => norm(g.name)));
-    const localKept = (section.categories || []).filter((cat) => {
-      const name = String(cat.category_name || '').trim();
-      if (/^letra\s/i.test(name)) return false;
-      return !tmdbNames.has(norm(name));
-    });
-    return [
-      { category_id: LANCAMENTOS_CATEGORY_ID, category_name: 'Lançamentos', parent_id: 0 },
-      ...tmdbGenres.map((g) => ({
-        category_id: tmdbGenreCategoryId(g.id),
-        category_name: g.name,
-        parent_id: 0,
-      })),
-      ...localKept,
-    ];
-  }, [catalogs, view, tmdbGenres]);
-
-  // Itens da grelha Filmes/Séries conforme a categoria escolhida:
+  // Itens de cada grelha conforme a categoria escolhida na sua aba:
   //  - TMDB (Lançamentos/género): só títulos locais que casaram com o TMDB;
   //  - etiqueta local: filtro por category_id/category_ids;
   //  - Todos (null): o catálogo completo visível.
-  const vodItems = useMemo(() => {
-    if (view !== 'filmes' && view !== 'series') return [];
-    if (tmdbBrowse) return tmdbBrowse.items;
-    const base = view === 'filmes' ? visibleMovies : visibleSeries;
-    if (!selectedCategoryId) return base;
-    return base.filter(
-      (item) =>
-        (item.category_ids || []).includes(selectedCategoryId) ||
-        String(item.category_id) === String(selectedCategoryId)
-    );
-  }, [view, tmdbBrowse, visibleMovies, visibleSeries, selectedCategoryId]);
+  const filmesItems = useMemo(
+    () => (filmesBrowse ? filmesBrowse.items : filterVodItems(visibleMovies, filmesCategoryId)),
+    [filmesBrowse, visibleMovies, filmesCategoryId]
+  );
+  const seriesItems = useMemo(
+    () => (seriesBrowse ? seriesBrowse.items : filterVodItems(visibleSeries, seriesCategoryId)),
+    [seriesBrowse, visibleSeries, seriesCategoryId]
+  );
 
-  const vodSubtitle = useMemo(() => {
-    if (view === 'series') {
-      if (isLancamentosCategoryId(selectedCategoryId))
-        return 'Lançamentos · últimos 8 meses, do mais recente ao mais antigo';
-      const genreId = tmdbGenreIdFromCategoryId(selectedCategoryId);
-      if (genreId > 0) {
-        const genre = tmdbGenres.find((g) => g.id === genreId);
-        return genre ? `Séries de ${genre.name} · da lista` : 'Séries da lista e addons';
-      }
-      return 'Séries da lista e addons';
-    }
-    if (isLancamentosCategoryId(selectedCategoryId))
-      return 'Lançamentos · últimos 8 meses, do mais recente ao mais antigo';
-    const genreId = tmdbGenreIdFromCategoryId(selectedCategoryId);
-    if (genreId > 0) {
-      const genre = tmdbGenres.find((g) => g.id === genreId);
-      return genre ? `Filmes de ${genre.name} · da lista` : 'Catálogo da lista e addons';
-    }
-    return 'Catálogo da lista e addons';
-  }, [view, selectedCategoryId, tmdbGenres]);
+  const filmesSubtitle = useMemo(
+    () => vodSubtitleFor('filmes', filmesCategoryId, movieGenres),
+    [filmesCategoryId, movieGenres]
+  );
+  const seriesSubtitle = useMemo(
+    () => vodSubtitleFor('series', seriesCategoryId, seriesGenres),
+    [seriesCategoryId, seriesGenres]
+  );
 
   const highlights = useMemo(
     () => dailyHighlights(visibleMovies, visibleSeries),
     [visibleMovies, visibleSeries]
   );
+
+  // Fatias dos trilhos do Início memoizadas: um slice novo a cada render
+  // furava o memo do ContentRail e reconstruía os cards à toa.
+  const channelsRailItems = useMemo(() => visibleChannels.slice(0, 16), [visibleChannels]);
+  const moviesRailItems = useMemo(() => visibleMovies.slice(0, 16), [visibleMovies]);
+  const seriesRailItems = useMemo(() => visibleSeries.slice(0, 16), [visibleSeries]);
+  const radiosRailItems = useMemo(() => visibleRadios.slice(0, 16), [visibleRadios]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1413,10 +1480,23 @@ export default function App(): React.ReactElement {
   }, [listSources.vodUrl]);
 
   const selectView = useCallback((next: NavView, focus?: 'general' | 'parental') => {
+    // Guarda o scroll da aba que sai; a que entra repõe o seu (efeito
+    // abaixo). Sem isto, o <main> partilhado aterrava a meio da aba nova.
+    if (mainRef.current) {
+      scrollPositionsRef.current[viewRef.current] = mainRef.current.scrollTop;
+    }
+    setVisitedViews((prev) => markViewVisited(prev, next));
     setView(next);
     if (focus) setSettingsFocus(focus);
-    setSelectedCategoryId(null);
   }, []);
+
+  // Repõe o scroll da aba ao entrar nela, antes da pintura (sem salto
+  // visível). Aba nunca visitada começa no topo.
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    main.scrollTop = scrollPositionsRef.current[view] ?? 0;
+  }, [view]);
 
   // --- Botão Voltar: UM SÓ DONO (fase de captura, antes de qualquer outro
   // handler) ---------------------------------------------------------------
@@ -1506,6 +1586,54 @@ export default function App(): React.ReactElement {
     );
   }
 
+  // --- Callbacks estáveis para as vistas memoizadas (keep-alive) -----------
+  // Sem identidade estável, o React.memo das grelhas/trilhos/guia não
+  // segurava nada e cada render do App reconstruía as abas ocultas.
+  const seeAllCanais = useCallback(() => selectView('canais'), [selectView]);
+  const seeAllFilmes = useCallback(() => selectView('filmes'), [selectView]);
+  const seeAllSeries = useCallback(() => selectView('series'), [selectView]);
+  const seeAllRadios = useCallback(() => selectView('radios'), [selectView]);
+  const openChannelDirect = useCallback(
+    (item: MediaItem) => openItemDirect(item, 'canais'),
+    [openItemDirect]
+  );
+  const openFilmeDetail = useCallback(
+    (item: MediaItem) => openDetail(item, 'filmes'),
+    [openDetail]
+  );
+  const openSerieDetail = useCallback(
+    (item: MediaItem) => openDetail(item, 'series'),
+    [openDetail]
+  );
+  const openChannelDetail = useCallback(
+    (ch: MediaItem) => openDetail(ch, 'canais'),
+    [openDetail]
+  );
+  const playChannel = useCallback(
+    (ch: MediaItem) => void playItem(ch, 'canais'),
+    [playItem]
+  );
+  const heroPlayNow = useCallback(
+    (item: MediaItem, v: MediaKind) => void playItem(item, v),
+    [playItem]
+  );
+  const retryCatalogs = useCallback(() => void reloadCatalogs(), [reloadCatalogs]);
+  const removeHistoryItem = useCallback((id: string) => {
+    const list = historyItemsRef.current.filter((h) => itemId(h) !== id);
+    historyItemsRef.current = list;
+    setHistoryItems(list);
+    const uid = uidRef.current;
+    if (uid) void deleteWatchProgress(uid, 'filmes', id).catch(() => undefined);
+  }, []);
+  const clearHistory = useCallback(() => {
+    historyItemsRef.current = [];
+    recentChannelsRef.current = [];
+    setHistoryItems([]);
+    setRecentChannels([]);
+    store.set(scopedKey(uidRef.current, STORAGE_KEYS.HISTORY), []);
+    store.set(scopedKey(uidRef.current, STORAGE_KEYS.RECENT_LIVE_CHANNELS), []);
+  }, []);
+
   const showAuthGate = authModalOpen || pendingUser !== null;
   const detailRelated = detail
     ? relatedMediaItems(
@@ -1518,17 +1646,28 @@ export default function App(): React.ReactElement {
     <div className="flex flex-col md:flex-row h-full w-full bg-[#080B16] text-[#F4F7FF] overflow-hidden">
       <HeaderNav activeView={view} userLabel={userLabel} onSelectView={(v) => selectView(v)} />
 
-      <main className="flex-1 min-w-0 min-h-0 overflow-y-auto sants-scroll pb-20 md:pb-0">
-        {view === 'inicio' && (
-          <div className="px-4 sm:px-6 lg:px-8 py-5 space-y-7">
+      <main
+        ref={mainRef}
+        className="flex-1 min-w-0 min-h-0 overflow-y-auto sants-scroll pb-20 md:pb-0"
+      >
+        {/* Abas de conteúdo keep-alive: depois da primeira visita ficam
+            montadas e só ocultas (hidden + aria-hidden) — trocar de aba é
+            mostrar/ocultar, sem remontar cards nem re-decodificar imagens.
+            A navegação espacial e o Tab ignoram display:none/aria-hidden. */}
+        {shouldRenderView('inicio', view, visitedViews) && (
+          <div
+            className={`px-4 sm:px-6 lg:px-8 py-5 space-y-7 ${isViewHidden('inicio', view) ? 'hidden' : ''}`}
+            aria-hidden={isViewHidden('inicio', view)}
+          >
             <HeroCarousel
               slides={highlights}
               favoriteIds={favoriteIds}
               lastChannel={lastLiveChannel}
               onOpenDetail={openDetail}
-              onPlayNow={(item, v) => void playItem(item, v)}
+              onPlayNow={heroPlayNow}
               onToggleFavorite={toggleFavorite}
               onPlayLastChannel={playLastChannel}
+              active={view === 'inicio'}
             />
             {catalogError && (
               <p className="text-xs text-[#8E9BB8] rounded-xl bg-[#11182A] border border-white/[0.08] px-4 py-3">
@@ -1537,12 +1676,13 @@ export default function App(): React.ReactElement {
             )}
             <ContentRail
               title="Ao vivo agora"
-              items={visibleChannels.slice(0, 16)}
+              items={channelsRailItems}
               view="canais"
               variant="channel"
               epgByChannelId={epgByChannelId}
-              onSeeAll={() => selectView('canais')}
-              onOpenItem={(item) => openItemDirect(item, 'canais')}
+              onSeeAll={seeAllCanais}
+              onOpenItem={openChannelDirect}
+              active={view === 'inicio'}
             />
             {historyItems.length > 0 && (
               <ContentRail
@@ -1554,52 +1694,53 @@ export default function App(): React.ReactElement {
                 // regista-os com view 'canais'): um canal aqui abre o
                 // player direto como nos outros pontos de toque, e só o
                 // VOD continua no detalhe (openItemDirect decide).
-                onOpenItem={(item, v) => openItemDirect(item, item._view || v)}
-                onRemoveHistory={(id) => {
-                  const list = historyItemsRef.current.filter((h) => itemId(h) !== id);
-                  historyItemsRef.current = list;
-                  setHistoryItems(list);
-                  const uid = uidRef.current;
-                  if (uid) void deleteWatchProgress(uid, 'filmes', id).catch(() => undefined);
-                }}
+                onOpenItem={openItemDirect}
+                onRemoveHistory={removeHistoryItem}
+                active={view === 'inicio'}
               />
             )}
             {visibleMovies.length > 0 && (
               <ContentRail
                 title="Filmes"
-                items={visibleMovies.slice(0, 16)}
+                items={moviesRailItems}
                 view="filmes"
                 variant="poster"
-                onSeeAll={() => selectView('filmes')}
-                onOpenItem={(item) => openDetail(item, 'filmes')}
+                onSeeAll={seeAllFilmes}
+                onOpenItem={openFilmeDetail}
+                active={view === 'inicio'}
               />
             )}
             {visibleSeries.length > 0 && (
               <ContentRail
                 title="Séries"
-                items={visibleSeries.slice(0, 16)}
+                items={seriesRailItems}
                 view="series"
                 variant="poster"
-                onSeeAll={() => selectView('series')}
-                onOpenItem={(item) => openDetail(item, 'series')}
+                onSeeAll={seeAllSeries}
+                onOpenItem={openSerieDetail}
+                active={view === 'inicio'}
               />
             )}
             {visibleRadios.length > 0 && (
               <ContentRail
                 title="Rádios"
-                items={visibleRadios.slice(0, 16)}
+                items={radiosRailItems}
                 view="canais"
                 variant="channel"
                 epgByChannelId={epgByChannelId}
-                onSeeAll={() => selectView('radios')}
-                onOpenItem={(item) => openItemDirect(item, 'canais')}
+                onSeeAll={seeAllRadios}
+                onOpenItem={openChannelDirect}
+                active={view === 'inicio'}
               />
             )}
           </div>
         )}
 
-        {view === 'canais' && (
-          <div className="px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+        {shouldRenderView('canais', view, visitedViews) && (
+          <div
+            className={`px-4 sm:px-6 lg:px-8 py-5 space-y-5 ${isViewHidden('canais', view) ? 'hidden' : ''}`}
+            aria-hidden={isViewHidden('canais', view)}
+          >
             <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight">Ao vivo</h1>
             {loadingCatalogs ? (
               <p className="text-sm text-[#8E9BB8]">A carregar canais e guia…</p>
@@ -1609,20 +1750,24 @@ export default function App(): React.ReactElement {
                 categories={catalogs.canais.categories}
                 epgMap={epgMap}
                 selectedChannelId={guideChannel ? itemId(guideChannel) : null}
-                onOpenDetail={(ch) => openDetail(ch, 'canais')}
-                onPlayChannel={(ch) => void playItem(ch, 'canais')}
+                onOpenDetail={openChannelDetail}
+                onPlayChannel={playChannel}
+                active={view === 'canais'}
               />
             )}
           </div>
         )}
 
-        {view === 'radios' && (
-          <div className="px-4 sm:px-6 lg:px-8 py-5">
+        {shouldRenderView('radios', view, visitedViews) && (
+          <div
+            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('radios', view) ? 'hidden' : ''}`}
+            aria-hidden={isViewHidden('radios', view)}
+          >
             <MediaGrid
               title="Rádios"
               subtitle="Estações de rádio ao vivo da lista"
               items={visibleRadios}
-              categories={[]}
+              categories={EMPTY_CATEGORIES}
               selectedCategoryId={null}
               defaultView="canais"
               showCategories={false}
@@ -1633,95 +1778,144 @@ export default function App(): React.ReactElement {
                   ? 'A carregar…'
                   : 'Nenhuma rádio por aqui. Veja se Rádios está ligado em Configurações › Fonte da lista.'
               }
-              onSelectCategory={() => undefined}
-              onOpenItem={(item, v) => openItemDirect(item, v)}
-              onRetry={() => void reloadCatalogs()}
+              onSelectCategory={noopSelectCategory}
+              onOpenItem={openItemDirect}
+              onRetry={retryCatalogs}
+              active={view === 'radios'}
             />
           </div>
         )}
 
-        {/* Vistas de VOD: Filmes e Séries da lista (e de outras fontes). */}
-        {(view === 'filmes' || view === 'series') && (
-          <div className="px-4 sm:px-6 lg:px-8 py-5">
+        {/* Vistas de VOD: uma grelha por aba, montadas depois da 1ª visita. */}
+        {shouldRenderView('filmes', view, visitedViews) && (
+          <div
+            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('filmes', view) ? 'hidden' : ''}`}
+            aria-hidden={isViewHidden('filmes', view)}
+          >
             <MediaGrid
-              title={view === 'filmes' ? 'Filmes' : 'Séries'}
-              subtitle={vodSubtitle}
-              items={vodItems}
-              categories={vodCategories}
-              selectedCategoryId={selectedCategoryId}
-              defaultView={view}
+              title="Filmes"
+              subtitle={filmesSubtitle}
+              items={filmesItems}
+              categories={filmesCategories}
+              selectedCategoryId={filmesCategoryId}
+              defaultView="filmes"
               showCategories
               loaded={
-                catalogs[view].loaded &&
-                !(tmdbBrowse && tmdbBrowse.loading && tmdbBrowse.items.length === 0)
+                catalogs.filmes.loaded &&
+                !(filmesBrowse && filmesBrowse.loading && filmesBrowse.items.length === 0)
               }
-              error={isTmdbSelection ? tmdbBrowse?.error || null : catalogs[view].error}
+              error={
+                isTmdbCategorySelection(filmesCategoryId)
+                  ? filmesBrowse?.error || null
+                  : catalogs.filmes.error
+              }
               emptyMessage={
                 loadingCatalogs
                   ? 'A carregar…'
-                  : isTmdbSelection
+                  : isTmdbCategorySelection(filmesCategoryId)
                     ? 'Nenhum lançamento deste tipo no catálogo ainda. Tente outra categoria.'
                     : 'Nada por aqui ainda.'
               }
-              hasMoreRemote={tmdbBrowse?.hasMore}
-              loadingRemote={tmdbBrowse?.loading}
-              onLoadMoreRemote={tmdbBrowse?.loadMore}
-              onSelectCategory={(catId) => setSelectedCategoryId(catId)}
-              onOpenItem={(item, v) => openDetail(item, v)}
-              onRetry={() => void reloadCatalogs()}
+              hasMoreRemote={filmesBrowse?.hasMore}
+              loadingRemote={filmesBrowse?.loading}
+              onLoadMoreRemote={filmesBrowse?.loadMore}
+              onSelectCategory={setFilmesCategoryId}
+              onOpenItem={openDetail}
+              onRetry={retryCatalogs}
+              active={view === 'filmes'}
+            />
+          </div>
+        )}
+
+        {shouldRenderView('series', view, visitedViews) && (
+          <div
+            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('series', view) ? 'hidden' : ''}`}
+            aria-hidden={isViewHidden('series', view)}
+          >
+            <MediaGrid
+              title="Séries"
+              subtitle={seriesSubtitle}
+              items={seriesItems}
+              categories={seriesCategories}
+              selectedCategoryId={seriesCategoryId}
+              defaultView="series"
+              showCategories
+              loaded={
+                catalogs.series.loaded &&
+                !(seriesBrowse && seriesBrowse.loading && seriesBrowse.items.length === 0)
+              }
+              error={
+                isTmdbCategorySelection(seriesCategoryId)
+                  ? seriesBrowse?.error || null
+                  : catalogs.series.error
+              }
+              emptyMessage={
+                loadingCatalogs
+                  ? 'A carregar…'
+                  : isTmdbCategorySelection(seriesCategoryId)
+                    ? 'Nenhum lançamento deste tipo no catálogo ainda. Tente outra categoria.'
+                    : 'Nada por aqui ainda.'
+              }
+              hasMoreRemote={seriesBrowse?.hasMore}
+              loadingRemote={seriesBrowse?.loading}
+              onLoadMoreRemote={seriesBrowse?.loadMore}
+              onSelectCategory={setSeriesCategoryId}
+              onOpenItem={openDetail}
+              onRetry={retryCatalogs}
+              active={view === 'series'}
             />
           </div>
         )}
 
         {/* Futebol: conteúdo do repositório FutebolAoVivo (central de partidas ao vivo/próximos jogos, sem streams) */}
-        {view === 'esportes' && (
-          <div className="px-4 sm:px-6 lg:px-8 py-5">
+        {shouldRenderView('esportes', view, visitedViews) && (
+          <div
+            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('esportes', view) ? 'hidden' : ''}`}
+            aria-hidden={isViewHidden('esportes', view)}
+          >
             <FutebolView />
           </div>
         )}
 
-        {view === 'favoritos' && (
-          <div className="px-4 sm:px-6 lg:px-8 py-5">
+        {shouldRenderView('favoritos', view, visitedViews) && (
+          <div
+            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('favoritos', view) ? 'hidden' : ''}`}
+            aria-hidden={isViewHidden('favoritos', view)}
+          >
             <MediaGrid
               title="Minha lista"
               subtitle="Os seus favoritos, canais, filmes e séries"
               items={favoriteItems}
-              categories={[]}
+              categories={EMPTY_CATEGORIES}
               selectedCategoryId={null}
               defaultView="filmes"
               showCategories={false}
               loaded
               error={null}
               emptyMessage="Ainda não há favoritos. Toque no coração de um título para o guardar aqui."
-              onSelectCategory={() => undefined}
-              onOpenItem={(item, v) => openItemDirect(item, item._view || v)}
+              onSelectCategory={noopSelectCategory}
+              onOpenItem={openItemDirect}
+              active={view === 'favoritos'}
             />
           </div>
         )}
 
-        {view === 'historico' && (
-          <HistoryView
-            historyItems={historyItems}
-            recentChannels={recentChannels}
-            allChannels={allChannels}
-            onOpenItem={(item, v) => openItemDirect(item, v)}
-            onPlayChannel={(ch) => void playItem(ch, 'canais')}
-            onRemoveHistory={(id) => {
-              const list = historyItemsRef.current.filter((h) => itemId(h) !== id);
-              historyItemsRef.current = list;
-              setHistoryItems(list);
-              const uid = uidRef.current;
-              if (uid) void deleteWatchProgress(uid, 'filmes', id).catch(() => undefined);
-            }}
-            onClearHistory={() => {
-              historyItemsRef.current = [];
-              recentChannelsRef.current = [];
-              setHistoryItems([]);
-              setRecentChannels([]);
-              store.set(scopedKey(uidRef.current, STORAGE_KEYS.HISTORY), []);
-              store.set(scopedKey(uidRef.current, STORAGE_KEYS.RECENT_LIVE_CHANNELS), []);
-            }}
-          />
+        {shouldRenderView('historico', view, visitedViews) && (
+          <div
+            className={isViewHidden('historico', view) ? 'hidden' : undefined}
+            aria-hidden={isViewHidden('historico', view)}
+          >
+            <HistoryView
+              historyItems={historyItems}
+              recentChannels={recentChannels}
+              allChannels={allChannels}
+              onOpenItem={openItemDirect}
+              onPlayChannel={playChannel}
+              onRemoveHistory={removeHistoryItem}
+              onClearHistory={clearHistory}
+              active={view === 'historico'}
+            />
+          </div>
         )}
 
         {view === 'search' && (

@@ -250,7 +250,7 @@ function Rail({
   );
 }
 
-export const FutebolView: React.FC = () => {
+export const FutebolView: React.FC = React.memo(function FutebolView() {
   const [data, setData] = useState<FutebolDados | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -387,4 +387,4 @@ export const FutebolView: React.FC = () => {
       </div>
     </section>
   );
-};
+});

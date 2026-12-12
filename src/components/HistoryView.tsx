@@ -13,9 +13,11 @@ interface HistoryViewProps {
   onPlayChannel: (ch: MediaItem) => void;
   onRemoveHistory: (id: string) => void;
   onClearHistory: () => void;
+  /** Aba keep-alive visível? Oculta não enriquece posters nem re-renderiza. */
+  active?: boolean;
 }
 
-export const HistoryView: React.FC<HistoryViewProps> = ({
+export const HistoryView: React.FC<HistoryViewProps> = React.memo(function HistoryView({
   historyItems,
   recentChannels,
   allChannels,
@@ -23,10 +25,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   onPlayChannel,
   onRemoveHistory,
   onClearHistory,
-}) => {
+  active = true,
+}) {
   const totalCount = historyItems.length + recentChannels.length;
   // Posters dos filmes/séries do histórico (só estes, via /api/poster).
-  const enrichedHistory = useEnrichedItems(historyItems, 'filmes');
+  const enrichedHistory = useEnrichedItems(historyItems, 'filmes', active);
 
   return (
     <section
@@ -174,4 +177,4 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       </div>
     </section>
   );
-};
+});
