@@ -23,3 +23,29 @@ export function buildWeservUrl(raw: string): string {
     .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
   return `https://images.weserv.nl/?url=${encodeURIComponent(noScheme)}`;
 }
+
+/**
+ * Classes de tamanho do contentor do MediaImage.
+ *
+ * As camadas visuais (capa gerada e placa do logo) são absolutas, por
+ * isso não dão tamanho ao contentor. Classes como `max-h-14` e
+ * `max-w-[75%]` apenas limitam uma caixa que continua com largura e
+ * altura automáticas — ou seja, 0×0. Foi o que fez os logos dos rails
+ * de canais e rádios da página inicial desaparecerem, mesmo com a URL
+ * da imagem correta. Sem largura/altura explícitas (ou aspect-ratio),
+ * o contentor ocupa o espaço do pai e os máximos continuam a limitar.
+ */
+export function mediaImageContainerClassName(className: string): string {
+  const tokens = String(className || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => token.split(':').pop() || token);
+  const hasWidth = tokens.some((token) => token.startsWith('w-'));
+  const hasHeight = tokens.some((token) => token.startsWith('h-'));
+  const hasAspect = tokens.some((token) => token.startsWith('aspect-'));
+  const sizing = [
+    ...(hasWidth ? [] : ['w-full']),
+    ...(hasHeight || hasAspect ? [] : ['h-full']),
+  ];
+  return [...sizing, className].filter(Boolean).join(' ');
+}

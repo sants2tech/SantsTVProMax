@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Film } from 'lucide-react';
-import { buildWeservUrl, upgradeImageUrlToHttps } from '../utils/imageProxy';
+import {
+  buildWeservUrl,
+  mediaImageContainerClassName,
+  upgradeImageUrlToHttps,
+} from '../utils/imageProxy';
 
 interface MediaImageProps {
   src?: string;
@@ -192,7 +196,7 @@ export const MediaImage: React.FC<MediaImageProps> = ({
   const hue = hashHue(label);
   const emblem = kind === 'canais' ? resolveChannelEmblem(label) : null;
   const showReal = Boolean(src) && !failed;
-  const containerSizing = /(^|\s)(h-|max-h-|aspect-)/.test(className) ? className : `w-full h-full ${className}`;
+  const containerSizing = mediaImageContainerClassName(className);
 
   return (
     <div className={`relative overflow-hidden ${containerSizing}`} aria-hidden={!showReal}>
@@ -223,7 +227,7 @@ export const MediaImage: React.FC<MediaImageProps> = ({
       </div>
       {showReal &&
         (kind === 'canais' ? (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#F4F7FF] to-[#D7DEEE] flex items-center justify-center p-3">
+          <div className="absolute inset-0 bg-gradient-to-br from-[#F4F7FF] to-[#D7DEEE] flex items-center justify-center p-1.5">
             <img
               src={currentUrl}
               alt={alt}
