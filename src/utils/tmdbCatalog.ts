@@ -218,7 +218,10 @@ export async function fetchTmdbGenres(kind: TmdbKind): Promise<TmdbGenre[]> {
             .filter((g) => typeof g.id === 'number' && typeof g.name === 'string')
             .map((g) => ({ id: g.id as number, name: g.name as string }))
         : [];
-      genreCache.set(kind, list);
+      // Lista vazia (sem chave/erro transitório) NÃO fica em cache:
+      // a próxima visita tenta outra vez em vez de ficar sem géneros
+      // até recarregar a página.
+      if (list.length) genreCache.set(kind, list);
       return list;
     } catch {
       return [];
@@ -303,6 +306,36 @@ async function fetchDiscoverPage(
   };
 }
 
+/**
+ * Fallback local quando o TMDB não responde (ex.: domínio sem chave):
+ * a categoria nunca fica em ecrã de erro — mostra títulos locais
+ * reproduzíveis, mais recentes primeiro (Lançamentos) ou por nota/ano
+ * (género, sem metadados TMDB para filtrar melhor).
+ */
+export function localFallbackItems(
+  localItems: MediaItem[],
+  mode: 'lancamentos' | 'genre',
+  isBlocked: (item: MediaItem) => boolean,
+  limit = 48
+): MediaItem[] {
+  const yearOf = (item: MediaItem): number => {
+    const y = Number.parseInt(localYear(item), 10);
+    return Number.isFinite(y) ? y : 0;
+  };
+  return (localItems || [])
+    .filter((item) => !isBlocked(item))
+    .sort((a, b) => {
+      if (mode === 'genre') {
+        const ratingDiff = (Number(b.rating) || 0) - (Number(a.rating) || 0);
+        if (ratingDiff !== 0) return ratingDiff;
+      }
+      const yearDiff = yearOf(b) - yearOf(a);
+      if (yearDiff !== 0) return yearDiff;
+      return itemName(a).localeCompare(itemName(b));
+    })
+    .slice(0, limit);
+}
+
 export interface TmdbBrowseState {
   items: MediaItem[];
   loading: boolean;
@@ -366,7 +399,12 @@ export function useTmdbBrowse(
           if (page > lastTotalPages && lastTotalPages > 0) break;
           const data = await fetchDiscoverPage(kind, mode, genreId, page);
           if (data.error && !data.results.length) {
-            setError(data.error);
+            // TMDB indisponível: cair para o catálogo local em vez de
+            // ecrã de erro (a navegação nunca fica vazia).
+            if (fromPage === 1) {
+              setItems(localFallbackItems(localItems, mode, isBlocked));
+              setHasMore(false);
+            }
             break;
           }
           lastTotalPages = data.totalPages;
@@ -394,7 +432,13 @@ export function useTmdbBrowse(
           });
         }
       } catch {
-        setError('Não foi possível carregar esta categoria do TMDB.');
+        if (fromPage === 1) {
+          setItems(localFallbackItems(localItems, mode, isBlocked));
+          setHasMore(false);
+          setError(null);
+        } else {
+          setError('Não foi possível carregar esta categoria do TMDB.');
+        }
       } finally {
         loadingRef.current = false;
         setLoading(false);

@@ -194,3 +194,49 @@ test('shouldLetElementHandleArrow allows escaping inputs at boundaries and slide
   assert.equal(shouldLetElementHandleArrow(passSlider, 'left'), false);
   assert.equal(shouldLetElementHandleArrow(passSlider, 'right'), false);
 });
+
+test('findBestDirectionalCandidate: grelha completa anda sem saltos nem diagonais', () => {
+  // Grelha 4x3 de cards + sidebar à esquerda + faixa de categorias acima.
+  const cells: FocusCandidate<string>[] = [];
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 4; col++) {
+      cells.push({ item: `r${row}c${col}`, rect: rect(260 + col * 180, 200 + row * 260) });
+    }
+  }
+  const sidebar = { item: 'sidebar', rect: rect(16, 220, 200, 48) };
+  const chip = { item: 'chip', rect: rect(260, 120, 140, 40) };
+  const all = [sidebar, chip, ...cells];
+  const at = (id: string) => all.find((c) => c.item === id)!.rect;
+
+  // Direita percorre a linha inteira, um card de cada vez.
+  assert.equal(findBestDirectionalCandidate(at('r0c0'), all, 'right'), 'r0c1');
+  assert.equal(findBestDirectionalCandidate(at('r0c1'), all, 'right'), 'r0c2');
+  assert.equal(findBestDirectionalCandidate(at('r0c2'), all, 'right'), 'r0c3');
+  // Baixo desce na mesma coluna; cima volta na mesma coluna.
+  assert.equal(findBestDirectionalCandidate(at('r0c2'), all, 'down'), 'r1c2');
+  assert.equal(findBestDirectionalCandidate(at('r1c2'), all, 'down'), 'r2c2');
+  assert.equal(findBestDirectionalCandidate(at('r2c2'), all, 'up'), 'r1c2');
+  // Esquerda da primeira coluna entra na sidebar; direita da sidebar
+  // entra no card alinhado da primeira coluna.
+  assert.equal(findBestDirectionalCandidate(at('r0c0'), all, 'left'), 'sidebar');
+  assert.equal(findBestDirectionalCandidate(at('sidebar'), all, 'right'), 'r0c0');
+  // Cima da primeira linha sobe para a faixa de categorias alinhada.
+  assert.equal(findBestDirectionalCandidate(at('r0c0'), all, 'up'), 'chip');
+  // Bordas: sem candidato na direção, null (foco fica onde está).
+  assert.equal(findBestDirectionalCandidate(at('r0c3'), all, 'right'), null);
+  assert.equal(findBestDirectionalCandidate(at('r2c0'), all, 'down'), null);
+});
+
+test('findBestDirectionalCandidate: rail horizontal não salta para a linha de baixo', () => {
+  const rail1 = rect(260, 200);
+  const rail2 = rect(440, 200);
+  const rail3 = rect(620, 200);
+  const belowNear = rect(300, 500, 300, 48); // botão largo logo abaixo
+  const candidates: FocusCandidate<string>[] = [
+    { item: 'rail2', rect: rail2 },
+    { item: 'rail3', rect: rail3 },
+    { item: 'below', rect: belowNear },
+  ];
+  assert.equal(findBestDirectionalCandidate(rail1, candidates, 'right'), 'rail2');
+  assert.equal(findBestDirectionalCandidate(rail1, candidates, 'down'), 'below');
+});

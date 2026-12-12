@@ -86,10 +86,17 @@ import { makeNestedPathLoader } from '../utils/hlsLoader';
 import {
   audioTrackLanguageName,
   createAudioProbe,
-  pickNextAudioTrack,
   waitForAudibleAudio,
   type AudioProbe,
 } from '../utils/audioSilence';
+import {
+  classifyAudioTrack,
+  hasPortugueseTrack,
+  pickPreferredAudioTrack,
+  pickSilentFallbackTrack,
+  rememberedAudioLanguage,
+  rememberAudioLanguage,
+} from '../utils/audioTrackPreference';
 import { isPlaybackRunning, startVideoPlayback } from '../utils/videoAutoplay';
 import { serverKeyForSource } from '../utils/servers';
 import { MediaImage } from './MediaImage';
@@ -118,6 +125,8 @@ export type PlayerOverlay = 'none' | 'guide' | 'sources' | 'audio' | 'subtitles'
 export interface PlayerTrack {
   id: number;
   name: string;
+  /** Código de língua anunciado pelo stream (por/eng/…), quando existe. */
+  lang?: string;
 }
 
 /** Lista nativa de faixas de áudio do vídeo (a API existe em tempo de
@@ -508,9 +517,23 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       const audio = hls.audioTracks.map((t, i) => ({
         id: i,
         name: t.name || t.lang || `Áudio ${i + 1}`,
+        lang: t.lang || undefined,
       }));
       setAudioTracks(audio);
-      setSelectedAudioTrack(audio.length ? hls.audioTrack : -1);
+      audioTracksRef.current = audio;
+      // Português primeiro (ou a língua escolhida manualmente): a faixa
+      // predefinida do manifesto pode ser a inglesa — corrigir já, antes
+      // de qualquer automação, para o inglês nunca tocar primeiro.
+      const preferred = pickPreferredAudioTrack(
+        audio,
+        audio.length ? hls.audioTrack : -1,
+        rememberedAudioLanguage(itemId(itemRef.current)).language
+      );
+      if (preferred >= 0 && preferred !== hls.audioTrack) {
+        selectAudioTrackRef.current(preferred);
+      } else {
+        setSelectedAudioTrack(audio.length ? hls.audioTrack : -1);
+      }
       const subs = hls.subtitleTracks.map((t, i) => ({
         id: i,
         name: t.name || t.lang || `Legenda ${i + 1}`,
@@ -529,11 +552,25 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       let sel = -1;
       for (let i = 0; i < aList.length; i++) {
         const t = aList[i];
-        audio.push({ id: i, name: (t && (t.label || t.language)) || `Áudio ${i + 1}` });
+        audio.push({
+          id: i,
+          name: (t && (t.label || t.language)) || `Áudio ${i + 1}`,
+          lang: t?.language || undefined,
+        });
         if (t?.enabled) sel = i;
       }
       setAudioTracks(audio);
-      setSelectedAudioTrack(sel);
+      audioTracksRef.current = audio;
+      const preferred = pickPreferredAudioTrack(
+        audio,
+        sel,
+        rememberedAudioLanguage(itemId(itemRef.current)).language
+      );
+      if (preferred >= 0 && preferred !== sel) {
+        selectAudioTrackRef.current(preferred);
+      } else {
+        setSelectedAudioTrack(sel);
+      }
     } else {
       setAudioTracks([]);
       setSelectedAudioTrack(-1);
@@ -552,21 +589,29 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     }
   }, []);
 
-  const selectAudioTrack = useCallback((index: number) => {
+  const selectAudioTrack = useCallback((index: number, manual = false) => {
     const hls = hlsRef.current;
     if (hls) {
       hls.audioTrack = index;
-      setSelectedAudioTrack(index);
-      return;
-    }
-    const list = (videoRef.current as unknown as { audioTracks?: NativeAudioTrackList } | null)?.audioTracks;
-    if (!list) return;
-    for (let i = 0; i < list.length; i++) {
-      const t = list[i];
-      if (t) t.enabled = i === index;
+    } else {
+      const list = (videoRef.current as unknown as { audioTracks?: NativeAudioTrackList } | null)?.audioTracks;
+      if (!list) return;
+      for (let i = 0; i < list.length; i++) {
+        const t = list[i];
+        if (t) t.enabled = i === index;
+      }
     }
     setSelectedAudioTrack(index);
+    selectedAudioTrackRef.current = index;
+    if (manual) {
+      // Escolha do utilizador: lembrada por título e como preferência
+      // geral de língua; a automação nunca a anula.
+      const track = audioTracksRef.current.find((t) => t.id === index);
+      if (track) rememberAudioLanguage(itemId(itemRef.current), classifyAudioTrack(track));
+    }
   }, []);
+  const selectAudioTrackRef = useRef(selectAudioTrack);
+  selectAudioTrackRef.current = selectAudioTrack;
 
   const selectSubtitleTrack = useCallback((index: number) => {
     const hls = hlsRef.current;
@@ -588,14 +633,15 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
 
   /**
    * Áudio silencioso (faixa AC-3 que o navegador não descodifica):
-   * corre uma vez por fonte, depois de o vídeo arrancar. Se o vídeo anda,
-   * há faixa de áudio e o som está ligado, mas o nível fica a zero
-   * durante a janela, tenta-se a próxima faixa de áudio (ex.: AAC em
-   * inglês) e mede-se outra vez; sem nenhuma faixa com som, pede-se ao
-   * App os fallbacks por título (NixPlay/Stremio) e, sem eles, a fonte
-   * falha como as outras (próxima fonte / cartão de erro). Nunca falha
-   * uma fonte por silêncio quando o som está desligado, o vídeo está em
-   * pausa, ou não há faixas de áudio — nesses casos não há o que medir.
+   * corre uma vez por fonte, depois de o vídeo arrancar, e só age com
+   * silêncio sustentado e confirmado (duas janelas). Havendo faixa em
+   * português, a automação nunca troca para inglês nem abandona a
+   * fonte — no máximo tenta outra faixa em português/desconhecida e,
+   * persistindo o silêncio, avisa para o utilizador trocar no botão
+   * de áudio (relato: "trocando de áudio para inglês sozinho"). Sem
+   * português, tenta as outras faixas e, sem nenhuma com som, pede ao
+   * App os fallbacks por título e, sem eles, a fonte falha como as
+   * outras. Escolha manual neste título desliga a automação.
    */
   const checkAudioSilence = useCallback(
     async (index: number): Promise<void> => {
@@ -603,6 +649,8 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       silenceCheckedRef.current = true;
       const video = videoRef.current;
       if (!video) return;
+      // Escolha manual neste título manda: a automação não mexe no áudio.
+      if (rememberedAudioLanguage(itemId(itemRef.current)).perTitle) return;
       // Deixar o arranque assentar (o som pode demorar a chegar).
       await new Promise((r) => setTimeout(r, 4000));
       if (index !== sourceIndexRef.current || !videoRef.current) return;
@@ -625,15 +673,28 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         audioProbeRef.current = probe;
       }
       if (!probe) return;
+      // Sonda sem contexto a correr lê zero sem provar nada: não medir.
+      if (!(await probe.ensureRunning())) return;
+      // Silêncio só conta com prova sustentada: duas janelas de 6 s
+      // separadas por 4 s. Uma cena quieta/introdução silenciosa (ou uma
+      // sonda momentaneamente sem sinal) já não abandona a dublagem.
+      const measureSustainedSilence = async (): Promise<boolean> => {
+        const first = await waitForAudibleAudio(probe, { windowMs: 6000 });
+        if (first !== 'silent') return false;
+        await new Promise((r) => setTimeout(r, 4000));
+        if (index !== sourceIndexRef.current) return false;
+        const second = await waitForAudibleAudio(probe, { windowMs: 6000 });
+        return second === 'silent';
+      };
       const tried = new Set<number>([selectedAudioTrackRef.current]);
-      let result = await waitForAudibleAudio(probe);
-      while (result === 'silent') {
+      let silent = await measureSustainedSilence();
+      while (silent) {
         if (index !== sourceIndexRef.current) return;
-        const next = pickNextAudioTrack(selectedAudioTrackRef.current, tracks.length, tried);
+        const next = pickSilentFallbackTrack(tracks, selectedAudioTrackRef.current, tried);
         if (next === null) break;
         tried.add(next);
         selectAudioTrack(next);
-        const lang = audioTrackLanguageName(tracks[next]?.name || '');
+        const lang = audioTrackLanguageName(tracks.find((t) => t.id === next)?.name || '');
         setAudioNotice(
           `A tocar o áudio em ${lang} — a faixa anterior usa um formato que este navegador não reproduz.`
         );
@@ -641,9 +702,20 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         audioNoticeTimerRef.current = window.setTimeout(() => setAudioNotice(null), 8000);
         await new Promise((r) => setTimeout(r, 1500));
         if (index !== sourceIndexRef.current) return;
-        result = await waitForAudibleAudio(probe, { windowMs: 3000 });
+        silent = await measureSustainedSilence();
       }
-      if (result === 'silent') {
+      if (silent) {
+        if (hasPortugueseTrack(tracks)) {
+          // Havendo português, a automação não troca para inglês nem
+          // abandona a fonte (o fallback podia cair numa fonte só em
+          // inglês): avisa e deixa a troca para o botão de áudio.
+          setAudioNotice(
+            'A faixa em português está sem som neste navegador. Toque no botão de áudio para trocar de faixa.'
+          );
+          if (audioNoticeTimerRef.current !== null) window.clearTimeout(audioNoticeTimerRef.current);
+          audioNoticeTimerRef.current = window.setTimeout(() => setAudioNotice(null), 10000);
+          return;
+        }
         setAudioNotice(null);
         const failedUrl = effectiveSourcesRef.current[index]?.url;
         const replaced = await onSilentAudioRef.current?.(
@@ -1827,7 +1899,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => selectAudioTrack(t.id)}
+                onClick={() => selectAudioTrack(t.id, true)}
                 className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left text-sm cursor-pointer ${
                   t.id === selectedAudioTrack ? 'bg-[#286BFF] text-white font-bold' : 'text-white/85 hover:bg-white/[0.06]'
                 }`}

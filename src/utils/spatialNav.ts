@@ -175,73 +175,86 @@ export function findBestDirectionalCandidate<T>(
   const currentIsSecondary = Boolean(options.currentIsSecondary);
 
   let bestItem: T | null = null;
-  let bestScore = Number.POSITIVE_INFINITY;
+  let bestKey: number[] | null = null;
 
-  for (const candidate of candidates) {
+  candidates.forEach((candidate, index) => {
     const r = candidate.rect;
-    if (r.width <= 0 || r.height <= 0) continue;
+    if (r.width <= 0 || r.height <= 0) return;
 
     // Do not get trapped inside a card's own corner overlay quick-action icons when navigating away from a primary element
     if (!currentIsSecondary && candidate.isSecondary && isRectContained(r, currentRect)) {
-      continue;
+      return;
     }
 
     const nx = r.left + r.width / 2;
     const ny = r.top + r.height / 2;
 
-    let dPrimary = 0;
-    let dCrossCenter = 0;
-    let dCrossGap = 0;
+    // Semi-plano estrito na direção pedida (centro do candidato além do
+    // centro atual): a tecla vai sempre para onde o utilizador pediu,
+    // nunca para trás nem para o lado contrário.
+    let primaryGap = 0; // distância entre bordas no eixo principal
+    let crossGap = 0; // desalinhamento perpendicular (0 = mesma linha/coluna)
+    let crossCenter = 0;
 
     if (direction === 'right') {
-      if (nx <= cx + 2) continue;
-      dPrimary = nx - cx;
-      dCrossCenter = Math.abs(ny - cy);
-      dCrossGap = intervalGap(currentRect.top, currentRect.bottom, r.top, r.bottom);
+      if (nx <= cx + 2) return;
+      primaryGap = Math.max(0, r.left - currentRect.right);
+      crossCenter = Math.abs(ny - cy);
+      crossGap = intervalGap(currentRect.top, currentRect.bottom, r.top, r.bottom);
     } else if (direction === 'left') {
-      if (nx >= cx - 2) continue;
-      dPrimary = cx - nx;
-      dCrossCenter = Math.abs(ny - cy);
-      dCrossGap = intervalGap(currentRect.top, currentRect.bottom, r.top, r.bottom);
+      if (nx >= cx - 2) return;
+      primaryGap = Math.max(0, currentRect.left - r.right);
+      crossCenter = Math.abs(ny - cy);
+      crossGap = intervalGap(currentRect.top, currentRect.bottom, r.top, r.bottom);
     } else if (direction === 'down') {
-      if (ny <= cy + 2) continue;
-      dPrimary = ny - cy;
-      dCrossCenter = Math.abs(nx - cx);
-      dCrossGap = intervalGap(currentRect.left, currentRect.right, r.left, r.right);
+      if (ny <= cy + 2) return;
+      primaryGap = Math.max(0, r.top - currentRect.bottom);
+      crossCenter = Math.abs(nx - cx);
+      crossGap = intervalGap(currentRect.left, currentRect.right, r.left, r.right);
       // Skip shorter elements sitting on the exact same horizontal row when navigating down
       if (
-        dCrossGap > 0 &&
+        crossGap > 0 &&
         intervalOverlap(currentRect.top, currentRect.bottom, r.top, r.bottom) >=
           Math.min(currentRect.height, r.height) * 0.5
       ) {
-        continue;
+        return;
       }
     } else {
-      if (ny >= cy - 2) continue;
-      dPrimary = cy - ny;
-      dCrossCenter = Math.abs(nx - cx);
-      dCrossGap = intervalGap(currentRect.left, currentRect.right, r.left, r.right);
+      if (ny >= cy - 2) return;
+      primaryGap = Math.max(0, currentRect.top - r.bottom);
+      crossCenter = Math.abs(nx - cx);
+      crossGap = intervalGap(currentRect.left, currentRect.right, r.left, r.right);
       // Skip shorter elements sitting on the exact same horizontal row when navigating up
       if (
-        dCrossGap > 0 &&
+        crossGap > 0 &&
         intervalOverlap(currentRect.top, currentRect.bottom, r.top, r.bottom) >=
           Math.min(currentRect.height, r.height) * 0.5
       ) {
-        continue;
+        return;
       }
     }
 
-    // Strongly favor candidates whose perpendicular projection overlaps the current element (same row/column),
-    // and prioritize primary-axis proximity so wide elements navigate cleanly into split rows without jumping rows diagonally.
-    const overlapPenalty = dCrossGap > 0 ? dCrossGap * 6 + 600 : 0;
+    // Pontuação geométrica: distância de borda no eixo principal manda,
+    // desalinhamento perpendicular pesa forte (mesma linha/coluna ganha
+    // sempre a um diagonal mais perto no eixo), e o desempate é
+    // determinístico (crossGap, crossCenter, primaryGap, ordem no DOM).
+    const alignmentPenalty = crossGap > 0 ? 600 + crossGap * 6 : 0;
     const secondaryPenalty = !currentIsSecondary && candidate.isSecondary ? 500 : 0;
-    const score = dPrimary * 2.0 + dCrossCenter * 0.25 + overlapPenalty + secondaryPenalty;
+    const score = primaryGap * 2 + crossCenter * 0.35 + alignmentPenalty + secondaryPenalty;
+    const key = [score, crossGap, crossCenter, primaryGap, index];
 
-    if (score < bestScore) {
-      bestScore = score;
+    let better = !bestKey;
+    if (bestKey) {
+      for (let i = 0; i < key.length; i++) {
+        if (key[i] < bestKey[i]) { better = true; break; }
+        if (key[i] > bestKey[i]) break;
+      }
+    }
+    if (better) {
+      bestKey = key;
       bestItem = candidate.item;
     }
-  }
+  });
 
   return bestItem;
 }

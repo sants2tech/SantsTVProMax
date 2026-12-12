@@ -55,6 +55,9 @@ class FakeProbe implements AudioProbe {
   isAudible(): boolean {
     return this.audible;
   }
+  async ensureRunning(): Promise<boolean> {
+    return true;
+  }
   dispose(): void {
     this.disposed = true;
   }

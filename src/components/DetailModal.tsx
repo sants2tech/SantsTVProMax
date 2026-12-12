@@ -8,7 +8,12 @@ import React, { useEffect, useState } from 'react';
 import { Ban, Check, Play, Plus, RotateCcw, X } from 'lucide-react';
 import type { MediaItem, MediaKind, SantsTVEpisode } from '../types/media';
 import { itemId, itemImg, itemName } from '../utils/catalog';
-import { fetchPosterMetaById, useEnrichedItems, type TmdbMeta } from '../utils/posterCache';
+import {
+  fetchPosterMeta,
+  fetchPosterMetaById,
+  useEnrichedItems,
+  type TmdbMeta,
+} from '../utils/posterCache';
 import { episodeLabel, formatResumeTime, type SeriesResume } from '../utils/seriesResume';
 import {
   certificationBadgeClass,
@@ -71,10 +76,13 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   onClose,
 }) => {
   const [season, setSeason] = useState<string | null>(null);
-  // Sinopse por id do TMDB: quando o enriquecimento (por título) não
-  // trouxe sinopse nenhuma, pede-se a meta direta por id — o id vem do
-  // item ou do fichas.txt. Sem id nem sinopse, mostra-se o estado
-  // honesto "Sinopse não disponível" — nunca se inventa uma sinopse.
+  // Sinopse do TMDB em pt-BR (pedido do utilizador: sinopses também pelo
+  // TMDB): pede-se sempre a meta do TMDB — por id (item/fichas.txt) ou,
+  // sem id, por casamento estrito título+ano — e a sinopse do TMDB tem
+  // prioridade. A sinopse local/fichas aparece de imediato como reserva
+  // enquanto carrega e fica se o TMDB não tiver nenhuma ou estiver
+  // indisponível (ex.: TV legacy sem chave) — nunca fica vazia havendo
+  // sinopse local, e nunca se inventa uma.
   const [idMeta, setIdMeta] = useState<TmdbMeta | null>(null);
   const [synopsisLoading, setSynopsisLoading] = useState(false);
   const [synopsisUnavailable, setSynopsisUnavailable] = useState(false);
@@ -97,45 +105,36 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   const summary = String(
     enrichedItem.plot || enrichedItem.description || enrichedItem.overview || ''
   ).trim();
-  const displaySummary = summary || (idMeta?.overview || '').trim();
+  const displaySummary = (idMeta?.overview || '').trim() || summary;
   const resume = view === 'series' ? seriesResume || null : null;
 
   useEffect(() => {
     setIdMeta(null);
     if (view === 'canais') return;
-    if (summary) return;
     let cancelled = false;
-    setSynopsisLoading(true);
+    setSynopsisLoading(!summary);
     setSynopsisUnavailable(false);
     void (async () => {
+      const kind = view === 'series' ? 'tv' : 'movie';
       const id =
         enrichedItem._tmdbId ??
         (resolveTmdbId
           ? Number((await resolveTmdbId(enrichedItem).catch(() => null)) || '') || undefined
           : undefined);
-      if (!id) {
-        if (!cancelled) {
-          setSynopsisLoading(false);
-          setSynopsisUnavailable(true);
-        }
-        return;
-      }
-      const meta = await fetchPosterMetaById(
-        id,
-        view === 'series' ? 'tv' : 'movie',
-        title,
-        year
-      ).catch(() => null);
+      // Por id é exato; sem id, casamento estrito título+ano no TMDB.
+      const meta = id
+        ? await fetchPosterMetaById(id, kind, title, year).catch(() => null)
+        : await fetchPosterMeta(title, year, kind).catch(() => null);
       if (cancelled) return;
       setSynopsisLoading(false);
       if (meta?.overview) setIdMeta(meta);
-      else setSynopsisUnavailable(true);
+      else if (!summary) setSynopsisUnavailable(true);
     })();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item, view, summary, enrichedItem._tmdbId, title, year, resolveTmdbId]);
+  }, [item, view, enrichedItem._tmdbId, title, year, resolveTmdbId]);
 
   const seasons = episodes ? Object.keys(episodes).sort((a, b) => Number(a) - Number(b)) : [];
   const activeSeason = season || seasons[0];

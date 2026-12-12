@@ -9,6 +9,7 @@ import {
   intersectDiscoverWithLocal,
   isLancamentosCategoryId,
   isTmdbCategoryId,
+  localFallbackItems,
   matchLocalItem,
   buildLocalTitleIndex,
   normalizeTmdbTitle,
@@ -180,4 +181,15 @@ test('certificationBadgeClass: cores do padrão brasileiro', () => {
   assert.match(certificationBadgeClass('18'), /7F1D1D/);
   assert.match(certificationBadgeClass('TV-MA'), /17213B/);
   assert.equal(certificationLabel(' 12 '), '12');
+});
+
+test('localFallbackItems: TMDB indisponível cai para títulos locais recentes', () => {
+  const items = [
+    localItem({ id: 'a', name: 'Antigo', year: '2001' }),
+    localItem({ id: 'b', name: 'Novo', year: '2026' }),
+    localItem({ id: 'c', name: 'Bloqueado', year: '2026' }),
+    localItem({ id: 'd', name: 'Meio', year: '2020' }),
+  ];
+  const out = localFallbackItems(items, 'lancamentos', (i) => i.id === 'c');
+  assert.deepEqual(out.map((i) => i.id), ['b', 'd', 'a']);
 });

@@ -104,3 +104,9 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Foco direcional: o elemento focado nunca fica escondido atrás do
+   cabeçalho fixo nem colado à borda ao fazer scrollIntoView. */
+button, a[href], input, select, textarea, [tabindex] {
+  scroll-margin: 110px 28px;
+}

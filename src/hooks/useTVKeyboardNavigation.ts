@@ -32,13 +32,29 @@ function isElementEffectivelyVisible(el: HTMLElement): boolean {
   if ((el as HTMLButtonElement).disabled || el.hasAttribute('disabled')) return false;
   if (el.getAttribute('aria-hidden') === 'true') return false;
   if (el.closest('[aria-hidden="true"]')) return false;
-  const style = window.getComputedStyle(el);
-  if (style.display === 'none' || style.visibility === 'hidden' || style.pointerEvents === 'none') {
-    return false;
+  // HUD/barras auto-ocultas usam opacity-0 + pointer-events-none no
+  // contentor: um botão invisível nunca pode receber foco do controle.
+  let node: HTMLElement | null = el;
+  while (node && node !== document.body) {
+    const style = window.getComputedStyle(node);
+    if (
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      style.pointerEvents === 'none' ||
+      Number.parseFloat(style.opacity || '1') <= 0.05
+    ) {
+      return false;
+    }
+    node = node.parentElement;
   }
   const rect = el.getBoundingClientRect();
   return rect.width > 1 && rect.height > 1;
 }
+
+// Último elemento focado por navegação: quando o foco se perde (elemento
+// desmontado/oculto, clique no fundo), a próxima seta retoma daí em vez
+// de saltar para o primeiro elemento da página.
+let lastFocusedElement: HTMLElement | null = null;
 
 function getHorizontalScrollContainer(el: HTMLElement): HTMLElement | null {
   let parent = el.parentElement;
@@ -100,6 +116,7 @@ function collectCandidates(
 
 export function focusElementForTV(el: HTMLElement | null | undefined): void {
   if (!el) return;
+  lastFocusedElement = el;
   el.focus({ preventScroll: true });
   try {
     el.scrollIntoView({
@@ -127,10 +144,29 @@ export function moveFocusInDirection(direction: NavDirection): boolean {
   if (!candidates.length) return false;
 
   if (!activeInScope) {
+    // Retomar do último foco conhecido quando ele ainda existe e está
+    // visível neste âmbito; senão, autofocus declarado; senão o
+    // elemento mais próximo do canto de entrada da direção pedida.
+    if (
+      lastFocusedElement &&
+      scope.contains(lastFocusedElement) &&
+      isElementEffectivelyVisible(lastFocusedElement)
+    ) {
+      focusElementForTV(lastFocusedElement);
+      return true;
+    }
     const auto = scope.querySelector<HTMLElement>('[data-tv-autofocus="true"]');
-    const first =
-      auto && isElementEffectivelyVisible(auto) ? auto : candidates[0].item;
-    focusElementForTV(first);
+    if (auto && isElementEffectivelyVisible(auto)) {
+      focusElementForTV(auto);
+      return true;
+    }
+    const sorted = [...candidates].sort((a, b) => {
+      const ay = a.rect.top;
+      const by = b.rect.top;
+      if (Math.abs(ay - by) > 8) return direction === 'up' ? by - ay : ay - by;
+      return direction === 'left' ? b.rect.left - a.rect.left : a.rect.left - b.rect.left;
+    });
+    focusElementForTV(sorted[0].item);
     return true;
   }
 
@@ -223,7 +259,9 @@ export function useTVKeyboardNavigation(): void {
       }
 
       const moved = moveFocusInDirection(direction);
-      if (moved) {
+      // Seta é sempre do controle/teclado: mesmo na borda (sem vizinho,
+      // foco fica), impedir o scroll da página para a vista não saltar.
+      if (moved || document.activeElement !== document.body) {
         e.preventDefault();
       }
     };

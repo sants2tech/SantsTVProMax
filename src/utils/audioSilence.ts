@@ -76,6 +76,13 @@ export interface AudioProbe {
   isAdvancing(): boolean;
   /** Verdadeiro quando o som está audível (não silenciado, volume > 0). */
   isAudible(): boolean;
+  /**
+   * Garante que o contexto Web Audio está a correr. Com o contexto
+   * suspenso a sonda lê zero E a saída fica muda — medir nesse estado
+   * declarava "silêncio" falso e trocava a faixa à toa. Devolve false
+   * quando não foi possível arrancar: nesse caso não se mede nada.
+   */
+  ensureRunning(): Promise<boolean>;
   dispose(): void;
 }
 
@@ -106,6 +113,10 @@ export function createAudioProbe(
     const data = new Uint8Array(analyser.fftSize);
     let lastTime = video.currentTime;
     let advanced = 0;
+    // Sem gesto recente o contexto nasce suspenso (e a saída fica muda
+    // porque o elemento passa a tocar através do grafo): tentar
+    // arrancar já; ensureRunning() confirma antes de qualquer medição.
+    if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
     return {
       sample(): number {
         analyser.getByteTimeDomainData(data);
@@ -121,6 +132,14 @@ export function createAudioProbe(
       },
       isAudible(): boolean {
         return !video.muted && video.volume > 0;
+      },
+      async ensureRunning(): Promise<boolean> {
+        try {
+          if (ctx.state !== 'running') await ctx.resume();
+        } catch {
+          return false;
+        }
+        return ctx.state === 'running';
       },
       dispose(): void {
         try {
