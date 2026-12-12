@@ -480,15 +480,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         <p className="text-[11px] text-[#8E9BB8]">
                           A lista é buscada ao vivo a cada abertura. Ligue ou
                           desligue cada parte — desligada, nem é baixada.
-                          Restritos (18+) começa desligado e, mesmo ligado,
-                          fica escondido até desbloquear no controle dos pais.
+                          Restritos (18+) começa desligado: ligado, aparece
+                          a aba Adultos no menu; desligado, a aba some e a
+                          lista nem é baixada.
                         </p>
                         {(
                           [
                             { key: 'canais', name: 'Canais', desc: 'Canais ao vivo (catálogo + reserva mesclados).' },
                             { key: 'radios', name: 'Rádios', desc: 'Estações de rádio ao vivo.' },
                             { key: 'vod', name: 'Filmes e Séries', desc: 'Catálogo de filmes e séries com capas.' },
-                            { key: 'restritos', name: 'Restritos (18+)', desc: 'Canais adultos. Desligado por padrão.' },
+                            { key: 'restritos', name: 'Restritos (18+)', desc: 'Canais adultos na aba Adultos. Desligado por padrão.' },
                           ] as Array<{ key: keyof SaimoSourcesConfig; name: string; desc: string }>
                         ).map((sub) => {
                           const enabled = saimoSources[sub.key];

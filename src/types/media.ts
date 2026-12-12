@@ -16,6 +16,7 @@ export type NavView =
   | 'filmes'
   | 'series'
   | 'radios'
+  | 'adultos'
   | 'esportes'
   | 'favoritos'
   | 'historico'

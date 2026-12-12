@@ -147,7 +147,19 @@ import {
   saveDisabledServers,
   type ServerInfo,
 } from './utils/servers';
-import { loadSaimoCatalogs, RADIOS_CATEGORY_ID } from './utils/saimoList';
+import {
+  loadSaimoCatalogs,
+  RADIOS_CATEGORY_ID,
+  RESTRITOS_CATEGORY_ID,
+  RESTRITOS_CATEGORY_NAME,
+} from './utils/saimoList';
+import {
+  isAdultosTabVisible,
+  isRestritoId,
+  isRestritoItem,
+  restritoItems,
+  withoutRestritos,
+} from './utils/adultos';
 import {
   getConnectionMode,
   setConnectionMode,
@@ -718,7 +730,7 @@ export default function App(): React.ReactElement {
   useEffect(() => {
     if (autoOpenedRef.current || loadingCatalogs || !autoOpenLastChannel || !lastLiveChannel) return;
     const channel = catalogs.canais.items.find((c) => itemId(c) === lastLiveChannel.id);
-    if (!channel) return;
+    if (!channel || isRestritoItem(channel)) return;
     autoOpenedRef.current = true;
     void playItem(channel, 'canais');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -736,9 +748,52 @@ export default function App(): React.ReactElement {
   }, [catalogs.canais.items, epgMap]);
 
   const allChannels = catalogs.canais.items;
+  // Aba Adultos: existe só com a fonte Restritos (18+) ligada. Os
+  // restritos vivem só nela — fora do Início, Ao vivo, busca e guia,
+  // mesmo com a categoria adulta desbloqueada no controle dos pais.
+  const adultosEnabled = isAdultosTabVisible(listSources);
+  const adultosEnabledRef = useRef(adultosEnabled);
+  adultosEnabledRef.current = adultosEnabled;
   const visibleChannels = useMemo(
-    () => visibleItems(allChannels, 'canais', catalogs, categoryPrefs, blockedItems),
+    () =>
+      withoutRestritos(
+        visibleItems(allChannels, 'canais', catalogs, categoryPrefs, blockedItems)
+      ),
     [allChannels, catalogs, categoryPrefs, blockedItems]
+  );
+  const adultosChannels = useMemo(
+    () =>
+      adultosEnabled
+        ? restritoItems(allChannels).filter(
+            (item) => !isExplicitItemBlocked(item, 'canais', blockedItems)
+          )
+        : [],
+    [adultosEnabled, allChannels, blockedItems]
+  );
+  // Categorias do guia Ao vivo sem a categoria restrita (sem chip nem
+  // vazamento); a aba Adultos usa a sua categoria única no player.
+  const canaisCategories = useMemo(
+    () =>
+      catalogs.canais.categories.filter(
+        (cat) => String(cat.category_id) !== RESTRITOS_CATEGORY_ID
+      ),
+    [catalogs.canais.categories]
+  );
+  // Histórico/recentes são automáticos: restrito nunca entra no rail
+  // Continuar assistindo nem nos recentes, mesmo de sessões antigas.
+  const publicHistoryItems = useMemo(
+    () => historyItems.filter((item) => !isRestritoItem(item) && !isRestritoId(itemId(item))),
+    [historyItems]
+  );
+  const publicRecentChannels = useMemo(
+    () => recentChannels.filter((entry) => !isRestritoId(entry.id)),
+    [recentChannels]
+  );
+  // Favoritos são escolha do utilizador: aparecem com Restritos ligado
+  // e somem da Minha lista quando a fonte é desligada.
+  const visibleFavoriteItems = useMemo(
+    () => (adultosEnabled ? favoriteItems : withoutRestritos(favoriteItems)),
+    [adultosEnabled, favoriteItems]
   );
   const visibleMovies = useMemo(
     () => visibleItems(catalogs.filmes.items, 'filmes', catalogs, categoryPrefs, blockedItems),
@@ -1301,12 +1356,16 @@ export default function App(): React.ReactElement {
         episode,
         startAt,
       });
-      recordHistory(item, view, 0, 0, {
-        season: episode?.season,
-        episode: episode?.episode,
-        sourceUrl: sources[0]?.url,
-      });
-      if (view === 'canais') {
+      // Restrito não entra no histórico automático (rail Continuar
+      // assistindo do Início) nem nos recentes/último canal.
+      if (!isRestritoItem(item)) {
+        recordHistory(item, view, 0, 0, {
+          season: episode?.season,
+          episode: episode?.episode,
+          sourceUrl: sources[0]?.url,
+        });
+      }
+      if (view === 'canais' && !isRestritoItem(item)) {
         const entry: RecentChannel = { id: itemId(item), name: itemName(item), at: Date.now() };
         const recentList = [entry, ...recentChannelsRef.current.filter((r) => r.id !== entry.id)].slice(0, 20);
         recentChannelsRef.current = recentList;
@@ -1361,9 +1420,9 @@ export default function App(): React.ReactElement {
   );
 
   const playLastChannel = useCallback(() => {
-    if (!lastLiveChannel) return;
+    if (!lastLiveChannel || isRestritoId(lastLiveChannel.id)) return;
     const channel = allChannels.find((c) => itemId(c) === lastLiveChannel.id);
-    if (channel) void playItem(channel, 'canais');
+    if (channel && !isRestritoItem(channel)) void playItem(channel, 'canais');
   }, [lastLiveChannel, allChannels, playItem]);
 
   // Minimizar o player: guarda o retomar exato, fecha o ecrã inteiro e
@@ -1749,7 +1808,11 @@ export default function App(): React.ReactElement {
     });
   }, [listSources.vodUrl]);
 
-  const selectView = useCallback((next: NavView, focus?: 'general' | 'parental') => {
+  const selectView = useCallback((nextInput: NavView, focus?: 'general' | 'parental') => {
+    // Adultos sem Restritos ligado não existe: qualquer pedido para lá
+    // (menu antigo, foco guardado) aterra no Início, nunca numa vista morta.
+    const next: NavView =
+      nextInput === 'adultos' && !adultosEnabledRef.current ? 'inicio' : nextInput;
     // Guarda o scroll da aba que sai; a que entra repõe o seu (efeito
     // abaixo). Sem isto, o <main> partilhado aterrava a meio da aba nova.
     if (mainRef.current) {
@@ -1759,6 +1822,16 @@ export default function App(): React.ReactElement {
     setView(next);
     if (focus) setSettingsFocus(focus);
   }, []);
+
+  // Desligou Restritos estando na aba Adultos (ou com ela guardada):
+  // volta ao Início em vez de ficar numa vista que já não existe.
+  useEffect(() => {
+    if (view === 'adultos' && !adultosEnabled) selectView('inicio');
+    // Mini player de um restrito também some ao desligar a fonte.
+    if (!adultosEnabled && guideChannel && isRestritoItem(guideChannel)) {
+      setGuideChannel(null);
+    }
+  }, [view, adultosEnabled, selectView, guideChannel]);
 
   // Repõe o scroll da aba ao entrar nela, antes da pintura (sem salto
   // visível). Aba nunca visitada começa no topo.
@@ -1935,7 +2008,12 @@ export default function App(): React.ReactElement {
 
   return (
     <div className="flex flex-col md:flex-row h-full w-full bg-[#080B16] text-[#F4F7FF] overflow-hidden">
-      <HeaderNav activeView={view} userLabel={userLabel} onSelectView={(v) => selectView(v)} />
+      <HeaderNav
+        activeView={view}
+        userLabel={userLabel}
+        showAdultos={adultosEnabled}
+        onSelectView={(v) => selectView(v)}
+      />
 
       <main
         ref={mainRef}
@@ -1953,7 +2031,9 @@ export default function App(): React.ReactElement {
             <HeroCarousel
               slides={highlights}
               favoriteIds={favoriteIds}
-              lastChannel={lastLiveChannel}
+              lastChannel={
+                lastLiveChannel && !isRestritoId(lastLiveChannel.id) ? lastLiveChannel : null
+              }
               onOpenDetail={openDetail}
               onPlayNow={heroPlayNow}
               onToggleFavorite={toggleFavorite}
@@ -1975,10 +2055,10 @@ export default function App(): React.ReactElement {
               onOpenItem={openChannelDirect}
               active={view === 'inicio'}
             />
-            {historyItems.length > 0 && (
+            {publicHistoryItems.length > 0 && (
               <ContentRail
                 title="Continuar assistindo"
-                items={historyItems}
+                items={publicHistoryItems}
                 view="filmes"
                 variant="history"
                 // Toque num título em andamento continua exatamente
@@ -2038,7 +2118,7 @@ export default function App(): React.ReactElement {
             ) : (
               <LiveTVGuide
                 channels={visibleChannels}
-                categories={catalogs.canais.categories}
+                categories={canaisCategories}
                 epgMap={epgMap}
                 selectedChannelId={guideChannel ? itemId(guideChannel) : null}
                 onOpenDetail={openChannelDetail}
@@ -2073,6 +2153,33 @@ export default function App(): React.ReactElement {
               onOpenItem={openItemDirect}
               onRetry={retryCatalogs}
               active={view === 'radios'}
+            />
+          </div>
+        )}
+
+        {/* Adultos: só existe com Restritos ligado (sem keep-alive —
+            desligar a fonte desmonta a vista e os cards somem do DOM). */}
+        {view === 'adultos' && adultosEnabled && (
+          <div className="sants-page px-4 sm:px-6 lg:px-8 py-5">
+            <MediaGrid
+              title="Adultos"
+              subtitle="Canais restritos (18+) da lista"
+              items={adultosChannels}
+              categories={EMPTY_CATEGORIES}
+              selectedCategoryId={null}
+              defaultView="canais"
+              showCategories={false}
+              loaded={catalogs.canais.loaded}
+              error={null}
+              emptyMessage={
+                loadingCatalogs
+                  ? 'A carregar…'
+                  : 'Nenhum canal restrito carregado. Veja se Restritos (18+) está ligado em Configurações › Fonte da lista.'
+              }
+              onSelectCategory={noopSelectCategory}
+              onOpenItem={openItemDirect}
+              onRetry={retryCatalogs}
+              active={view === 'adultos'}
             />
           </div>
         )}
@@ -2176,7 +2283,7 @@ export default function App(): React.ReactElement {
             <MediaGrid
               title="Minha lista"
               subtitle="Os seus favoritos, canais, filmes e séries"
-              items={favoriteItems}
+              items={visibleFavoriteItems}
               categories={EMPTY_CATEGORIES}
               selectedCategoryId={null}
               defaultView="filmes"
@@ -2197,9 +2304,9 @@ export default function App(): React.ReactElement {
             aria-hidden={isViewHidden('historico', view)}
           >
             <HistoryView
-              historyItems={historyItems}
-              recentChannels={recentChannels}
-              allChannels={allChannels}
+              historyItems={publicHistoryItems}
+              recentChannels={publicRecentChannels}
+              allChannels={visibleChannels}
               onOpenItem={openItemDirect}
               onPlayChannel={playChannel}
               onRemoveHistory={removeHistoryItem}
@@ -2370,7 +2477,11 @@ export default function App(): React.ReactElement {
         )}
       </main>
 
-      <MobileBottomNav activeView={view} onSelectView={(v) => selectView(v)} />
+      <MobileBottomNav
+        activeView={view}
+        showAdultos={adultosEnabled}
+        onSelectView={(v) => selectView(v)}
+      />
 
       {guideChannel && !playing && (
         <MiniLivePlayer
@@ -2427,8 +2538,18 @@ export default function App(): React.ReactElement {
               ? epgByChannelId[itemId(playing.item)] || null
               : null
           }
-          channels={visibleChannels}
-          categories={catalogs.canais.categories}
+          channels={isRestritoItem(playing.item) ? adultosChannels : visibleChannels}
+          categories={
+            isRestritoItem(playing.item)
+              ? [
+                  {
+                    category_id: RESTRITOS_CATEGORY_ID,
+                    category_name: RESTRITOS_CATEGORY_NAME,
+                    parent_id: 0,
+                  },
+                ]
+              : canaisCategories
+          }
           epgMap={epgMap}
           favoriteIds={favoriteIds}
           onClose={closePlayer}

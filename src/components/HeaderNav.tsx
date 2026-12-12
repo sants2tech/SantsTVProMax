@@ -4,6 +4,7 @@ import {
   Clapperboard,
   Clock,
   Film,
+  Flame,
   Heart,
   Home,
   Search,
@@ -14,13 +15,22 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import type { NavView } from '../types/media';
+import { insertNavItemAfter } from '../utils/adultos';
 import { SantsLogo } from './SantsLogo';
 
 interface HeaderNavProps {
   activeView: NavView;
   userLabel: string;
+  /** Aba Adultos: só existe com a fonte Restritos (18+) ligada. */
+  showAdultos: boolean;
   onSelectView: (view: NavView) => void;
 }
+
+const ADULTOS_NAV_ITEM: { view: NavView; label: string; icon: React.ReactNode } = {
+  view: 'adultos',
+  label: 'Adultos',
+  icon: <Flame className="w-[18px] h-[18px]" />,
+};
 
 const PRIMARY_NAV: Array<{ view: NavView; label: string; icon: React.ReactNode }> = [
   { view: 'inicio', label: 'Início', icon: <Home className="w-[18px] h-[18px]" /> },
@@ -47,8 +57,12 @@ const MOBILE_BOTTOM_NAV: Array<{ view: NavView; label: string; icon: React.React
 export const HeaderNav: React.FC<HeaderNavProps> = ({
   activeView,
   userLabel,
+  showAdultos,
   onSelectView,
 }) => {
+  // Adultos entra logo depois de Rádios, só com Restritos ligado;
+  // desligado, a aba desaparece do menu por completo.
+  const primaryNav = insertNavItemAfter(PRIMARY_NAV, ADULTOS_NAV_ITEM, 'radios', showAdultos);
   return (
     <>
       {/* Desktop / Smart TV Static Sidebar (#0A0F1F) */}
@@ -70,7 +84,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           className="sants-sidebar-nav flex-1 min-h-0 px-3 py-2 space-y-1 overflow-y-auto sants-scroll"
           aria-label="Navegação principal"
         >
-          {PRIMARY_NAV.map((item) => {
+          {primaryNav.map((item) => {
             const isActive = activeView === item.view;
             return (
               <button
@@ -189,13 +203,18 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
 export const MobileBottomNav: React.FC<{
   activeView: NavView;
+  /** Aba Adultos: só existe com a fonte Restritos (18+) ligada. */
+  showAdultos: boolean;
   onSelectView: (view: NavView) => void;
-}> = ({ activeView, onSelectView }) => (
+}> = ({ activeView, showAdultos, onSelectView }) => {
+  const mobileNav = insertNavItemAfter(MOBILE_BOTTOM_NAV, ADULTOS_NAV_ITEM, 'series', showAdultos);
+  return (
   <nav
-    className="sants-bottomnav md:hidden h-14 shrink-0 bg-[#0A0F1F]/95 border-t border-white/[0.08] grid grid-cols-4 items-center px-1 z-30"
+    className="sants-bottomnav md:hidden h-14 shrink-0 bg-[#0A0F1F]/95 border-t border-white/[0.08] grid items-center px-1 z-30"
+    style={{ gridTemplateColumns: `repeat(${mobileNav.length}, minmax(0, 1fr))` }}
     aria-label="Navegação móvel"
   >
-    {MOBILE_BOTTOM_NAV.map((item) => {
+    {mobileNav.map((item) => {
       const isActive = activeView === item.view;
       return (
         <button
@@ -208,11 +227,12 @@ export const MobileBottomNav: React.FC<{
           aria-current={isActive ? 'page' : undefined}
         >
           {item.icon}
-          <span className="text-[10px] font-semibold leading-none whitespace-nowrap">
+          <span className="text-[10px] font-semibold leading-none whitespace-nowrap max-w-full truncate">
             {item.label}
           </span>
         </button>
       );
     })}
   </nav>
-);
+  );
+};

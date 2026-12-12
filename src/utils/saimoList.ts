@@ -13,9 +13,10 @@
 //  - Rádios: radios.txt (Nome|stream|logo), categoria própria "Rádios"
 //    dentro de Ao vivo, com vista dedicada no menu.
 //  - Restritos (18+): restritos.txt, fonte separada DESLIGADA por
-//    padrão — desligada, nem é baixada. Ligada, os itens entram na
-//    categoria "Restritos (18+)", que o bloqueio de categoria adulta
-//    do app já esconde até ser desbloqueada no controle dos pais.
+//    padrão — desligada, nem é baixada e a aba Adultos nem existe no
+//    menu. Ligada, os itens entram na categoria "Restritos (18+)" e
+//    vivem só na aba Adultos (ver utils/adultos.ts): nunca vazam para
+//    Início, Ao vivo, busca global nem guia EPG.
 //  - Filmes e Séries: base VOD (indice/categorias/shards/fichas),
 //    carregada pelo fetchSantsTVVod existente.
 // Cada sub-fonte liga/desliga em Configurações › Fonte da lista.
@@ -172,8 +173,8 @@ export function parseRadiosTxt(text: string): MediaItem[] {
 
 /**
  * restritos.txt usa o mesmo formato de blocos dos canais; os itens são
- * reetiquetados para a categoria adulta única "Restritos (18+)", para o
- * bloqueio de categoria do app os esconder por padrão.
+ * reetiquetados para a categoria adulta única "Restritos (18+)", para a
+ * aba Adultos os separar dos canais públicos (utils/adultos.ts).
  */
 export function parseRestritosTxt(text: string): MediaItem[] {
   const { items } = parseSantsTVChannelsTxt(text);
