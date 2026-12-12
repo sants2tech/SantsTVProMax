@@ -3,6 +3,7 @@ import type {
   ListSourcesConfig,
   MediaItem,
   RecentChannel,
+  SaimoSourcesConfig,
   StremioAddonConfig,
 } from '../types/media';
 
@@ -73,17 +74,40 @@ export function loadRecentLiveChannels(uid?: string | null): RecentChannel[] {
   return Array.isArray(list) ? list : [];
 }
 
+/** Sub-fontes Saimo por padrão: tudo ligado, Restritos (18+) desligado. */
+export const DEFAULT_SAIMO_SOURCES: SaimoSourcesConfig = {
+  canais: true,
+  radios: true,
+  restritos: false,
+  vod: true,
+};
+
+/** Normaliza os interruptores guardados; campo ausente volta ao padrão. */
+export function normalizeSaimoSources(raw: unknown): SaimoSourcesConfig {
+  const cfg = (raw && typeof raw === 'object' ? raw : {}) as Partial<SaimoSourcesConfig>;
+  return {
+    canais: typeof cfg.canais === 'boolean' ? cfg.canais : DEFAULT_SAIMO_SOURCES.canais,
+    radios: typeof cfg.radios === 'boolean' ? cfg.radios : DEFAULT_SAIMO_SOURCES.radios,
+    restritos:
+      typeof cfg.restritos === 'boolean' ? cfg.restritos : DEFAULT_SAIMO_SOURCES.restritos,
+    vod: typeof cfg.vod === 'boolean' ? cfg.vod : DEFAULT_SAIMO_SOURCES.vod,
+  };
+}
+
 export function loadListSources(uid?: string | null): ListSourcesConfig {
   const cfg = store.get<Partial<ListSourcesConfig> | null>(
     scopedKey(uid, STORAGE_KEYS.LIST_SOURCES),
     null
   );
   const xtream = cfg?.xtream;
-  // Pro Max: a lista padrão é a lista local Rei dos Embeds — sem URL Saimo por omissão.
+  // Pro Max 1.4.0: a lista padrão é a Saimo (a mesma do SantsCine),
+  // buscada ao vivo. Migração: quem tinha a fonte antiga ('futemax',
+  // Rei dos Embeds) guardada cai na Saimo ligada — nunca app vazio.
   return {
     channelsUrl: cfg?.channelsUrl?.trim() || '',
     vodUrl: cfg?.vodUrl?.trim() || '',
     sourceKind: normalizeListSourceKind(cfg?.sourceKind),
+    saimoSources: normalizeSaimoSources(cfg?.saimoSources),
     xtream:
       xtream && typeof xtream === 'object'
         ? {
@@ -96,13 +120,16 @@ export function loadListSources(uid?: string | null): ListSourcesConfig {
   };
 }
 
-/** Valida a fonte da lista; qualquer valor desconhecido (incl. 'saimo', que o Pro Max não usa) volta para 'futemax'. */
+/**
+ * Valida a fonte da lista. 'futemax' (lista antiga removida na 1.4.0)
+ * e qualquer valor desconhecido voltam para 'saimo', a lista padrão.
+ */
 export function normalizeListSourceKind(raw: unknown): import('../types/media').ListSourceKind {
   const value = String(raw || '')
     .trim()
     .toLowerCase();
   if (
-    value === 'futemax' ||
+    value === 'saimo' ||
     value === 'stremio' ||
     value === 'kodi' ||
     value === 'xtream' ||
@@ -110,7 +137,7 @@ export function normalizeListSourceKind(raw: unknown): import('../types/media').
   ) {
     return value;
   }
-  return 'futemax';
+  return 'saimo';
 }
 
 export function saveListSources(uid: string | null | undefined, cfg: ListSourcesConfig): void {

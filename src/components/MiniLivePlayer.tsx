@@ -1,42 +1,40 @@
 // ---------------------------------------------------------------------------
 // SantsTV Pro Max — mini player ao vivo (ancorado, sem tapar o guia)
-// RECONSTRUÍDO (2026-12-08): este ficheiro veio com 0 bytes no export.
-// Toca o canal selecionado no guia em miniatura; fontes http passam
-// pelo proxy (resolveItemSources). Sem watchdog completo aqui: se o fluxo
-// não arrancar em ~25 s mostra "sem sinal" com botão para abrir o player.
+// Toca o canal selecionado no guia em miniatura, com as fontes diretas
+// do canal em ordem: se uma não arranca em ~15 s (ou dá erro), avança
+// para a próxima; esgotadas, mostra "sem sinal" com botão para abrir o
+// player completo. Fontes http/protegidas já chegam pelo proxy
+// (resolveItemSources no App).
 // ---------------------------------------------------------------------------
 
 import React, { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { Maximize2, Volume2, VolumeX, X } from 'lucide-react';
-import type { MediaItem } from '../types/media';
+import type { MediaItem, StreamSource } from '../types/media';
 import { itemName } from '../utils/catalog';
 import { extractProxiedUrl, proxyStreamUrl } from '../utils/streamProxy';
-import { resolveEmbedSingleFlight } from '../utils/embedResolve';
-import {
-  RESOLVED_HLS_CONFIG,
-  RESOLVED_SOURCE_BUDGET_MS,
-  hasVisibleFrame,
-  miniPlaybackPlan,
-} from '../utils/resolvedFailover';
-import type { StreamSource } from '../types/media';
 
 export interface MiniLivePlayerProps {
   channel: MediaItem;
-  /** URL já resolvida (primeira fonte). Se omitida, usa stream_url/embed. */
+  /** Fontes diretas do canal, já ordenadas e com proxy aplicado. */
+  sources?: StreamSource[];
+  /** URL única (compatibilidade). Se omitida, usa stream_url. */
   playUrl?: string;
   /**
-   * Som herdado do player inteiro (1.3.2): se o utilizador já tinha som
-   * em tela cheia, o mini não força silenciado + "Ativar som". Sem
-   * herança (seleção no guia), começa silenciado (autoplay).
+   * Som herdado do player inteiro: se o utilizador já tinha som em tela
+   * cheia, o mini não força silenciado + "Ativar som". Sem herança
+   * (seleção no guia), começa silenciado (autoplay).
    */
   initialMuted?: boolean;
   onExpand: () => void;
   onClose: () => void;
 }
 
+const MINI_STALL_MS = 15000;
+
 export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
   channel,
+  sources,
   playUrl,
   initialMuted = true,
   onExpand,
@@ -46,74 +44,18 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
   const hlsRef = useRef<Hls | null>(null);
   const [noSignal, setNoSignal] = useState(false);
   const [isMuted, setIsMuted] = useState(initialMuted);
+  const [sourceIndex, setSourceIndex] = useState(0);
   useEffect(() => {
     setIsMuted(initialMuted);
+    setSourceIndex(0);
   }, [initialMuted, channel]);
 
-  // 1.3.1 — canal só-embed: o mini player resolve o embed outra vez
-  // (tokens frescos) e toca a variante resolvida no próprio <video>,
-  // como o player inteiro. Antes recebia a URL crua do iframe e
-  // voltava a pedir toque no play do embed ao fechar o ecrã inteiro
-  // (teste no aparelho 2026-12-11). O iframe só entra se a resolução
-  // falhar ou se todas as variantes resolvidas falharem.
-  const plan = miniPlaybackPlan(channel.santstv_sources);
-  const resolveSlug = plan.kind === 'resolved' ? plan.slug : null;
-  // 1.3.4 — mesma resolução híbrida do player inteiro (POST no
-  // navegador, single-flight partilhado); sem corrida de sondas nem
-  // fallback __play (404 no aparelho). Falhar = iframe exterior já.
-  const [orderedSources, setOrderedSources] = useState<StreamSource[]>([]);
-  const [sourceIndex, setSourceIndex] = useState(0);
-  const [resolveFailed, setResolveFailed] = useState(false);
-  const [resolving, setResolving] = useState(Boolean(resolveSlug));
+  const urls = (sources?.length ? sources.map((s) => s.url) : [playUrl || channel.stream_url || ''])
+    .map((u) => String(u || '').trim())
+    .filter(Boolean);
+  const url = urls[sourceIndex] || '';
 
   useEffect(() => {
-    setOrderedSources([]);
-    setSourceIndex(0);
-    setResolveFailed(false);
-    setResolving(Boolean(resolveSlug));
-    if (!resolveSlug) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const resolved = await resolveEmbedSingleFlight(resolveSlug);
-        if (cancelled) return;
-        if (!resolved.length) throw new Error('sem fontes resolvidas');
-        const iframeSource: StreamSource = {
-          url: playUrl || channel.embed_players?.[0] || `https://v1.rdembed.online/${resolveSlug}`,
-          kind: 'iframe',
-          label: 'Player do canal',
-        };
-        setOrderedSources([...resolved, iframeSource]);
-        setSourceIndex(0);
-      } catch {
-        if (!cancelled) setResolveFailed(true);
-      } finally {
-        if (!cancelled) setResolving(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolveSlug]);
-
-  const currentSource = resolveSlug ? orderedSources[sourceIndex] : undefined;
-  const resolvedSource =
-    currentSource && currentSource.kind === 'video' ? currentSource : undefined;
-  const url = resolveSlug
-    ? currentSource?.url ||
-      (resolveFailed ? playUrl || channel.embed_players?.[0] || '' : '')
-    : playUrl ||
-      channel.stream_url ||
-      (channel.embed_players && channel.embed_players[0]) ||
-      '';
-  const isIframeChannel = resolveSlug
-    ? Boolean(currentSource && currentSource.kind === 'iframe') ||
-      (resolveFailed && !currentSource)
-    : (channel.santstv_sources?.[0]?.kind ?? '') === 'iframe';
-
-  useEffect(() => {
-    if (isIframeChannel) return;
     const video = videoRef.current;
     if (!video || !url) {
       setNoSignal(true);
@@ -122,60 +64,31 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
     setNoSignal(false);
     const finalUrl = proxyStreamUrl(url);
     let cancelled = false;
-    // 1.3.2 — prazo duro independente: fonte resolvida sem fotograma
-    // VISÍVEL em 12 s avança (provadas → iframe), mesmo que o stream
-    // preto esteja a "tocar" (o evento playing limpava o temporizador
-    // e o mini ficava preto/mudo >60 s no reteste da Band). Só um
-    // fotograma não-preto amostrado desarma o prazo.
-    let visible = false;
-    let lastSample = 0;
-    const onTimeUpdate = () => {
-      if (visible || !resolvedSource) return;
-      const now = Date.now();
-      if (now - lastSample < 500) return;
-      lastSample = now;
-      if (video.currentTime > 0.5 && hasVisibleFrame(video)) {
-        visible = true;
-        window.clearTimeout(stallTimer);
-        setNoSignal(false);
-      }
+    const advance = () => {
+      if (cancelled) return;
+      if (sourceIndex + 1 < urls.length) setSourceIndex(sourceIndex + 1);
+      else setNoSignal(true);
     };
-    const stallTimer = window.setTimeout(
-      () => {
-        if (cancelled || visible) return;
-        if (resolvedSource && sourceIndex + 1 < orderedSources.length) {
-          setSourceIndex(sourceIndex + 1);
-        } else {
-          setNoSignal(true);
-        }
-      },
-      resolvedSource ? RESOLVED_SOURCE_BUDGET_MS : 25000
-    );
+    const stallTimer = window.setTimeout(advance, MINI_STALL_MS);
     const onPlaying = () => {
-      // playing NÃO desarma o prazo de fonte resolvida (stream preto
-      // também dispara playing); só fontes diretas o usam.
-      if (!resolvedSource) {
-        window.clearTimeout(stallTimer);
-        setNoSignal(false);
-      }
+      window.clearTimeout(stallTimer);
+      setNoSignal(false);
     };
+    const onError = () => advance();
     video.addEventListener('playing', onPlaying);
-    video.addEventListener('timeupdate', onTimeUpdate);
+    video.addEventListener('error', onError);
     try {
       // A URL do proxy pode terminar em `&ref=`/`&ua=` (fonte protegida):
       // testar o `.m3u8` na URL original, não na do proxy.
       const underlying = extractProxiedUrl(finalUrl) || finalUrl;
-      if (
-        (resolvedSource?.isHls || /\.m3u8(\?|$)/i.test(underlying)) &&
-        Hls.isSupported()
-      ) {
-        const hls = new Hls({
-          maxBufferLength: 15,
-          ...(resolvedSource ? RESOLVED_HLS_CONFIG : {}),
-        });
+      if (/\.m3u8(\?|$)/i.test(underlying) && Hls.isSupported()) {
+        const hls = new Hls({ maxBufferLength: 15 });
         hlsRef.current = hls;
         hls.loadSource(finalUrl);
         hls.attachMedia(video);
+        hls.on(Hls.Events.ERROR, (_e, data) => {
+          if (data.fatal && hlsRef.current === hls) advance();
+        });
       } else {
         video.src = finalUrl;
       }
@@ -190,13 +103,13 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
         }
       });
     } catch {
-      setNoSignal(true);
+      advance();
     }
     return () => {
       cancelled = true;
       window.clearTimeout(stallTimer);
       video.removeEventListener('playing', onPlaying);
-      video.removeEventListener('timeupdate', onTimeUpdate);
+      video.removeEventListener('error', onError);
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
@@ -228,38 +141,21 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
         </div>
       </div>
       <div className="relative bg-black aspect-video">
-        {isIframeChannel ? (
-          <iframe
-            src={url}
-            title={itemName(channel)}
-            className="w-full h-full border-0"
-            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="no-referrer"
-            onClick={onExpand}
-          />
-        ) : (
-          <video
-            ref={videoRef}
-            className="w-full h-full"
-            playsInline
-            autoPlay
-            muted={isMuted}
-            onClick={onExpand}
-          />
-        )}
-        {resolving && !isIframeChannel && (
-          <div className="absolute inset-0 bg-black/70 text-white text-xs font-semibold flex items-center justify-center px-4">
-            A ligar…
-          </div>
-        )}
-        {noSignal && !resolving && (
+        <video
+          ref={videoRef}
+          className="w-full h-full"
+          playsInline
+          autoPlay
+          muted={isMuted}
+          onClick={onExpand}
+        />
+        {noSignal && (
           <button
             type="button"
             onClick={onExpand}
             className="absolute inset-0 bg-black/70 text-white text-xs font-semibold px-4 cursor-pointer"
           >
-            Sem sinal desta fonte — toque para abrir o player e tentar outra fonte.
+            Sem sinal no mini player. Toque para abrir o player completo.
           </button>
         )}
       </div>

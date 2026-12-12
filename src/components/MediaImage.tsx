@@ -150,6 +150,22 @@ function resolveChannelEmblem(rawName: string): ChannelEmblemSpec {
   };
 }
 
+function hashHue(text: string): number {
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = ((hash << 5) - hash + text.charCodeAt(i)) >>> 0;
+  }
+  return hash % 360;
+}
+
+/**
+ * Capa 100% visual (1.4.0, como no SantsCine): capa gerada (gradiente
+ * determinístico + título + tipo) como BASE de todo card, imagem real
+ * por cima. Canal/rádio: logo sobre placa clara (logo escuro não some
+ * no fundo escuro; logo branco ganha contorno). Retry: original
+ * (http→https) → weserv → só a gerada. Nunca card vazio nem <img>
+ * quebrado.
+ */
 export const MediaImage: React.FC<MediaImageProps> = ({
   src,
   alt,
@@ -157,9 +173,6 @@ export const MediaImage: React.FC<MediaImageProps> = ({
   className = 'w-full h-full object-cover',
   fallbackClassName = 'w-7 h-7 text-[#687082]',
 }) => {
-  // Cadeia de tentativas antes do fallback: 0 = URL original (com http->
-  // https), 1 = mesma imagem via proxy images.weserv.nl (salva hosts que
-  // bloqueiam hotlinking), 2 = falhou tudo -> emblema/cartão de título.
   const [stage, setStage] = useState(0);
   const [failed, setFailed] = useState(false);
 
@@ -170,60 +183,66 @@ export const MediaImage: React.FC<MediaImageProps> = ({
 
   const directUrl = src ? upgradeImageUrlToHttps(src) : '';
   const currentUrl = stage === 0 ? directUrl : buildWeservUrl(directUrl);
-
   const handleError = () => {
     if (stage === 0) setStage(1);
     else setFailed(true);
   };
 
-  if (!src || failed) {
-    if (kind === 'canais') {
-      const emblem = resolveChannelEmblem(alt);
-      return (
-        <div
-          className={`w-full h-full max-w-[68px] max-h-[68px] aspect-square rounded-xl bg-gradient-to-br ${emblem.bg} border ${emblem.ring} flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] select-none overflow-hidden px-1`}
-          aria-hidden="true"
-        >
+  const label = alt.trim() || (kind === 'canais' ? 'Canal' : kind === 'series' ? 'Série' : 'Filme');
+  const hue = hashHue(label);
+  const emblem = kind === 'canais' ? resolveChannelEmblem(label) : null;
+  const showReal = Boolean(src) && !failed;
+  const containerSizing = /(^|\s)(h-|max-h-|aspect-)/.test(className) ? className : `w-full h-full ${className}`;
+
+  return (
+    <div className={`relative overflow-hidden ${containerSizing}`} aria-hidden={!showReal}>
+      {/* Capa gerada (base obrigatória) */}
+      <div
+        className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center select-none"
+        style={{
+          background: `linear-gradient(150deg, hsl(${hue},62%,30%), hsl(${(hue + 55) % 360},58%,16%) 60%, #080B16)`,
+        }}
+      >
+        {emblem ? (
           <span
-            className={`font-display font-extrabold tracking-tight leading-none text-center ${
-              emblem.abbr.length >= 4
-                ? 'text-[9px]'
-                : emblem.abbr.length === 3
-                  ? 'text-[10px]'
-                  : 'text-xs'
-            } ${emblem.accent}`}
+            className={`font-display font-extrabold tracking-tight leading-none ${emblem.accent} ${
+              emblem.abbr.length >= 4 ? 'text-sm' : 'text-lg'
+            }`}
           >
             {emblem.abbr}
           </span>
-        </div>
-      );
-    }
-    if (kind === 'filmes' || kind === 'series') {
-      const cleanLabel = alt.trim() || (kind === 'series' ? 'Série' : 'Filme');
-      return (
-        <div
-          className="w-full h-full bg-gradient-to-br from-[#17213B] via-[#11182A] to-[#080B16] flex flex-col items-center justify-center p-3 text-center relative overflow-hidden select-none"
-          aria-hidden="true"
-        >
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#286BFF] via-[#16D9C0] to-[#8B5CFF] opacity-75" />
-          <Film className="w-6 h-6 text-[#286BFF]/85 mb-2 shrink-0" />
-          <span className="font-display text-[11px] sm:text-xs font-bold text-[#F4F7FF] leading-snug line-clamp-3">
-            {cleanLabel}
-          </span>
-        </div>
-      );
-    }
-    return <Film className={fallbackClassName} aria-hidden="true" />;
-  }
-
-  return (
-    <img
-      src={currentUrl}
-      alt={alt}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      className={className}
-      onError={handleError}
-    />
+        ) : (
+          <Film className={fallbackClassName} aria-hidden="true" />
+        )}
+        <span className="font-display text-[11px] sm:text-xs font-bold text-[#F4F7FF] leading-snug line-clamp-3 mt-1.5 drop-shadow">
+          {label}
+        </span>
+        <span className="text-[9px] font-bold tracking-widest uppercase text-white/60 mt-1">
+          {kind === 'canais' ? 'Ao vivo' : kind === 'series' ? 'Série' : 'Filme'}
+        </span>
+      </div>
+      {showReal &&
+        (kind === 'canais' ? (
+          <div className="absolute inset-0 bg-gradient-to-br from-[#F4F7FF] to-[#D7DEEE] flex items-center justify-center p-3">
+            <img
+              src={currentUrl}
+              alt={alt}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="max-w-full max-h-full object-contain drop-shadow-[0_1px_2px_rgba(8,11,22,0.55)]"
+              onError={handleError}
+            />
+          </div>
+        ) : (
+          <img
+            src={currentUrl}
+            alt={alt}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-cover"
+            onError={handleError}
+          />
+        ))}
+    </div>
   );
 };

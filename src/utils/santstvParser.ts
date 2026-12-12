@@ -14,8 +14,8 @@
 
 import type { Category, MediaItem, SantsTVEpisode, StreamSource } from '../types/media';
 
-export const DEFAULT_SANTSTV_CHANNELS_URL = 'https://canais-saimo.pages.dev/';
-export const DEFAULT_SANTSTV_VOD_URL = 'https://filmes-saimo.pages.dev/';
+export const DEFAULT_SANTSTV_CHANNELS_URL = 'https://saimo-canais.pages.dev/';
+export const DEFAULT_SANTSTV_VOD_URL = 'https://saimo-filmes.pages.dev/';
 
 export function slugifyName(raw: string): string {
   return String(raw || '')

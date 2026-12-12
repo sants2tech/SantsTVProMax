@@ -1,11 +1,14 @@
 import React from 'react';
 import {
   Blocks,
+  Clapperboard,
   Clock,
+  Film,
   Heart,
   Home,
   Search,
   Settings,
+  Radio,
   Trophy,
   Tv,
   User as UserIcon,
@@ -22,6 +25,9 @@ interface HeaderNavProps {
 const PRIMARY_NAV: Array<{ view: NavView; label: string; icon: React.ReactNode }> = [
   { view: 'inicio', label: 'Início', icon: <Home className="w-[18px] h-[18px]" /> },
   { view: 'canais', label: 'Ao vivo', icon: <Tv className="w-[18px] h-[18px]" /> },
+  { view: 'filmes', label: 'Filmes', icon: <Film className="w-[18px] h-[18px]" /> },
+  { view: 'series', label: 'Séries', icon: <Clapperboard className="w-[18px] h-[18px]" /> },
+  { view: 'radios', label: 'Rádios', icon: <Radio className="w-[18px] h-[18px]" /> },
   { view: 'esportes', label: 'Futebol', icon: <Trophy className="w-[18px] h-[18px]" /> },
   { view: 'favoritos', label: 'Minha lista', icon: <Heart className="w-[18px] h-[18px]" /> },
   { view: 'historico', label: 'Histórico', icon: <Clock className="w-[18px] h-[18px]" /> },
@@ -33,7 +39,8 @@ const PRIMARY_NAV: Array<{ view: NavView; label: string; icon: React.ReactNode }
 const MOBILE_BOTTOM_NAV: Array<{ view: NavView; label: string; icon: React.ReactNode }> = [
   { view: 'inicio', label: 'Início', icon: <Home className="w-[18px] h-[18px]" /> },
   { view: 'canais', label: 'Ao vivo', icon: <Tv className="w-[18px] h-[18px]" /> },
-  { view: 'esportes', label: 'Futebol', icon: <Trophy className="w-[18px] h-[18px]" /> },
+  { view: 'filmes', label: 'Filmes', icon: <Film className="w-[18px] h-[18px]" /> },
+  { view: 'series', label: 'Séries', icon: <Clapperboard className="w-[18px] h-[18px]" /> },
   { view: 'favoritos', label: 'Minha lista', icon: <Heart className="w-[18px] h-[18px]" /> },
 ];
 

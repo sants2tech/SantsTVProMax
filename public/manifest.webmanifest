@@ -1,7 +1,7 @@
 {
   "name": "SantsTV Pro Max",
   "short_name": "Pro Max",
-  "description": "SantsTV Pro Max: 153 canais ao vivo (FuteMax) — esportes, TV aberta, documentários, notícias e infantil.",
+  "description": "SantsTV Pro Max: canais ao vivo, filmes, séries e rádios — esportes, TV aberta, documentários, notícias e infantil.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#080B16",

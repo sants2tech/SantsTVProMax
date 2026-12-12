@@ -1,11 +1,11 @@
 // ---------------------------------------------------------------------------
-// SantsTV Pro Max — acesso às fontes de catálogo (SantsTV, EmbedTV, addons)
+// SantsTV Pro Max — acesso às fontes de catálogo (lista Saimo, addons)
 // RECONSTRUÍDO (2026-12-08): este ficheiro veio com 0 bytes no export do
 // AI Studio. O que está aqui:
 //  - validateAndFetchStremioAddon / inspectKodiSourceUrl: a API exata que
 //    AddonsView.tsx importa (assinaturas e retornos inferidos do uso).
-//  - loadSantsTVCatalogs / fetchEmbedTvCatalogs: orquestração nova, construída
-//    sobre os utils intactos (santstvParser, iptvFallback, embedtv, epg).
+//  - A orquestração da lista Saimo vive em src/utils/saimoList.ts
+//    (loadSaimoCatalogs), sobre os fetchers daqui.
 //    Os nomes exatos dos ficheiros de shard VOD SantsTV não constam do
 //    export; o carregamento tenta vários candidatos e tolera falhas —
 //    ver comentários em fetchSantsTVVod.
@@ -15,11 +15,8 @@
 
 import type {
   CatalogMap,
-  CatalogSection,
-  ChannelDBRecord,
   EPGProgram,
   KodiAddonConfig,
-  ListSourcesConfig,
   MediaItem,
   SantsTVEpisode,
   StremioAddonConfig,
@@ -33,9 +30,8 @@ import {
   parseM3UPlaylist,
   parseStremioManifest,
 } from '../utils/addonManager';
-import { buildEmbedStreamSources, mapEmbedTVChannelsResponse, mapEmbedTVEventsResponse } from '../utils/embedtv';
+import { buildEmbedStreamSources } from '../utils/embedtv';
 import { normalizeChannelName, parseEPGJSON } from '../utils/epg';
-import { getFallbackChannels, getFallbackEvents, buildFallbackEPGMap } from '../utils/iptvFallback';
 import { buildRankedSources } from '../utils/catalog';
 import type { RawStremioStream } from '../utils/catalog';
 import {
@@ -69,6 +65,11 @@ const FETCH_TIMEOUT_MS = 12000;
 function cacheBusted(url: string): string {
   const sep = url.includes('?') ? '&' : '?';
   return `${url}${sep}v=${Math.floor(Date.now() / 300000)}`;
+}
+
+/** Texto de catálogo com balde de cache de 5 min (ver cacheBusted). */
+export async function fetchCatalogText(url: string): Promise<string> {
+  return fetchText(cacheBusted(url), 20000);
 }
 
 export async function fetchText(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<string> {
@@ -676,196 +677,10 @@ export async function fetchNixplayMovieFallback(
   return [];
 }
 
-// ---------------------------------------------------------------------------
-// EmbedTV (via /api/embedtv do servidor local ou das funções Vercel)
-// ---------------------------------------------------------------------------
-
-export interface EmbedTvResult {
-  channels: MediaItem[];
-  events: MediaItem[];
-  epg: Record<string, EPGProgram[]>;
-  errors: string[];
-}
-
-declare global {
-  interface Window {
-    __KAMUFLA_EMBEDTV_FALLBACK__?: { channels?: unknown; events?: unknown };
-  }
-}
-
-export async function fetchEmbedTvCatalogs(): Promise<EmbedTvResult> {
-  const errors: string[] = [];
-  let channels: MediaItem[] = [];
-  let events: MediaItem[] = [];
-  let epg: Record<string, EPGProgram[]> = {};
-
-  const fallback = typeof window !== 'undefined' ? window.__KAMUFLA_EMBEDTV_FALLBACK__ : undefined;
-  try {
-    const data = fallback?.channels ?? (await fetchJson('/api/embedtv/channels'));
-    if (data && typeof data === 'object' && '__upstreamUnavailable' in (data as Record<string, unknown>)) {
-      throw new Error(String((data as Record<string, unknown>).error || 'EmbedTV indisponível'));
-    }
-    const mapped = mapEmbedTVChannelsResponse(data);
-    channels = mapped.items;
-  } catch (err) {
-    errors.push(err instanceof Error ? err.message : String(err));
-  }
-  try {
-    const data = fallback?.events ?? (await fetchJson('/api/embedtv/events'));
-    if (data && typeof data === 'object' && '__upstreamUnavailable' in (data as Record<string, unknown>)) {
-      throw new Error(String((data as Record<string, unknown>).error || 'EmbedTV indisponível'));
-    }
-    events = mapEmbedTVEventsResponse(data);
-  } catch (err) {
-    errors.push(err instanceof Error ? err.message : String(err));
-  }
-  try {
-    const data = await fetchJson('/api/embedtv/epg_all');
-    if (data && typeof data === 'object' && '__upstreamUnavailable' in (data as Record<string, unknown>)) {
-      throw new Error(String((data as Record<string, unknown>).error || 'EmbedTV indisponível'));
-    }
-    epg = parseEPGJSON(data);
-  } catch (err) {
-    errors.push(err instanceof Error ? err.message : String(err));
-  }
-  return { channels, events, epg, errors };
-}
-
-// ---------------------------------------------------------------------------
-// Catálogo completo (SantsTV + EmbedTV + fallback local)
-// ---------------------------------------------------------------------------
-
-export interface LoadedCatalogs {
-  catalogs: CatalogMap;
-  epgMap: Record<string, EPGProgram[]>;
-  channelDB: Map<string, ChannelDBRecord>;
-  events: MediaItem[];
-  errors: string[];
-  loadedFrom: string[];
-}
-
-function emptySection(): CatalogSection {
-  return { categories: [], items: [], loaded: false, error: null };
-}
-
-/**
- * Catálogos vazios (nada carregado): usado quando a fonte da lista ativa
- * não é a SantsTV e não há conteúdo de addons — o utilizador escolheu
- * outra fonte, por isso o fallback local da SantsTV NÃO se aplica aqui
- * (nunca misturar a lista Saimo quando o utilizador escolheu outra).
- */
-export function emptyLoadedCatalogs(): LoadedCatalogs {
-  return {
-    catalogs: {
-      canais: { categories: [], items: [], loaded: true, error: null },
-      filmes: { categories: [], items: [], loaded: true, error: null },
-      series: { categories: [], items: [], loaded: true, error: null },
-      kids: { categories: [], items: [], loaded: true, error: null },
-    },
-    epgMap: {},
-    channelDB: new Map(),
-    events: [],
-    errors: [],
-    loadedFrom: [],
-  };
-}
-
-function mergeChannels(primary: MediaItem[], extra: MediaItem[]): MediaItem[] {
-  const seen = new Set(primary.map((i) => normalizeChannelName(i.name)));
-  const out = [...primary];
-  for (const item of extra) {
-    const key = normalizeChannelName(item.name);
-    if (key && !seen.has(key)) {
-      seen.add(key);
-      out.push(item);
-    }
-  }
-  return out;
-}
-
-export async function loadSantsTVCatalogs(
-  listSources: ListSourcesConfig
-): Promise<LoadedCatalogs> {
-  const errors: string[] = [];
-  const loadedFrom: string[] = [];
-
-  const [santstvChannels, santstvVod, santstvEpg, embedTv] = await Promise.all([
-    fetchSantsTVChannels(listSources.channelsUrl).catch((e) => {
-      errors.push(e instanceof Error ? e.message : String(e));
-      return { items: [], categories: [], sourceUrl: null, errors: [] as string[] };
-    }),
-    fetchSantsTVVod(listSources.vodUrl).catch((e) => {
-      errors.push(e instanceof Error ? e.message : String(e));
-      return { movies: [], series: [], categories: [], errors: [] as string[] };
-    }),
-    fetchSantsTVEpg(listSources.channelsUrl).catch(() => ({} as Record<string, EPGProgram[]>)),
-    fetchEmbedTvCatalogs().catch((e) => {
-      errors.push(e instanceof Error ? e.message : String(e));
-      return { channels: [], events: [], epg: {}, errors: [] as string[] };
-    }),
-  ]);
-
-  if (santstvChannels.items.length) loadedFrom.push('SantsTV (canais)');
-  if (santstvVod.movies.length || santstvVod.series.length) loadedFrom.push('SantsTV (VOD)');
-  if (embedTv.channels.length) loadedFrom.push('EmbedTV');
-
-  const channels = mergeChannels(santstvChannels.items, embedTv.channels);
-  const channelCategories = [
-    ...santstvChannels.categories,
-    ...embedTv.channels
-      .map((c) => c.category_name)
-      .filter((n, i, a): n is string => Boolean(n) && a.indexOf(n) === i)
-      .filter((n) => !santstvChannels.categories.some((c) => c.category_name === n))
-      .map((n) => ({ category_id: slugifyName(n), category_name: n, parent_id: 0 })),
-  ];
-
-  const epgMap: Record<string, EPGProgram[]> = { ...buildFallbackEPGMap(), ...santstvEpg, ...embedTv.epg };
-  const channelDB = new Map<string, ChannelDBRecord>();
-  for (const ch of channels) {
-    const id = String(ch.stream_id || ch.id || slugifyName(ch.name || ''));
-    channelDB.set(id, {
-      id,
-      name: ch.name || ch.title || '',
-      epg_id: ch.epg_slug,
-      aliases: ch.name ? [ch.name] : [],
-    });
-  }
-
-  const fallbackUsed = !channels.length;
-  const finalChannels = fallbackUsed ? getFallbackChannels().items : channels;
-  const finalCategories = fallbackUsed ? getFallbackChannels().categories : channelCategories;
-  if (fallbackUsed) loadedFrom.push('fallback local (SantsTV/EmbedTV sem resposta)');
-
-  const catalogs: CatalogMap = {
-    canais: {
-      categories: finalCategories,
-      items: finalChannels,
-      loaded: true,
-      error: fallbackUsed ? 'Listas remotas sem resposta; a usar canais de reserva.' : null,
-    },
-    filmes: {
-      categories: santstvVod.categories,
-      items: santstvVod.movies,
-      loaded: true,
-      error: santstvVod.movies.length ? null : 'Nenhum filme carregado do VOD SantsTV.',
-    },
-    series: {
-      categories: santstvVod.categories,
-      items: santstvVod.series,
-      loaded: true,
-      error: santstvVod.series.length ? null : 'Nenhuma série carregada do VOD SantsTV.',
-    },
-    kids: { categories: [], items: [], loaded: true, error: null },
-  };
-
-  return {
-    catalogs,
-    epgMap,
-    channelDB,
-    events: embedTv.events.length ? embedTv.events : getFallbackEvents(),
-    errors,
-    loadedFrom,
-  };
+/** Catálogos vazios (nada carregado), para fontes sem conteúdo. */
+export function emptyCatalogs(): CatalogMap {
+  const section = () => ({ categories: [], items: [], loaded: true, error: null });
+  return { canais: section(), filmes: section(), series: section(), kids: section() };
 }
 
 // ---------------------------------------------------------------------------
@@ -898,9 +713,7 @@ export function resolveItemSources(
     sources = item.santstv_sources.map((s, i) => ({
       ...s,
       label: s.label || `Fonte ${i + 1}`,
-      // Fontes 'iframe' (Pro Max / FuteMax) mantêm o kind: o PlayerModal
-      // mostra-as num <iframe> em vez de as tratar como vídeo direto.
-      kind: (s.kind === 'iframe' ? 'iframe' : 'video') as 'iframe' | 'video',
+      kind: 'video' as const,
     }));
   } else if (item.embed_players?.length || item.stream_url) {
     sources = buildEmbedStreamSources(item);

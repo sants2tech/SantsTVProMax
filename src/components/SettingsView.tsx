@@ -28,7 +28,8 @@ import { injectBridgeMetaIntoHtml } from '../utils/authBridge';
 import { categoryKey, isCategoryBlocked, itemBlockKey, itemId, itemName } from '../utils/catalog';
 import { simplifyCategoryLabel } from '../utils/iptvFallback';
 import type { ServerInfo } from '../utils/servers';
-import { normalizeListSourceKind } from '../services/storage';
+import { normalizeListSourceKind, normalizeSaimoSources } from '../services/storage';
+import type { SaimoSourcesConfig } from '../types/media';
 import { fetchText } from '../services/streamingApi';
 import { testXtreamConnection } from '../services/xtreamApi';
 import { parseM3uList } from '../utils/m3uParser';
@@ -129,6 +130,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const enabledStremio = stremioAddons.filter((a) => a.enabled);
   const enabledKodiPlaylists = kodiAddons.filter((a) => a.enabled && a.embeddedPlaylist);
+
+  const saimoSources = normalizeSaimoSources(listSources.saimoSources);
+  const toggleSaimoSource = (key: keyof SaimoSourcesConfig) => {
+    onSaveListSources({
+      ...listSources,
+      sourceKind: 'saimo',
+      saimoSources: { ...saimoSources, [key]: !saimoSources[key] },
+    });
+  };
 
   const selectSourceKind = (kind: ListSourceKind) => {
     const next: ListSourcesConfig = { ...listSources, sourceKind: kind };
@@ -395,19 +405,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <h2 className="font-display text-base font-bold text-white">Fonte da lista</h2>
             </div>
             <p className="text-xs text-[#8E9BB8] mb-4">
-              Escolha de onde vêm os canais — a lista local Rei dos Embeds (327 canais,
-              padrão do Pro Max), os addons Stremio, os addons Kodi, um painel
-              Xtream Codes ou uma lista m3u. Só a fonte escolhida é usada;
-              as outras não se misturam.
+              Escolha de onde vem o conteúdo — a lista Saimo (a mesma do
+              SantsCine: canais, rádios, filmes e séries, padrão do Pro
+              Max), os addons Stremio, os addons Kodi, um painel Xtream
+              Codes ou uma lista m3u. Só a fonte escolhida é usada; as
+              outras não se misturam.
             </p>
 
             <div className="space-y-2">
               {(
                 [
                   {
-                    kind: 'futemax',
-                    name: 'Rei dos Embeds — padrão',
-                    desc: '327 canais ao vivo da lista local Rei dos Embeds (sem EPG).',
+                    kind: 'saimo',
+                    name: 'Lista Saimo — padrão',
+                    desc: 'Canais, rádios, filmes e séries da mesma lista do SantsCine, ao vivo.',
                   },
                   {
                     kind: 'stremio',
@@ -458,15 +469,55 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </span>
                     </button>
 
-                    {selected && opt.kind === 'futemax' && (
+                    {selected && opt.kind === 'saimo' && (
                       <div className="px-3.5 pb-3.5 pt-1 space-y-2">
                         <p className="text-[11px] text-[#8E9BB8]">
-                          Lista local com 327 canais (Esportes, Variedades, Canais Abertos,
-                          Séries, Infantil, Filmes, Adulto, Notícias, 24 Horas,
-                          MiamiTV, Realitys, Desenhos, Documentários, Geral e
-                          Inglês). Sem guia EPG: a lista Rei dos Embeds não traz
-                          programação.
+                          A lista é buscada ao vivo a cada abertura. Ligue ou
+                          desligue cada parte — desligada, nem é baixada.
+                          Restritos (18+) começa desligado e, mesmo ligado,
+                          fica escondido até desbloquear no controle dos pais.
                         </p>
+                        {(
+                          [
+                            { key: 'canais', name: 'Canais', desc: 'Canais ao vivo (catálogo + reserva mesclados).' },
+                            { key: 'radios', name: 'Rádios', desc: 'Estações de rádio ao vivo.' },
+                            { key: 'vod', name: 'Filmes e Séries', desc: 'Catálogo de filmes e séries com capas.' },
+                            { key: 'restritos', name: 'Restritos (18+)', desc: 'Canais adultos. Desligado por padrão.' },
+                          ] as Array<{ key: keyof SaimoSourcesConfig; name: string; desc: string }>
+                        ).map((sub) => {
+                          const enabled = saimoSources[sub.key];
+                          return (
+                            <div
+                              key={sub.key}
+                              className="flex items-center justify-between gap-3 py-1.5"
+                            >
+                              <span className="min-w-0">
+                                <span className="block text-xs font-semibold text-white">
+                                  {sub.name}
+                                </span>
+                                <span className="block text-[11px] text-[#8E9BB8]">
+                                  {sub.desc} · {enabled ? 'Ligado' : 'Desligado'}
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={enabled}
+                                aria-label={`${sub.name}: ${enabled ? 'ligado' : 'desligado'}`}
+                                onClick={() => toggleSaimoSource(sub.key)}
+                                className={`w-12 h-7 rounded-full transition-colors p-1 shrink-0 cursor-pointer ${
+                                  enabled ? 'bg-[#286BFF]' : 'bg-white/15'
+                                }`}
+                              >
+                                <span
+                                  className={`block w-5 h-5 rounded-full bg-white transition-transform ${
+                                    enabled ? 'translate-x-5' : 'translate-x-0'
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
 

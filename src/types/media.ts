@@ -15,6 +15,7 @@ export type NavView =
   | 'canais'
   | 'filmes'
   | 'series'
+  | 'radios'
   | 'esportes'
   | 'favoritos'
   | 'historico'
@@ -27,8 +28,8 @@ export type NavView =
 export interface StreamSource {
   url: string;
   label?: string;
-  /** 'video' = URL reproduzível diretamente (m3u8/mp4/...); 'embed' = página a resolver; 'iframe' = página de embed que só toca num <iframe> (ex.: ReiDosEmbeds/FuteMax). */
-  kind?: 'video' | 'embed' | 'iframe';
+  /** 'video' = URL reproduzível diretamente (m3u8/mp4/...); 'embed' = página de onde o player extrai o stream. */
+  kind?: 'video' | 'embed';
   /** Cabeçalho Referer exigido por algumas fontes protegidas. */
   referer?: string;
   /** Idioma da fonte SantsTV ('dub' | 'leg'). */
@@ -39,21 +40,8 @@ export interface StreamSource {
   userAgent?: string;
   /** ClearKey DASH (KID:CHAVE hex) declarado na lista SantsTV. */
   clearKey?: string;
-  /**
-   * Slug rdembed de um canal só-embed (Pro Max 1.3.0): ao abrir, o
-   * player tenta primeiro /api/embed-resolve?slug= para tocar o HLS
-   * resolvido no próprio player (autoplay, sem popup); se falhar, esta
-   * fonte toca no iframe como antes. Só nos canais sem link direto.
-   */
-  resolveSlug?: string;
-  /** A URL é HLS mesmo sem terminar em .m3u8 (src resolvido do embed). */
+  /** A URL é HLS mesmo sem terminar em .m3u8. */
   isHls?: boolean;
-  /**
-   * Fonte HLS resolvida do embed (1.3.1): prazo duro de 12 s sem
-   * progresso real → próxima variante, sem repetir a mesma fonte
-   * (ver src/utils/resolvedFailover.ts).
-   */
-  resolvedEmbed?: boolean;
 }
 
 /** Um episódio de série resolvido a partir de um shard SantsTV. */
@@ -120,10 +108,6 @@ export interface MediaItem {
   santstv_shard?: string;
   /** Slug usado para casar o canal com o guia EPG. */
   epg_slug?: string;
-  /** SantsTV Pro Max — metadados da lista Rei dos Embeds (só nos canais da lista local). */
-  _futemaxStatus?: string;
-  _futemaxFonte?: string;
-  _futemaxPagina?: string;
   addon_id?: string;
   addon_name?: string;
   container_extension?: string;
@@ -195,16 +179,30 @@ export interface RecentChannel {
 export interface ListSourcesConfig {
   channelsUrl: string;
   vodUrl: string;
-  /** Fonte da lista ativa (padrão 'futemax' no Pro Max). */
+  /** Fonte da lista ativa (padrão 'saimo' no Pro Max 1.4.0). */
   sourceKind?: ListSourceKind;
+  /** Sub-fontes da lista Saimo ligadas/desligadas (Restritos nasce desligado). */
+  saimoSources?: SaimoSourcesConfig;
   /** Credenciais Xtream Codes (só quando sourceKind === 'xtream'). */
   xtream?: XtreamConfig;
   /** URL da lista m3u (só quando sourceKind === 'm3u'). */
   m3uUrl?: string;
 }
 
-/** Fonte de onde vêm canais/filmes/séries: lista Rei dos Embeds (padrão do Pro Max), addons Stremio, addons Kodi, Xtream Codes ou lista m3u. A lista Saimo não é fonte do Pro Max. */
-export type ListSourceKind = 'futemax' | 'stremio' | 'kodi' | 'xtream' | 'm3u';
+/** Fonte de onde vêm canais/filmes/séries: lista Saimo (padrão do Pro Max 1.4.0, a mesma do SantsCine), addons Stremio, addons Kodi, Xtream Codes ou lista m3u. */
+export type ListSourceKind = 'saimo' | 'stremio' | 'kodi' | 'xtream' | 'm3u';
+
+/** Interruptores das sub-fontes da lista Saimo. */
+export interface SaimoSourcesConfig {
+  /** catalogo.txt + canais.txt mesclados (deduplicados por nome). */
+  canais: boolean;
+  /** radios.txt. */
+  radios: boolean;
+  /** restritos.txt (18+) — desligado por padrão, nem é baixado desligado. */
+  restritos: boolean;
+  /** Filmes e séries (indice/categorias/shards/fichas). */
+  vod: boolean;
+}
 
 /** Credenciais de um painel Xtream Codes (guardadas só no dispositivo/conta do utilizador, nunca em código). */
 export interface XtreamConfig {

@@ -14,7 +14,7 @@ interface SearchViewProps {
   onToggleFavorite: (item: MediaItem, view: MediaKind) => void;
 }
 
-type SearchScope = 'all' | 'canais';
+type SearchScope = 'all' | 'canais' | 'filmes' | 'series';
 
 export const SearchView: React.FC<SearchViewProps> = ({
   query,
@@ -46,7 +46,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             Pesquisar
           </h1>
           <p className="text-xs text-[#8E9BB8] mt-0.5">
-            Encontre rapidamente canais ao vivo da lista Rei dos Embeds
+            Encontre rapidamente canais, filmes, séries e rádios da lista
           </p>
         </div>
 
@@ -61,8 +61,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
             autoFocus
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Digite o nome de um canal..."
-            aria-label="Buscar nos canais"
+            placeholder="Digite o nome de um canal, filme, série ou rádio..."
+            aria-label="Buscar na lista"
             className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#11182A] border border-white/[0.1] text-sm text-[#F4F7FF] placeholder:text-[#8E9BB8] focus:border-[#286BFF] outline-none transition-colors"
           />
           {query && (
@@ -82,6 +82,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
             [
               ['all', 'Tudo'],
               ['canais', 'Ao vivo'],
+              ['filmes', 'Filmes'],
+              ['series', 'Séries'],
             ] as const
           ).map(([val, label]) => (
             <button
@@ -104,7 +106,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto sants-scroll px-4 sm:px-6 lg:px-8 py-5">
         {!query.trim() ? (
           <div className="py-16 px-4 text-center rounded-2xl bg-[#11182A] border border-white/[0.07] text-[#8E9BB8] text-sm">
-            Comece a digitar acima para pesquisar nos canais Rei dos Embeds.
+            Comece a digitar acima para pesquisar canais, filmes, séries e rádios.
           </div>
         ) : !scopedResults.length ? (
           <div className="py-16 px-4 text-center rounded-2xl bg-[#11182A] border border-white/[0.07] text-[#8E9BB8] text-sm">

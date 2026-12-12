@@ -263,7 +263,7 @@ export const AddonsView: React.FC<AddonsViewProps> = ({
             }`}
           >
             <Tv className="w-3.5 h-3.5" />
-            <span>Lista Rei dos Embeds</span>
+            <span>Lista Saimo</span>
           </button>
 
           <button
@@ -320,27 +320,25 @@ export const AddonsView: React.FC<AddonsViewProps> = ({
             </div>
           )}
 
-          {/* TAB 1: LISTA REI DOS EMBEDS (padrão do Pro Max, local) */}
+          {/* TAB 1: LISTA SAIMO (padrão do Pro Max, ao vivo) */}
           {activeTab === 'listas' && (
             <div className="p-5 rounded-2xl bg-[#11182A] border border-white/[0.08] space-y-4">
               <div>
                 <h2 className="font-display text-base font-bold text-white">
-                  Lista Rei dos Embeds — 327 canais ao vivo
+                  Lista Saimo — canais, rádios, filmes e séries
                 </h2>
                 <p className="text-xs text-[#8E9BB8] mt-1">
-                  Lista local do app (public/reidosembeds-channels.json), snapshot de
-                  2026-12-10 de reidosembeds.lat. Sem EPG e sem filmes/séries em VOD:
-                  o Pro Max é só canais ao vivo.
+                  A mesma lista do SantsCine, buscada ao vivo a cada abertura
+                  (sem snapshot guardado no app): canais ao vivo com fontes de
+                  reserva, rádios, filmes e séries com capas.
                 </p>
               </div>
               <p className="text-xs text-[#C8D2EA] leading-relaxed">
-                Categorias: Esportes, Variedades, Canais Abertos, Séries, Infantil,
-                Filmes, Adulto, Notícias, 24 Horas, MiamiTV, Realitys, Desenhos,
-                Documentários, Geral e Inglês. Cada canal abre o embed
-                ReiDosEmbeds no player — não há seletor de Fonte/Opções dentro
-                do embed. Os 5 canais que falharam no teste de 2026-12-10
-                (A&E, Globo SP, Premiere 1, SporTV e CNN Brasil) continuam na
-                lista e podem voltar a funcionar.
+                Cada parte liga e desliga em Configurações › Fonte da lista:
+                Canais, Rádios, Filmes e Séries e Restritos (18+, desligado
+                por padrão). Tocar num canal ou rádio abre o player em tela
+                cheia direto, com troca automática para a próxima fonte se
+                uma falhar.
               </p>
             </div>
           )}

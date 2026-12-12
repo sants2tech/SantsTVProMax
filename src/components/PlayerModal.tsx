@@ -85,19 +85,7 @@ import {
   type AudioProbe,
 } from '../utils/audioSilence';
 import { startVideoPlayback } from '../utils/videoAutoplay';
-import {
-  embedResolveSlugFor,
-  resolveEmbedSingleFlight,
-} from '../utils/embedResolve';
 import { serverKeyForSource } from '../utils/servers';
-import {
-  RESOLVED_HLS_CONFIG,
-  RESOLVED_SOURCE_BUDGET_MS,
-  hasVisibleFrame,
-  isResolvedEmbedSource,
-  resolvedAdvanceDecision,
-  tryingSourceStatus,
-} from '../utils/resolvedFailover';
 import { MediaImage } from './MediaImage';
 import { LiveTVGuide } from './LiveTVGuide';
 
@@ -216,7 +204,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const [sourceIndex, setSourceIndex] = useState(0);
-  const [isIframeSource, setIsIframeSource] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isStalled, setIsStalled] = useState(false);
   const [resolvingEmbed, setResolvingEmbed] = useState(false);
@@ -255,9 +242,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   // watchdog geral: este é adiado pela repetição da mesma fonte e
   // pelos retries internos do hls.js (Band BA ~90 s, A Fazenda presa
   // na fonte 1 no teste de 2026-12-11).
-  const resolvedDeadlineRef = useRef<number | null>(null);
   const realProgressRef = useRef(false);
-  const lastFrameSampleRef = useRef(0);
   const loadSourceRef = useRef<
     ((index: number, viaProxy?: boolean, listOverride?: StreamSource[]) => Promise<void>) | null
   >(null);
@@ -284,13 +269,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
   // Refs para a verificação assíncrona de silêncio não ler estado velho.
   const sourceIndexRef = useRef(0);
-  // 1.2.1 — queda para o embed: quando o avanço automático esgota as
-  // fontes diretas (.m3u8) e cai no iframe, o utilizador vê o embed sem
-  // saber porquê (no reteste 2026-12-11 a Globo SP apareceu na "Fonte 4
-  // de 4" como se abrisse no embed por defeito — na verdade abriu na
-  // Fonte 1 direta e avançou sozinha depois de as 3 diretas falharem
-  // naquele navegador). A flag faz o iframe mostrar o motivo.
-  const embedFallbackRef = useRef(false);
   const audioTracksRef = useRef<PlayerTrack[]>([]);
   const selectedAudioTrackRef = useRef(-1);
   const effectiveSourcesRef = useRef<StreamSource[]>([]);
@@ -329,35 +307,12 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
 
   const isLive = view === 'canais';
   const rawSources = episodeSources?.length ? episodeSources : sources;
-  // 1.3.0 — fontes HLS resolvidas do embed só-embed (via
-  // /api/embed-resolve, frescas a cada abertura): entram ANTES do
-  // iframe, que fica como fallback. Vazio até a resolução responder
-  // (e para sempre, se ela falhar — aí toca o iframe como antes).
-  // Guardadas com a chave do item: ao trocar de canal (zapping), as
-  // resolvidas do canal anterior nunca entram na lista do novo.
-  const [resolvedState, setResolvedState] = useState<{
-    key: string;
-    sources: StreamSource[];
-  } | null>(null);
-  const resolvedKey = `${view}:${itemId(item)}`;
-  const resolvedSources =
-    resolvedState && resolvedState.key === resolvedKey ? resolvedState.sources : [];
   // Fontes que já apontam para o placeholder de bloqueio nunca chegam
   // a ser tentadas: não há vídeo nenhum nelas, só o clip de bloqueio.
   const effectiveSources = useMemo(
-    () =>
-      // 1.3.2: depois da corrida, resolvedSources JÁ é a lista completa
-      // ordenada (provadas → iframe → restantes); juntar as cruas outra
-      // vez duplicava o iframe e desfazia o limite de tentativas.
-      resolvedSources.length
-        ? resolvedSources
-        : rawSources.filter((s) => !isBlockedPlaceholderUrl(s.url)),
-    [rawSources, resolvedSources]
+    () => rawSources.filter((s) => !isBlockedPlaceholderUrl(s.url)),
+    [rawSources]
   );
-  // Todas as fontes do título já vinham como placeholder de bloqueio
-  // (URL no host do fornecedor ou a terminar em bloqueado.mp4): o filtro
-  // acima removeu-as a todas. O proxy também rejeita estas fontes com
-  // 502 — é ele que deteta o bloqueio na URL final (depois dos redirects).
   const allBlocked = rawSources.length > 0 && effectiveSources.length === 0;
   const currentSource = effectiveSources[sourceIndex] || effectiveSources[0];
   useEffect(() => {
@@ -444,13 +399,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     if (stallTimerRef.current !== null) {
       window.clearInterval(stallTimerRef.current);
       stallTimerRef.current = null;
-    }
-  }, []);
-
-  const clearResolvedDeadline = useCallback(() => {
-    if (resolvedDeadlineRef.current !== null) {
-      window.clearTimeout(resolvedDeadlineRef.current);
-      resolvedDeadlineRef.current = null;
     }
   }, []);
 
@@ -565,7 +513,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
    */
   const canTryProxy = useCallback((source: StreamSource | undefined): boolean => {
     if (!source) return false;
-    return isHttpsUrl(source.url) && !needsProxyForSource(source) && !source.resolvedEmbed;
+    return isHttpsUrl(source.url) && !needsProxyForSource(source);
   }, []);
 
   /**
@@ -646,50 +594,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       // refletida no estado quando a abertura chama loadSource(0).
       const source = (listOverride ?? effectiveSources)[index];
       if (!video || !source) return;
-      // --- Fonte iframe (Pro Max / FuteMax: embeds ReiDosEmbeds) -----------
-      // Desde 1.3.0 os canais só-embed tentam primeiro resolver para HLS
-      // via /api/embed-resolve (ver efeito de abertura); este iframe é o
-      // fallback quando a resolução/reprodução falha — e a fonte normal
-      // dos embeds alternativos. Sem watchdog
-      // de vídeo aqui: o iframe não expõe currentTime/pausa; o utilizador
-      // troca de fonte no seletor do player.
-      // NUNCA pôr `sandbox` neste iframe: a página do rdembed deteta
-      // sandbox (window.frameElement.hasAttribute('sandbox')) e
-      // redireciona-se para /sanbox.php → o diretório "Rei dos Embeds"
-      // (reidosembeds.lat), em vez do canal. Verificado em 2026-12-10
-      // no HTML do embed (função detectSandbox) e no /sanbox.php, que
-      // devolve o diretório. Sem sandbox o canal abre direto, como
-      // abre numa aba nova e como o FuteMax o incorpora. O iframe
-      // interno do embed já traz os seus próprios `allow`/`referrerpolicy`.
-      if (source.kind === 'iframe') {
-        disarmWatchdog();
-        clearResolvedDeadline();
-        clearFailureTimers();
-        // 1.3.4 — fallback é SÓ o iframe exterior sem sandbox (o que
-        // tocava no aparelho em 1.1.0, com um toque no play). O
-        // fallback __play sandboxed deu "404 Not Found" no aparelho
-        // (Globo AL/ESPN, reteste 1.3.3) e o token __play é de uso
-        // único — qualquer remontagem do iframe o consome outra vez.
-        setIsIframeSource(true);
-        setIsStalled(false);
-        setMutedAutoplay(false);
-        setNeedsGesture(false);
-        setAudioNotice(null);
-        // Queda automática das diretas (ver embedFallbackRef): dizer o
-        // motivo. Troca manual para o embed não mostra o aviso.
-        setStatus(
-          embedFallbackRef.current
-            ? 'A abrir o player do canal… Toque no play para iniciar.'
-            : 'A carregar player…'
-        );
-        embedFallbackRef.current = false;
-        startedRef.current = true;
-        openedAtRef.current = Date.now();
-        setIsPlaying(true);
-        return;
-      }
-      setIsIframeSource(false);
-      embedFallbackRef.current = false;
       disarmWatchdog();
       clearFailureTimers();
       // Nova tentativa da fonte: se o índice mudou, reinicia o contador
@@ -713,13 +617,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         window.clearTimeout(audioNoticeTimerRef.current);
         audioNoticeTimerRef.current = null;
       }
-      // Failover entre variantes resolvidas: dizer em que fonte vai
-      // ("A tentar fonte 2 de 9…") em vez de um "A ligar…" eterno.
-      setStatus(
-        isResolvedEmbedSource(source) && index > 0
-          ? tryingSourceStatus(index, (listOverride ?? effectiveSources).length)
-          : 'A ligar…'
-      );
+      setStatus(index > 0 ? `A tentar fonte ${index + 1} de ${(listOverride ?? effectiveSources).length}…` : 'A ligar…');
       realProgressRef.current = false;
       startedRef.current = false;
       openedAtRef.current = Date.now();
@@ -736,41 +634,11 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         hlsRef.current.destroy();
         hlsRef.current = null;
       }
-      // O watchdog arma-se JÁ aqui, antes da resolução do embed e antes
-      // de video.play(): um play() que fica pendurado (stream lento) ou
-      // uma resolução que nunca responde não pode deixar o player sem
+      // O watchdog arma-se JÁ aqui, antes de video.play(): um play()
+      // que fica pendurado (stream lento) não pode deixar o player sem
       // watchdog — era assim que o VOD ficava preso em "A ligar…".
-      // Fonte resolvida: orçamento de 12 s (não os 25 s gerais) E um
-      // prazo duro próprio — sem progresso real ao fim de 12 s avança
-      // já para a próxima variante, sem repetir esta fonte nem passar
-      // pelo proxy; esgotadas as resolvidas, cai no iframe embed com
-      // o aviso. O prazo não é reposto por retries do hls.js nem por
-      // um play() silenciado que resolve sem imagem.
-      armWatchdog(isResolvedEmbedSource(source) ? RESOLVED_SOURCE_BUDGET_MS : STALL_TIMEOUT_MS);
-      clearResolvedDeadline();
-      if (isResolvedEmbedSource(source)) {
-        const list = listOverride ?? effectiveSourcesRef.current;
-        const startedAt = Date.now();
-        resolvedDeadlineRef.current = window.setTimeout(() => {
-          resolvedDeadlineRef.current = null;
-          if (index !== sourceIndexRef.current) return;
-          const decision = resolvedAdvanceDecision({
-            index,
-            total: list.length,
-            elapsedMs: Date.now() - startedAt,
-            hasRealProgress: realProgressRef.current,
-          });
-          if (decision.action === 'next' && decision.nextIndex !== null) {
-            const next = decision.nextIndex;
-            if (list[next]?.kind === 'iframe') embedFallbackRef.current = true;
-            setSourceIndex(next);
-            void loadSourceRef.current?.(next, false, list);
-          } else if (decision.action === 'exhausted') {
-            setIsStalled(true);
-            setStatus('Sem sinal desta fonte.');
-          }
-        }, RESOLVED_SOURCE_BUDGET_MS);
-      }
+      // Sem imagem em STALL_TIMEOUT_MS, avança para a próxima fonte.
+      armWatchdog(STALL_TIMEOUT_MS);
 
       let playUrl = source.url;
       if (source.kind === 'embed') {
@@ -843,10 +711,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           // carregador padrão — o proxy já reescreve os segmentos.
           const hls = new Hls({
             maxBufferLength: 30,
-            // Fonte resolvida: retries curtos — o erro fatal tem de
-            // chegar dentro do orçamento de 12 s, não depois de ~1 min
-            // de retries internos do hls.js.
-            ...(isResolvedEmbedSource(source) ? RESOLVED_HLS_CONFIG : {}),
             ...(viaProxy ? {} : { loader: makeNestedPathLoader(playUrl) }),
           });
           hlsRef.current = hls;
@@ -905,7 +769,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       armWatchdog,
       checkAudioSilence,
       clearFailureTimers,
-      clearResolvedDeadline,
       disarmWatchdog,
       effectiveSources,
       refreshTracks,
@@ -943,20 +806,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         return;
       }
       failureHandledRef.current = { index, attempt: attempt.attempt };
-      // Fonte resolvida que falha: NÃO repetir a mesma variante (era
-      // metade do atraso da Band BA) — avançar já para a próxima, ou
-      // cair no iframe embed / cartão se não houver mais fontes.
-      if (isResolvedEmbedSource(effectiveSources[index])) {
-        clearResolvedDeadline();
-        if (index + 1 < effectiveSources.length) {
-          setStatus(tryingSourceStatus(index + 1, effectiveSources.length));
-          setIsStalled(true);
-        } else {
-          setIsStalled(true);
-          setStatus('Erro ao carregar o fluxo.');
-        }
-        return;
-      }
       if (attempt.index !== index || !attempt.retried) {
         attemptRef.current = {
           index,
@@ -998,7 +847,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         showCard();
       }
     },
-    [canTryProxy, clearResolvedDeadline, effectiveSources, loadSource, sourceIndex]
+    [canTryProxy, effectiveSources, loadSource, sourceIndex]
   );
 
   useEffect(() => {
@@ -1023,55 +872,9 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     setSourceIndex(0);
     setOverlay('none');
     showControls(6000);
-    // 1.3.0 — canal só-embed: resolver o embed para HLS ANTES de
-    // mostrar o iframe, para tocar no próprio player com autoplay e
-    // sem o popup do embed. Resolução fresca a cada abertura (tokens
-    // de ~10 min; nunca cachear). Se falhar (erro/timeout/sem fontes),
-    // cai para o iframe atual — o comportamento de sempre. Canais com
-    // link direto não passam por aqui (direto primeiro, como antes).
-    setResolvedState(null);
-    const slug = embedResolveSlugFor(effectiveSourcesRef.current);
-    let cancelled = false;
-    if (slug) {
-      setResolvingEmbed(true);
-      setIsIframeSource(false);
-      setIsStalled(false);
-      setStatus('A ligar…');
-      void (async () => {
-        try {
-          // 1.3.4 híbrido: refs do servidor + POST final neste
-          // navegador (IP do utilizador — src/segmentos ligados a esse
-          // IP, como no embed real). Single-flight: efeito duplo ou
-          // mini+fullscreen não consomem tokens duas vezes. Prazos:
-          // refs 6 s + POST 4 s; falhar = iframe exterior JÁ.
-          const resolved = await resolveEmbedSingleFlight(slug);
-          if (cancelled) return;
-          if (resolved.length) {
-            const raw = effectiveSourcesRef.current;
-            const ordered = [...resolved, ...raw];
-            effectiveSourcesRef.current = ordered;
-            setResolvedState({ key: resolvedKey, sources: ordered });
-            setSourceIndex(0);
-            void loadSource(0, false, ordered);
-            return;
-          }
-          throw new Error('sem fontes resolvidas no navegador');
-        } catch {
-          if (!cancelled) {
-            embedFallbackRef.current = true;
-            void loadSource(0);
-          }
-        } finally {
-          if (!cancelled) setResolvingEmbed(false);
-        }
-      })();
-    } else {
-      void loadSource(0);
-    }
+    void loadSource(0);
     return () => {
-      cancelled = true;
       disarmWatchdog();
-      clearResolvedDeadline();
       clearFailureTimers();
       if (hlsRef.current) {
         hlsRef.current.destroy();
@@ -1095,14 +898,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     }
     if (sourceIndex + 1 < effectiveSources.length) {
       const next = sourceIndex + 1;
-      if (isResolvedEmbedSource(effectiveSources[next])) {
-        setStatus(tryingSourceStatus(next, effectiveSources.length));
-      }
-      // Queda para o embed depois de as diretas falharem: marcar, para
-      // o iframe dizer o motivo em vez de "A carregar player…".
-      if (effectiveSources[next]?.kind === 'iframe' && source?.kind === 'video') {
-        embedFallbackRef.current = true;
-      }
       setSourceIndex(next);
       void loadSource(next);
     }
@@ -1122,8 +917,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   const switchSource = useCallback(
     (index: number) => {
       if (index < 0 || index >= effectiveSources.length) return;
-      // Troca manual: não é queda automática, por isso não há aviso.
-      embedFallbackRef.current = false;
       setSourceIndex(index);
       setOverlay('none');
       void loadSource(index);
@@ -1432,30 +1225,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     setCurrentTime(video.currentTime);
     setDuration(video.duration || 0);
     if (video.currentTime > 0.5) {
-      // 1.3.2 — progresso real de uma fonte RESOLVIDA é um fotograma
-      // VISÍVEL não-preto, não currentTime a avançar: um stream preto
-      // que avança (A Fazenda fonte 7, >90 s presa no reteste
-      // 2026-12-11) marcava progresso, limpava o prazo duro e
-      // satisfazia o watchdog para sempre. Amostrar no máximo 2×/s;
-      // só o fotograma visível limpa o prazo e rearma o watchdog com
-      // o orçamento normal de paragem. Fontes não-resolvidas mantêm
-      // o comportamento anterior.
-      const current = effectiveSourcesRef.current[sourceIndexRef.current];
-      if (isResolvedEmbedSource(current) && !realProgressRef.current) {
-        const now = Date.now();
-        if (now - lastFrameSampleRef.current >= 500) {
-          lastFrameSampleRef.current = now;
-          if (hasVisibleFrame(video)) {
-            realProgressRef.current = true;
-            clearResolvedDeadline();
-            armWatchdog(STALL_TIMEOUT_MS);
-            if (!startedRef.current) {
-              startedRef.current = true;
-              setStatus('');
-            }
-          }
-        }
-      } else if (!isResolvedEmbedSource(current) && !startedRef.current) {
+      if (!startedRef.current) {
         startedRef.current = true;
         setStatus('');
       }
@@ -1506,7 +1276,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     >
       <video
         ref={videoRef}
-        className={`absolute inset-0 w-full h-full object-contain bg-black ${isIframeSource ? 'hidden' : ''}`}
+        className="absolute inset-0 w-full h-full object-contain bg-black"
         controls={false}
         playsInline
         autoPlay
@@ -1533,33 +1303,9 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         }}
       />
 
-      {/* Fonte iframe (Pro Max / FuteMax): o embed toca aqui, SEM sandbox.
-          A sandbox faz o rdembed redirecionar para o diretório
-          "Rei dos Embeds" em vez do canal (ver comentário em loadSource). */}
-      {isIframeSource && currentSource && (
-        <iframe
-          src={currentSource.url}
-          title={title}
-          className="absolute inset-0 w-full h-full bg-black border-0"
-          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-          allowFullScreen
-          referrerPolicy="no-referrer"
-          onLoad={() => {
-            setStatus('Player do canal aberto — toque no play para iniciar.');
-            setIsPlaying(true);
-          }}
-        />
-      )}
-
-      {/* Botão "Fechar player" SEMPRE visível, em qualquer fonte (1.2.0):
-          antes só existia para fontes iframe. Nas fontes diretas (.m3u8)
-          o fechar vivia na barra superior do HUD, que se esconde após 4 s
-          — e nas fontes iframe os toques dentro do iframe nunca chegam ao
-          contentor, por isso o HUD não volta e o utilizador ficava preso
-          (reteste 2026-12-10: foi preciso recarregar a página para sair).
-          z-30, fora do HUD, acima do <video> e do <iframe>; a barra
-          superior tem padding à esquerda para o título não ficar por
-          baixo dele. */}
+      {/* Botão "Fechar player" SEMPRE visível (1.2.0): o fechar da barra
+          superior do HUD esconde-se após 4 s; este fica z-30, fora do
+          HUD, acima do <video>. */}
       <button
         type="button"
         onClick={(e) => {
@@ -1572,28 +1318,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         <X className="w-4 h-4" />
         <span>Fechar</span>
       </button>
-
-      {/* Botão "Fontes" sempre visível em fontes iframe: os toques e o
-          movimento do rato dentro do iframe vão para o documento do
-          embed e nunca chegam ao contentor do player, por isso o HUD
-          esconde-se após 4 s e o botão "Troca de fonte" da barra de
-          controlo fica inalcançável. Este botão (z-30, fora do HUD)
-          abre o seletor de fontes do Pro Max mesmo com o HUD escondido. */}
-      {isIframeSource && effectiveSources.length > 1 && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setOverlay((o) => (o === 'sources' ? 'none' : 'sources'));
-            showControls();
-          }}
-          aria-label={`Troca de fonte (Fonte ${sourceIndex + 1} de ${effectiveSources.length})`}
-          className="absolute top-4 right-4 z-30 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#0B1220]/85 backdrop-blur border border-white/15 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-[#286BFF]"
-        >
-          <Layers className="w-5 h-5" />
-          <span>Fontes</span>
-        </button>
-      )}
 
       {/* Indicador de arranque / resolução de embed */}
       {!startedRef.current && !isStalled && (
@@ -1626,15 +1350,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       {audioNotice && !isStalled && (
         <div className="absolute bottom-24 inset-x-0 z-20 flex justify-center pointer-events-none">
           <div className="text-sm text-white/90 bg-black/60 px-4 py-2 rounded-full">{audioNotice}</div>
-        </div>
-      )}
-
-      {/* Fonte iframe: a variante ("Fonte") escolhe-se dentro do player do embed. */}
-      {isIframeSource && !isStalled && (
-        <div className="absolute bottom-24 inset-x-0 z-20 flex justify-center pointer-events-none">
-          <div className="text-xs text-white/90 bg-black/60 px-4 py-2 rounded-full">
-            Player externo — escolha a Fonte dentro do player
-          </div>
         </div>
       )}
 

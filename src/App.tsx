@@ -6,7 +6,7 @@
 // SportsView, HistoryView, ProfileView, SettingsView, AddonsView,
 // AuthGate, AuthBridgeView) e dos serviços intactos (firestoreUser,
 // storage, addonManager, catalog, epg, iptvFallback).
-// Dados: só catálogo real (lista local Rei dos Embeds + addons do utilizador); zero
+// Dados: só catálogo real (lista Saimo ao vivo + addons do utilizador); zero
 // addons pré-instalados; nada de títulos/posters fictícios do PDF de design.
 // ---------------------------------------------------------------------------
 
@@ -16,7 +16,6 @@ import { auth } from './firebase';
 import type {
   CatalogMap,
   Category,
-  ChannelDBRecord,
   EPGProgram,
   EPGResult,
   KodiAddonConfig,
@@ -78,8 +77,11 @@ import {
   store,
 } from './services/storage';
 import {
-  emptyLoadedCatalogs,
+  emptyCatalogs,
+  fetchCatalogText,
   fetchFichasEntry,
+  fetchSantsTVEpg,
+  fetchSantsTVVod,
   fetchSantsTVSeriesEpisodesFor,
   fetchStremioJson,
   fetchStremioMetaEpisodes,
@@ -136,7 +138,7 @@ import {
   saveDisabledServers,
   type ServerInfo,
 } from './utils/servers';
-import { loadFutemaxCatalog } from './utils/futemax';
+import { loadSaimoCatalogs, RADIOS_CATEGORY_ID } from './utils/saimoList';
 import {
   clearSeriesResume,
   episodeLabel,
@@ -226,7 +228,7 @@ export default function App(): React.ReactElement {
     // interruptor do addon inteiro. Só entram os addons da fonte ativa.
     const kind = normalizeListSourceKind(listSources.sourceKind);
     const addonKinds: Array<'stremio' | 'kodi'> =
-      kind === 'stremio' ? ['stremio'] : kind === 'kodi' ? ['kodi'] : kind === 'futemax' ? ['stremio', 'kodi'] : [];
+      kind === 'stremio' ? ['stremio'] : kind === 'kodi' ? ['kodi'] : kind === 'saimo' ? ['stremio', 'kodi'] : [];
     const addonServers = deriveAddonServers(items, [
       ...(addonKinds.includes('stremio')
         ? stremioAddons
@@ -363,10 +365,12 @@ export default function App(): React.ReactElement {
   }, []);
 
   // --- Catálogos -------------------------------------------------------------
-  // Fonte da lista ativa (Configurações › Fonte da lista): 'futemax'
-  // (padrão do Pro Max) usa a lista local Rei dos Embeds de 327 canais, sem EPG
-  // e sem VOD; os addons do utilizador misturam-se por cima. Qualquer
-  // outra fonte SUBSTITUI a lista Rei dos Embeds — o conteúdo vem SÓ dessa fonte.
+  // Fonte da lista ativa (Configurações › Fonte da lista): 'saimo'
+  // (padrão do Pro Max 1.4.0) usa a mesma lista do SantsCine, buscada
+  // ao vivo — canais, rádios, restritos (desligado) e filmes/séries,
+  // cada sub-fonte ligável/desligável; os addons do utilizador
+  // misturam-se por cima. Qualquer outra fonte SUBSTITUI a lista
+  // Saimo — o conteúdo vem SÓ dessa fonte.
   const reloadCatalogs = useCallback(async () => {
     setLoadingCatalogs(true);
     try {
@@ -378,7 +382,7 @@ export default function App(): React.ReactElement {
         if (!isXtreamConfigured(cfg)) {
           const msg =
             'Xtream Codes sem configuração. Informe o servidor, o usuário e a senha em Configurações › Fonte da lista.';
-          setCatalogs(withSectionErrors(emptyLoadedCatalogs().catalogs, msg));
+          setCatalogs(withSectionErrors(emptyCatalogs(), msg));
           setEpgMap({});
           setEvents([]);
           setCatalogError(msg);
@@ -419,7 +423,7 @@ export default function App(): React.ReactElement {
         if (!url) {
           const msg =
             'Lista m3u sem URL. Informe a URL da lista em Configurações › Fonte da lista.';
-          setCatalogs(withSectionErrors(emptyLoadedCatalogs().catalogs, msg));
+          setCatalogs(withSectionErrors(emptyCatalogs(), msg));
           setEpgMap({});
           setEvents([]);
           setCatalogError(msg);
@@ -445,45 +449,36 @@ export default function App(): React.ReactElement {
         return;
       }
 
-      // --- Rei dos Embeds (padrão) / Addons Stremio / Addons Kodi -------------
-      // Com a fonte ativa em 'stremio' ou 'kodi', a lista Rei dos Embeds nem é carregada:
-      // o conteúdo vem só dos addons escolhidos. A lista Saimo não é fonte
-      // do Pro Max e nunca é carregada aqui.
-      let loaded = emptyLoadedCatalogs();
-      if (kind === 'futemax') {
+      // --- Lista Saimo (padrão) / Addons Stremio / Addons Kodi --------------
+      // Com a fonte ativa em 'stremio' ou 'kodi', a lista Saimo nem é
+      // carregada: o conteúdo vem só dos addons escolhidos.
+      let loaded: {
+        catalogs: CatalogMap;
+        epgMap: Record<string, EPGProgram[]>;
+        events: MediaItem[];
+        errors: string[];
+      } = { catalogs: emptyCatalogs(), epgMap: {}, events: [], errors: [] };
+      if (kind === 'saimo') {
         try {
-          const futemax = await loadFutemaxCatalog();
-          const channelDB = new Map<string, ChannelDBRecord>();
-          for (const ch of futemax.items) {
-            const id = String(ch.stream_id || ch.id || '');
-            channelDB.set(id, { id, name: ch.name || ch.title || '', aliases: ch.name ? [ch.name] : [] });
-          }
+          const saimo = await loadSaimoCatalogs(
+            listSources.saimoSources,
+            listSources.channelsUrl,
+            listSources.vodUrl,
+            {
+              fetchText: fetchCatalogText,
+              fetchVod: fetchSantsTVVod,
+              fetchEpg: fetchSantsTVEpg,
+            }
+          );
           loaded = {
-            catalogs: {
-              canais: { categories: futemax.categories, items: futemax.items, loaded: true, error: null },
-              filmes: {
-                categories: [],
-                items: [],
-                loaded: true,
-                error: 'O Pro Max é só canais ao vivo (Rei dos Embeds).',
-              },
-              series: {
-                categories: [],
-                items: [],
-                loaded: true,
-                error: 'O Pro Max é só canais ao vivo (Rei dos Embeds).',
-              },
-              kids: { categories: [], items: [], loaded: true, error: null },
-            },
-            epgMap: {},
-            channelDB,
+            catalogs: saimo.catalogs,
+            epgMap: saimo.epgMap,
             events: [],
-            errors: [],
-            loadedFrom: ['Rei dos Embeds'],
+            errors: saimo.errors,
           };
         } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Falha ao carregar a lista Rei dos Embeds.';
-          setCatalogs(withSectionErrors(emptyLoadedCatalogs().catalogs, msg));
+          const msg = err instanceof Error ? err.message : 'Falha ao carregar a lista.';
+          setCatalogs(withSectionErrors(emptyCatalogs(), msg));
           setEpgMap({});
           setEvents([]);
           setCatalogError(msg);
@@ -491,8 +486,8 @@ export default function App(): React.ReactElement {
         }
       }
       let merged = loaded.catalogs;
-      const useStremio = kind === 'futemax' || kind === 'stremio';
-      const useKodi = kind === 'futemax' || kind === 'kodi';
+      const useStremio = kind === 'saimo' || kind === 'stremio';
+      const useKodi = kind === 'saimo' || kind === 'kodi';
       // Addons do utilizador: catálogos Stremio + playlists Kodi (M3U).
       const addonMovies: MediaItem[] = [];
       const addonSeries: MediaItem[] = [];
@@ -626,6 +621,17 @@ export default function App(): React.ReactElement {
     () => visibleItems(catalogs.series.items, 'series', catalogs, categoryPrefs, blockedItems),
     [catalogs, categoryPrefs, blockedItems]
   );
+  // Rádios vivem na categoria própria dentro de Ao vivo (vista dedicada
+  // no menu, fileira no Início, busca e favoritos como canal ao vivo).
+  const visibleRadios = useMemo(
+    () =>
+      visibleChannels.filter(
+        (item) =>
+          String(item.category_id) === RADIOS_CATEGORY_ID ||
+          (item.category_ids || []).includes(RADIOS_CATEGORY_ID)
+      ),
+    [visibleChannels]
+  );
 
   // --- Categorias TMDB (Filmes/Séries) --------------------------------------
   // Ordem da faixa: Lançamentos (primeira), géneros TMDB em pt-BR, e depois
@@ -698,18 +704,18 @@ export default function App(): React.ReactElement {
       const genreId = tmdbGenreIdFromCategoryId(selectedCategoryId);
       if (genreId > 0) {
         const genre = tmdbGenres.find((g) => g.id === genreId);
-        return genre ? `Séries de ${genre.name} · do catálogo SantsTV` : 'Séries do catálogo SantsTV e addons';
+        return genre ? `Séries de ${genre.name} · da lista` : 'Séries da lista e addons';
       }
-      return 'Séries do catálogo SantsTV e addons';
+      return 'Séries da lista e addons';
     }
     if (isLancamentosCategoryId(selectedCategoryId))
       return 'Lançamentos · últimos 8 meses, do mais recente ao mais antigo';
     const genreId = tmdbGenreIdFromCategoryId(selectedCategoryId);
     if (genreId > 0) {
       const genre = tmdbGenres.find((g) => g.id === genreId);
-      return genre ? `Filmes de ${genre.name} · do catálogo SantsTV` : 'Catálogo SantsTV e addons';
+      return genre ? `Filmes de ${genre.name} · da lista` : 'Catálogo da lista e addons';
     }
-    return 'Catálogo SantsTV e addons';
+    return 'Catálogo da lista e addons';
   }, [view, selectedCategoryId, tmdbGenres]);
 
   const highlights = useMemo(
@@ -1406,24 +1412,11 @@ export default function App(): React.ReactElement {
     });
   }, [listSources.vodUrl]);
 
-  const selectView = useCallback(
-    (next: NavView, focus?: 'general' | 'parental') => {
-      // Pro Max com a fonte Rei dos Embeds é só canais: Filmes/Séries não existem
-      // aqui — a navegação cai no Ao vivo. Noutras fontes (Xtream/Stremio/
-      // Kodi) as vistas de VOD continuam a funcionar.
-      if (
-        (next === 'filmes' || next === 'series') &&
-        normalizeListSourceKind(listSources.sourceKind) === 'futemax'
-      ) {
-        setView('canais');
-      } else {
-        setView(next);
-      }
-      if (focus) setSettingsFocus(focus);
-      setSelectedCategoryId(null);
-    },
-    [listSources.sourceKind]
-  );
+  const selectView = useCallback((next: NavView, focus?: 'general' | 'parental') => {
+    setView(next);
+    if (focus) setSettingsFocus(focus);
+    setSelectedCategoryId(null);
+  }, []);
 
   // --- Botão Voltar: UM SÓ DONO (fase de captura, antes de qualquer outro
   // handler) ---------------------------------------------------------------
@@ -1571,7 +1564,37 @@ export default function App(): React.ReactElement {
                 }}
               />
             )}
-            {/* Pro Max: só canais — sem carrosséis de Filmes/Séries no Início. */}
+            {visibleMovies.length > 0 && (
+              <ContentRail
+                title="Filmes"
+                items={visibleMovies.slice(0, 16)}
+                view="filmes"
+                variant="poster"
+                onSeeAll={() => selectView('filmes')}
+                onOpenItem={(item) => openDetail(item, 'filmes')}
+              />
+            )}
+            {visibleSeries.length > 0 && (
+              <ContentRail
+                title="Séries"
+                items={visibleSeries.slice(0, 16)}
+                view="series"
+                variant="poster"
+                onSeeAll={() => selectView('series')}
+                onOpenItem={(item) => openDetail(item, 'series')}
+              />
+            )}
+            {visibleRadios.length > 0 && (
+              <ContentRail
+                title="Rádios"
+                items={visibleRadios.slice(0, 16)}
+                view="canais"
+                variant="channel"
+                epgByChannelId={epgByChannelId}
+                onSeeAll={() => selectView('radios')}
+                onOpenItem={(item) => openItemDirect(item, 'canais')}
+              />
+            )}
           </div>
         )}
 
@@ -1593,7 +1616,31 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {/* Vistas de VOD: só chegam aqui com outra fonte (Xtream/Stremio/Kodi); com a lista Rei dos Embeds o selectView desvia para 'canais'. */}
+        {view === 'radios' && (
+          <div className="px-4 sm:px-6 lg:px-8 py-5">
+            <MediaGrid
+              title="Rádios"
+              subtitle="Estações de rádio ao vivo da lista"
+              items={visibleRadios}
+              categories={[]}
+              selectedCategoryId={null}
+              defaultView="canais"
+              showCategories={false}
+              loaded={catalogs.canais.loaded}
+              error={null}
+              emptyMessage={
+                loadingCatalogs
+                  ? 'A carregar…'
+                  : 'Nenhuma rádio por aqui. Veja se Rádios está ligado em Configurações › Fonte da lista.'
+              }
+              onSelectCategory={() => undefined}
+              onOpenItem={(item, v) => openItemDirect(item, v)}
+              onRetry={() => void reloadCatalogs()}
+            />
+          </div>
+        )}
+
+        {/* Vistas de VOD: Filmes e Séries da lista (e de outras fontes). */}
         {(view === 'filmes' || view === 'series') && (
           <div className="px-4 sm:px-6 lg:px-8 py-5">
             <MediaGrid
@@ -1835,7 +1882,7 @@ export default function App(): React.ReactElement {
         <MiniLivePlayer
           channel={guideChannel}
           initialMuted={miniMuted}
-          playUrl={resolveItemSources(guideChannel, disabledServers)[0]?.url}
+          sources={resolveItemSources(guideChannel, disabledServers)}
           onExpand={() => void playItem(guideChannel, 'canais')}
           onClose={() => setGuideChannel(null)}
         />
@@ -1853,9 +1900,9 @@ export default function App(): React.ReactElement {
           noEpisodesHint={detailNoEpisodesHint}
           onLoadEpisodes={detail.view === 'series' ? (item) => void loadDetailEpisodes(item) : undefined}
           onAddStremioAddon={() => {
-            // A lista Saimo não traz episódios: o caminho é um addon
-            // Stremio — abrir a lista de addons para o utilizador adicionar
-            // um (nada pré-instalado, o utilizador escolhe o manifesto).
+            // Série sem episódios na lista nem nos addons: abrir a lista
+            // de addons para o utilizador adicionar um Stremio (nada
+            // pré-instalado, o utilizador escolhe o manifesto).
             setDetail(null);
             selectView('addons');
           }}
