@@ -78,7 +78,7 @@ function MatchCard({ evento }: { evento: FutebolEvento }) {
   const live = evento.status === 'ao_vivo';
   const soon = evento.status === 'em_breve';
   return (
-    <article className="scroll-snap-align-start rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#151722] to-[#10121A] p-4 min-w-[255px] max-w-[320px] flex-1">
+    <article className="sants-match-card scroll-snap-align-start rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#151722] to-[#10121A] p-4 min-w-[255px] max-w-[320px] flex-1">
       <div className="flex items-center justify-between gap-2 mb-4">
         <span className="flex items-center gap-1.5 min-w-0 text-[11px] text-[#8E9BB8] font-semibold">
           <span className="w-[17px] h-[17px] shrink-0 flex items-center justify-center">
@@ -141,7 +141,7 @@ function MatchCard({ evento }: { evento: FutebolEvento }) {
 function FeaturedMatch({ evento }: { evento: FutebolEvento }) {
   const live = evento.status === 'ao_vivo';
   return (
-    <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#121D3D] via-[#0E1630] to-[#090D1C] border border-[#286BFF]/30 p-6 sm:p-8 min-h-[250px] flex flex-col justify-between">
+    <div className="sants-futebol-hero relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#121D3D] via-[#0E1630] to-[#090D1C] border border-[#286BFF]/30 p-6 sm:p-8 min-h-[250px] flex flex-col justify-between">
       <div
         className="pointer-events-none absolute -right-12 -top-12 w-72 h-72 rounded-full bg-[#286BFF]/22 blur-[80px]"
         aria-hidden="true"
@@ -174,12 +174,12 @@ function FeaturedMatch({ evento }: { evento: FutebolEvento }) {
         </span>
       </div>
 
-      <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-5 max-w-3xl mx-auto w-full my-6">
+      <div className="sants-futebol-center relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-5 max-w-3xl mx-auto w-full my-6">
         <div className="text-center min-w-0">
           <div className="flex justify-center">
             <Crest src={evento.home.crest} name={evento.home.name} size="w-[76px] h-[76px]" />
           </div>
-          <div className="text-base font-extrabold text-white mt-3 break-words">
+          <div className="sants-futebol-team text-base font-extrabold text-white mt-3 break-words">
             {evento.home.name || 'Mandante'}
           </div>
         </div>
@@ -197,7 +197,7 @@ function FeaturedMatch({ evento }: { evento: FutebolEvento }) {
           <div className="flex justify-center">
             <Crest src={evento.away.crest} name={evento.away.name} size="w-[76px] h-[76px]" />
           </div>
-          <div className="text-base font-extrabold text-white mt-3 break-words">
+          <div className="sants-futebol-team text-base font-extrabold text-white mt-3 break-words">
             {evento.away.name || 'Visitante'}
           </div>
         </div>
@@ -226,7 +226,7 @@ function Rail({
   return (
     <section aria-label={title}>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="font-display text-base sm:text-lg font-bold text-[#F4F7FF] flex items-center gap-2.5">
+        <h3 className="sants-section-title font-display text-base sm:text-lg font-bold text-[#F4F7FF] flex items-center gap-2.5">
           <span className="w-1 h-5 rounded-lg bg-[#286BFF]" aria-hidden="true" />
           {title}
         </h3>
@@ -240,7 +240,7 @@ function Rail({
           <span className="text-xs text-[#8E9BB8]">{emptyDetail}</span>
         </div>
       ) : (
-        <div className="flex gap-3.5 overflow-x-auto sants-scroll pb-3.5 snap-x">
+        <div className="sants-futebol-rail flex gap-3.5 overflow-x-auto sants-scroll pb-3.5 snap-x">
           {events.map((ev) => (
             <MatchCard key={ev.id} evento={ev} />
           ))}
@@ -294,7 +294,7 @@ export const FutebolView: React.FC = React.memo(function FutebolView() {
   return (
     <section className="h-full flex flex-col overflow-hidden bg-[#080B16]" aria-label="Futebol ao vivo">
       {/* Pinned Top Bar */}
-      <div className="shrink-0 px-4 sm:px-6 lg:px-8 pt-5 pb-3 border-b border-white/[0.06] bg-[#080B16]">
+      <div className="sants-grid-head shrink-0 px-4 sm:px-6 lg:px-8 pt-5 pb-3 border-b border-white/[0.06] bg-[#080B16]">
         <div className="flex items-baseline justify-between gap-4">
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#F4F7FF] tracking-tight">

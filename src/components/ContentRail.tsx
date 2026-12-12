@@ -45,9 +45,9 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
   };
 
   return (
-    <section className="mb-7 relative group/rail">
-      <div className="flex items-center justify-between gap-4 mb-3 px-0.5">
-        <h2 className="font-display text-base sm:text-lg font-bold text-[#F4F7FF] tracking-tight">
+    <section className="sants-rail mb-7 relative group/rail">
+      <div className="sants-rail-head flex items-center justify-between gap-4 mb-3 px-0.5">
+        <h2 className="sants-section-title font-display text-base sm:text-lg font-bold text-[#F4F7FF] tracking-tight">
           {title}
         </h2>
         {onSeeAll && (
@@ -75,7 +75,7 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
 
         <div
           ref={scrollerRef}
-          className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x py-1 px-0.5"
+          className="sants-rail-scroller flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x py-1 px-0.5"
         >
           {enrichedItems.map((item) => {
             const id = itemId(item);
@@ -95,7 +95,7 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
               return (
                 <div
                   key={`${actualView}:${id}`}
-                  className="w-[218px] sm:w-[244px] shrink-0 rounded-xl bg-[#11182A] border border-white/[0.08] hover:border-[#286BFF] overflow-hidden transition-all group/card relative"
+                  className="sants-card-channel w-[218px] sm:w-[244px] shrink-0 rounded-xl bg-[#11182A] border border-white/[0.08] hover:border-[#286BFF] overflow-hidden transition-all group/card relative"
                 >
                   <button
                     type="button"
@@ -103,12 +103,12 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
                     className="w-full text-left cursor-pointer block rounded-xl"
                     aria-label={`Assistir ${name}`}
                   >
-                    <div className="relative h-24 bg-gradient-to-br from-[#17213B] to-[#0B1021] flex items-center justify-center p-4">
+                    <div className="sants-card-channel-media relative h-24 bg-gradient-to-br from-[#17213B] to-[#0B1021] flex items-center justify-center p-4">
                       <MediaImage
                         src={img}
                         alt={name}
                         kind="canais"
-                        className="max-h-14 max-w-[75%] object-contain drop-shadow-md group-hover/card:scale-105 transition-transform"
+                        className="sants-channel-logo max-h-14 max-w-[75%] object-contain drop-shadow-md group-hover/card:scale-105 transition-transform"
                         fallbackClassName="w-7 h-7 text-[#286BFF]"
                       />
                       <span className="absolute top-2.5 left-2.5 flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[#F4F7FF]">
@@ -116,9 +116,9 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
                         AO VIVO
                       </span>
                     </div>
-                    <div className="p-3">
-                      <div className="text-sm font-bold text-[#F4F7FF] truncate">{name}</div>
-                      <div className="text-xs text-[#8E9BB8] truncate mt-0.5">{progTitle}</div>
+                    <div className="sants-card-info p-3">
+                      <div className="sants-card-name text-sm font-bold text-[#F4F7FF] truncate">{name}</div>
+                      <div className="sants-card-sub text-xs text-[#8E9BB8] truncate mt-0.5">{progTitle}</div>
                       <div className="text-[11px] text-[#8E9BB8]/80 tabular-nums mt-1">{timeRange}</div>
                     </div>
                     <div className="h-1 w-full bg-white/[0.07]">
@@ -141,7 +141,7 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
               return (
                 <div
                   key={`${actualView}:${id}`}
-                  className="w-[230px] sm:w-[258px] shrink-0 relative group/card"
+                  className="sants-card-history w-[230px] sm:w-[258px] shrink-0 relative group/card"
                 >
                   <button
                     type="button"
@@ -170,11 +170,11 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
                         />
                       </div>
                     </div>
-                    <div className="p-2.5">
-                      <div className="text-xs sm:text-[13px] font-bold text-[#F4F7FF] truncate">
+                    <div className="sants-card-info p-2.5">
+                      <div className="sants-card-name text-xs sm:text-[13px] font-bold text-[#F4F7FF] truncate">
                         {name}
                       </div>
-                      <div className="text-[11px] text-[#8E9BB8] truncate mt-0.5">
+                      <div className="sants-card-sub text-[11px] text-[#8E9BB8] truncate mt-0.5">
                         {item._resumeTitle && item._resumeTitle !== name ? item._resumeTitle : 'Continuar assistindo'}
                       </div>
                     </div>
@@ -202,7 +202,7 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
             return (
               <div
                 key={`${actualView}:${id}`}
-                className="w-[136px] sm:w-[154px] lg:w-[164px] shrink-0 relative group/card"
+                className="sants-card-poster w-[136px] sm:w-[154px] lg:w-[164px] shrink-0 relative group/card"
               >
                 <button
                   type="button"
@@ -226,11 +226,11 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
                     </div>
                   </div>
 
-                  <div className="p-2.5">
-                    <div className="text-xs sm:text-[13px] font-semibold text-[#F4F7FF] truncate">
+                  <div className="sants-card-info p-2.5">
+                    <div className="sants-card-name text-xs sm:text-[13px] font-semibold text-[#F4F7FF] truncate">
                       {name}
                     </div>
-                    <div className="text-[11px] text-[#8E9BB8] truncate mt-0.5 tabular-nums">
+                    <div className="sants-card-sub text-[11px] text-[#8E9BB8] truncate mt-0.5 tabular-nums">
                       {item._certification && (
                         <span
                           className={`inline-block px-1 py-px rounded text-[10px] font-bold mr-1 align-middle ${certificationBadgeClass(item._certification)}`}

@@ -1669,7 +1669,7 @@ export default function App(): React.ReactElement {
 
       <main
         ref={mainRef}
-        className="flex-1 min-w-0 min-h-0 overflow-y-auto sants-scroll pb-20 md:pb-0"
+        className="sants-main flex-1 min-w-0 min-h-0 overflow-y-auto sants-scroll pb-20 md:pb-0"
       >
         {/* Abas de conteúdo keep-alive: depois da primeira visita ficam
             montadas e só ocultas (hidden + aria-hidden) — trocar de aba é
@@ -1677,7 +1677,7 @@ export default function App(): React.ReactElement {
             A navegação espacial e o Tab ignoram display:none/aria-hidden. */}
         {shouldRenderView('inicio', view, visitedViews) && (
           <div
-            className={`px-4 sm:px-6 lg:px-8 py-5 space-y-7 ${isViewHidden('inicio', view) ? 'hidden' : ''}`}
+            className={`sants-page px-4 sm:px-6 lg:px-8 py-5 space-y-7 ${isViewHidden('inicio', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('inicio', view)}
           >
             <HeroCarousel
@@ -1759,7 +1759,7 @@ export default function App(): React.ReactElement {
 
         {shouldRenderView('canais', view, visitedViews) && (
           <div
-            className={`px-4 sm:px-6 lg:px-8 py-5 space-y-5 ${isViewHidden('canais', view) ? 'hidden' : ''}`}
+            className={`sants-page px-4 sm:px-6 lg:px-8 py-5 space-y-5 ${isViewHidden('canais', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('canais', view)}
           >
             <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight">Ao vivo</h1>
@@ -1781,7 +1781,7 @@ export default function App(): React.ReactElement {
 
         {shouldRenderView('radios', view, visitedViews) && (
           <div
-            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('radios', view) ? 'hidden' : ''}`}
+            className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('radios', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('radios', view)}
           >
             <MediaGrid
@@ -1810,7 +1810,7 @@ export default function App(): React.ReactElement {
         {/* Vistas de VOD: uma grelha por aba, montadas depois da 1ª visita. */}
         {shouldRenderView('filmes', view, visitedViews) && (
           <div
-            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('filmes', view) ? 'hidden' : ''}`}
+            className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('filmes', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('filmes', view)}
           >
             <MediaGrid
@@ -1850,7 +1850,7 @@ export default function App(): React.ReactElement {
 
         {shouldRenderView('series', view, visitedViews) && (
           <div
-            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('series', view) ? 'hidden' : ''}`}
+            className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('series', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('series', view)}
           >
             <MediaGrid
@@ -1891,7 +1891,7 @@ export default function App(): React.ReactElement {
         {/* Futebol: conteúdo do repositório FutebolAoVivo (central de partidas ao vivo/próximos jogos, sem streams) */}
         {shouldRenderView('esportes', view, visitedViews) && (
           <div
-            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('esportes', view) ? 'hidden' : ''}`}
+            className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('esportes', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('esportes', view)}
           >
             <FutebolView />
@@ -1900,7 +1900,7 @@ export default function App(): React.ReactElement {
 
         {shouldRenderView('favoritos', view, visitedViews) && (
           <div
-            className={`px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('favoritos', view) ? 'hidden' : ''}`}
+            className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('favoritos', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('favoritos', view)}
           >
             <MediaGrid
@@ -1940,7 +1940,7 @@ export default function App(): React.ReactElement {
         )}
 
         {view === 'search' && (
-          <div className="px-4 sm:px-6 lg:px-8 py-5">
+          <div className="sants-page px-4 sm:px-6 lg:px-8 py-5">
             <SearchView
               query={searchQuery}
               results={searchResults}
@@ -1953,7 +1953,7 @@ export default function App(): React.ReactElement {
         )}
 
         {view === 'addons' && (
-          <div className="px-4 sm:px-6 lg:px-8 py-5">
+          <div className="sants-page px-4 sm:px-6 lg:px-8 py-5">
             <AddonsView
               listSources={listSources}
               stremioAddons={stremioAddons}
@@ -2008,7 +2008,7 @@ export default function App(): React.ReactElement {
         )}
 
         {view === 'perfil' && (
-          <div className="px-4 sm:px-6 lg:px-8 py-5">
+          <div className="sants-page px-4 sm:px-6 lg:px-8 py-5">
             <ProfileView
               userLabel={userLabel}
               userEmail={userEmail}

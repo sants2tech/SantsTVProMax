@@ -58,7 +58,7 @@ export const HistoryView: React.FC<HistoryViewProps> = React.memo(function Histo
         )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto sants-scroll px-4 sm:px-6 lg:px-8 py-5 space-y-7">
+      <div className="sants-page flex-1 min-h-0 overflow-y-auto sants-scroll px-4 sm:px-6 lg:px-8 py-5 space-y-7">
         {totalCount === 0 ? (
           <div className="py-16 px-4 text-center rounded-2xl bg-[#11182A] border border-white/[0.07] text-[#8E9BB8] text-sm">
             Seu histórico está vazio. Os canais, filmes e séries reproduzidos aparecerão aqui para acesso rápido.
@@ -71,7 +71,7 @@ export const HistoryView: React.FC<HistoryViewProps> = React.memo(function Histo
                   <Tv className="w-4 h-4 text-[#16D9C0]" />
                   <span>Canais assistidos recentemente</span>
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                <div className="sants-history-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                   {recentChannels.map((rc) => {
                     const matched = allChannels.find((c) => itemId(c) === rc.id);
                     const dateLabel = rc.at
@@ -119,7 +119,7 @@ export const HistoryView: React.FC<HistoryViewProps> = React.memo(function Histo
                   <Clock className="w-4 h-4 text-[#286BFF]" />
                   <span>Filmes e séries em andamento</span>
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <div className="sants-history-grid sants-history-vod grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {enrichedHistory.map((item) => {
                     const id = itemId(item);
                     const name = itemName(item);

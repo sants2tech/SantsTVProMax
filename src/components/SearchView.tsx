@@ -40,7 +40,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       aria-label="Pesquisar na SantsTV"
     >
       {/* Pinned Search Input & Scope Bar */}
-      <div className="shrink-0 px-4 sm:px-6 lg:px-8 pt-5 pb-3 border-b border-white/[0.06] space-y-3">
+      <div className="sants-grid-head shrink-0 px-4 sm:px-6 lg:px-8 pt-5 pb-3 border-b border-white/[0.06] space-y-3">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#F4F7FF] tracking-tight">
             Pesquisar
@@ -103,7 +103,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       </div>
 
       {/* Scrollable Results Grid */}
-      <div className="flex-1 min-h-0 overflow-y-auto sants-scroll px-4 sm:px-6 lg:px-8 py-5">
+      <div className="sants-grid-scroll flex-1 min-h-0 overflow-y-auto sants-scroll px-4 sm:px-6 lg:px-8 py-5">
         {!query.trim() ? (
           <div className="py-16 px-4 text-center rounded-2xl bg-[#11182A] border border-white/[0.07] text-[#8E9BB8] text-sm">
             Comece a digitar acima para pesquisar canais, filmes, séries e rádios.
@@ -113,7 +113,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             Nenhum resultado encontrado para "{query}".
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          <div className="sants-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
             {enrichedResults.map((item) => {
               const id = itemId(item);
               const name = itemName(item);
@@ -130,7 +130,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     <div
                       className={`relative aspect-[2/3] w-full overflow-hidden flex items-center justify-center ${
                         view === 'canais'
-                          ? 'bg-gradient-to-br from-[#17213B] via-[#0F172E] to-[#080B16] p-6'
+                          ? 'sants-grid-logo bg-gradient-to-br from-[#17213B] via-[#0F172E] to-[#080B16] p-6'
                           : 'bg-[#17213B]'
                       }`}
                     >
@@ -155,11 +155,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
                         </span>
                       </div>
                     </div>
-                    <div className="p-2.5">
-                      <div className="text-xs sm:text-[13px] font-semibold text-[#F4F7FF] truncate">
+                    <div className="sants-card-info p-2.5">
+                      <div className="sants-card-name text-xs sm:text-[13px] font-semibold text-[#F4F7FF] truncate">
                         {name}
                       </div>
-                      <div className="text-[11px] text-[#8E9BB8] truncate mt-0.5">
+                      <div className="sants-card-sub text-[11px] text-[#8E9BB8] truncate mt-0.5">
                         {view === 'canais' ? 'Ao vivo' : view === 'series' ? 'Série' : 'Filme'}
                       </div>
                     </div>

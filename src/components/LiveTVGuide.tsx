@@ -129,7 +129,7 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveT
   };
 
   return (
-    <section className="flex flex-col gap-4" aria-label="Guia de programação">
+    <section className="sants-guide flex flex-col gap-4" aria-label="Guia de programação">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => setOffsetHours((h) => h - 2)} aria-label="Guia anterior" className="p-2 rounded-xl bg-[#11182A] border border-white/10 text-white hover:bg-[#286BFF] cursor-pointer">
@@ -147,11 +147,11 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveT
             </button>
           )}
         </div>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar max-w-full">
+        <div className="sants-guide-cats flex gap-2 overflow-x-auto no-scrollbar max-w-full">
           <button
             type="button"
             onClick={() => setSelectedCategoryId(null)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer ${selectedCategoryId === null ? 'bg-[#286BFF] text-white' : 'bg-[#11182A] text-[#8E9BB8] hover:text-white'}`}
+            className={`sants-chip px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer ${selectedCategoryId === null ? 'bg-[#286BFF] text-white' : 'bg-[#11182A] text-[#8E9BB8] hover:text-white'}`}
           >
             Todos
           </button>
@@ -160,7 +160,7 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveT
               key={String(cat.category_id)}
               type="button"
               onClick={() => setSelectedCategoryId(String(cat.category_id))}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer ${selectedCategoryId === String(cat.category_id) ? 'bg-[#286BFF] text-white' : 'bg-[#11182A] text-[#8E9BB8] hover:text-white'}`}
+              className={`sants-chip px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer ${selectedCategoryId === String(cat.category_id) ? 'bg-[#286BFF] text-white' : 'bg-[#11182A] text-[#8E9BB8] hover:text-white'}`}
             >
               {cat.category_name}
             </button>
@@ -173,8 +173,8 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveT
       )}
 
       <div className="overflow-x-auto sants-scroll rounded-2xl border border-white/[0.08] bg-[#11182A]">
-        <div className="min-w-[720px]">
-          <div className="grid grid-cols-[180px_repeat(4,1fr)] border-b border-white/[0.06]">
+        <div className="sants-guide-inner min-w-[720px]">
+          <div className="sants-guide-row sants-guide-head-row grid grid-cols-[180px_repeat(4,1fr)] border-b border-white/[0.06]">
             <div className="px-3 py-2 text-xs font-semibold text-[#8E9BB8]">Canal</div>
             {windowInfo.slots.map((slot) => (
               <div key={slot.timestampMs} className="px-3 py-2 text-xs font-semibold text-[#8E9BB8] tabular-nums">
@@ -193,16 +193,16 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveT
             return (
               <div
                 key={id || channel.name}
-                className={`grid grid-cols-[180px_repeat(4,1fr)] border-b border-white/[0.04] ${isSelected ? 'bg-[#286BFF]/10' : ''}`}
+                className={`sants-guide-row grid grid-cols-[180px_repeat(4,1fr)] border-b border-white/[0.04] ${isSelected ? 'bg-[#286BFF]/10' : ''}`}
               >
                 <div className="flex items-center gap-1 min-w-0">
                   <button
                     type="button"
                     onClick={() => onPlayChannel(channel)}
-                    className="flex items-center gap-2 px-3 py-2.5 text-left cursor-pointer min-w-0 flex-1"
+                    className="sants-guide-channel flex items-center gap-2 px-3 py-2.5 text-left cursor-pointer min-w-0 flex-1"
                     aria-label={`Assistir ${itemName(channel)} em tela cheia`}
                   >
-                  <span className="w-8 h-8 rounded-lg bg-[#17213B] overflow-hidden shrink-0 flex items-center justify-center">
+                  <span className="sants-guide-logo w-8 h-8 rounded-lg bg-[#17213B] overflow-hidden shrink-0 flex items-center justify-center">
                     {itemImg(channel) ? (
                       <MediaImage src={itemImg(channel)} alt={itemName(channel)} kind="canais" className="w-full h-full object-cover" />
                     ) : (
@@ -210,8 +210,8 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveT
                     )}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold text-white truncate">{itemName(channel)}</span>
-                    <span className="block text-[11px] text-[#8E9BB8] truncate">
+                    <span className="sants-guide-name block text-[13px] font-semibold text-white truncate">{itemName(channel)}</span>
+                    <span className="sants-guide-sub block text-[11px] text-[#8E9BB8] truncate">
                       {current ? current.title : 'Sem programação'}
                     </span>
                   </span>
@@ -238,7 +238,7 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveT
                       key={slot.timestampMs}
                       type="button"
                       onClick={() => onPlayChannel(channel)}
-                      className="px-3 py-2.5 text-left text-[12px] text-[#F4F7FF]/85 hover:bg-white/[0.04] truncate cursor-pointer"
+                      className="sants-guide-program px-3 py-2.5 text-left text-[12px] text-[#F4F7FF]/85 hover:bg-white/[0.04] truncate cursor-pointer"
                       title={program ? `${program.title} · ${formatEPGTime(program.start)}–${formatEPGTime(program.stop)}` : undefined}
                     >
                       {program ? program.title : '—'}

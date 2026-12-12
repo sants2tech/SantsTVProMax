@@ -152,9 +152,9 @@ export const DetailModal: React.FC<DetailModalProps> = ({
       <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto sants-scroll bg-[#11182A] border border-white/10 rounded-t-2xl sm:rounded-2xl">
         <div className="relative">
           {image ? (
-            <MediaImage src={image} alt={title} kind={view} className="w-full h-56 sm:h-72 object-cover" />
+            <MediaImage src={image} alt={title} kind={view} className="sants-detail-media w-full h-56 sm:h-72 object-cover" />
           ) : (
-            <div className="w-full h-56 sm:h-72 bg-[#17213B] flex items-center justify-center text-[#8E9BB8] text-sm">
+            <div className="sants-detail-media w-full h-56 sm:h-72 bg-[#17213B] flex items-center justify-center text-[#8E9BB8] text-sm">
               Sem imagem
             </div>
           )}
@@ -163,7 +163,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="sants-detail-body p-5 space-y-4">
           <div>
             <h2 className="font-display text-2xl font-extrabold text-white">{title}</h2>
             <div className="flex flex-wrap items-center gap-2 mt-1">

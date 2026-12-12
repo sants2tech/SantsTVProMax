@@ -121,7 +121,7 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
   return (
     <section className="h-full flex flex-col overflow-hidden bg-[#080B16]">
       {/* Pinned Top Header + Genre Strip */}
-      <div className="shrink-0 px-4 sm:px-6 lg:px-8 pt-5 pb-3 border-b border-white/[0.06] bg-[#080B16]">
+      <div className="sants-grid-head shrink-0 px-4 sm:px-6 lg:px-8 pt-5 pb-3 border-b border-white/[0.06] bg-[#080B16]">
         <div className="flex items-baseline justify-between gap-4">
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#F4F7FF] tracking-tight">
@@ -135,7 +135,7 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
         </div>
 
         {showCategories && categories.length > 0 && (
-          <div className="relative flex items-center gap-2 pt-3">
+          <div className="sants-genre-strip-wrap relative flex items-center gap-2 pt-3">
             <div
               id="sants-genre-strip"
               className="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]"
@@ -143,7 +143,7 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
               <button
                 type="button"
                 onClick={() => onSelectCategory(null)}
-                className={`px-4 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                className={`sants-chip px-4 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   selectedCategoryId === null
                     ? 'bg-[#286BFF] border-[#286BFF] text-white shadow-[0_4px_14px_rgba(40,107,255,0.35)]'
                     : 'bg-[#11182A] border-white/[0.07] text-[#8E9BB8] hover:text-white hover:border-white/20'
@@ -159,7 +159,7 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
                     key={cat.category_id}
                     type="button"
                     onClick={() => onSelectCategory(String(cat.category_id))}
-                    className={`px-4 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                    className={`sants-chip px-4 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                       active
                         ? 'bg-[#286BFF] border-[#286BFF] text-white shadow-[0_4px_14px_rgba(40,107,255,0.35)]'
                         : 'bg-[#11182A] border-white/[0.07] text-[#8E9BB8] hover:text-white hover:border-white/20'
@@ -186,13 +186,13 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
       </div>
 
       {/* Scrollable Internal Poster Grid */}
-      <div className="flex-1 min-h-0 overflow-y-auto sants-scroll px-4 sm:px-6 lg:px-8 py-5">
+      <div className="sants-grid-scroll flex-1 min-h-0 overflow-y-auto sants-scroll px-4 sm:px-6 lg:px-8 py-5">
         {!enrichedItems.length ? (
           <div className="py-16 px-4 text-center rounded-2xl bg-[#11182A] border border-white/[0.07] text-[#8E9BB8] text-sm">
             {emptyMessage}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3.5 sm:gap-4">
+          <div className="sants-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3.5 sm:gap-4">
             {enrichedItems.map((item) => {
               const id = itemId(item);
               const name = itemName(item);
@@ -210,7 +210,7 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
                     <div
                       className={`relative aspect-[2/3] w-full overflow-hidden flex items-center justify-center ${
                         view === 'canais'
-                          ? 'bg-gradient-to-br from-[#17213B] to-[#0B1021] p-4'
+                          ? 'sants-grid-logo bg-gradient-to-br from-[#17213B] to-[#0B1021] p-4'
                           : 'bg-[#17213B]'
                       }`}
                     >
@@ -231,11 +231,11 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
                       </div>
                     </div>
 
-                    <div className="p-2.5">
-                      <div className="text-xs sm:text-[13px] font-semibold text-[#F4F7FF] truncate">
+                    <div className="sants-card-info p-2.5">
+                      <div className="sants-card-name text-xs sm:text-[13px] font-semibold text-[#F4F7FF] truncate">
                         {name}
                       </div>
-                      <div className="text-[11px] text-[#8E9BB8] truncate mt-0.5 tabular-nums">
+                      <div className="sants-card-sub text-[11px] text-[#8E9BB8] truncate mt-0.5 tabular-nums">
                         {item._certification && view !== 'canais' && (
                           <span
                             className={`inline-block px-1 py-px rounded text-[10px] font-bold mr-1 align-middle ${certificationBadgeClass(item._certification)}`}

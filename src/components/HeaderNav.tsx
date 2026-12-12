@@ -52,9 +52,9 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   return (
     <>
       {/* Desktop / Smart TV Static Sidebar (#0A0F1F) */}
-      <aside className="hidden md:flex w-52 lg:w-56 shrink-0 h-full bg-[#0A0F1F] border-r border-white/[0.06] flex-col select-none">
+      <aside className="sants-sidebar hidden md:flex w-52 lg:w-56 shrink-0 h-full bg-[#0A0F1F] border-r border-white/[0.06] flex-col select-none">
         {/* Brand Header */}
-        <div className="h-16 px-5 flex items-center shrink-0">
+        <div className="sants-sidebar-brand h-16 px-5 flex items-center shrink-0">
           <button
             type="button"
             onClick={() => onSelectView('inicio')}
@@ -67,7 +67,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
         {/* Scrollable Primary Nav */}
         <nav
-          className="flex-1 min-h-0 px-3 py-2 space-y-1 overflow-y-auto sants-scroll"
+          className="sants-sidebar-nav flex-1 min-h-0 px-3 py-2 space-y-1 overflow-y-auto sants-scroll"
           aria-label="Navegação principal"
         >
           {PRIMARY_NAV.map((item) => {
@@ -77,7 +77,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 key={item.view}
                 type="button"
                 onClick={() => onSelectView(item.view)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`sants-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   isActive
                     ? 'bg-[#286BFF] text-white shadow-[0_6px_20px_rgba(40,107,255,0.35)]'
                     : 'text-[#8E9BB8] hover:text-[#F4F7FF] hover:bg-white/[0.05]'
@@ -92,11 +92,11 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         </nav>
 
         {/* Static Bottom Configurações Item */}
-        <div className="p-3 border-t border-white/[0.06] shrink-0">
+        <div className="sants-sidebar-footer p-3 border-t border-white/[0.06] shrink-0">
           <button
             type="button"
             onClick={() => onSelectView('configuracoes')}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+            className={`sants-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeView === 'configuracoes'
                 ? 'bg-[#286BFF] text-white shadow-[0_6px_20px_rgba(40,107,255,0.35)]'
                 : 'text-[#8E9BB8] hover:text-[#F4F7FF] hover:bg-white/[0.05]'
@@ -110,7 +110,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
       </aside>
 
       {/* Mobile Compact Top Utility Bar (<= 48px, never bloats viewport) */}
-      <header className="md:hidden h-12 shrink-0 px-3 bg-[#0A0F1F] border-b border-white/[0.06] flex items-center justify-between gap-2 z-30">
+      <header className="sants-topbar md:hidden h-12 shrink-0 px-3 bg-[#0A0F1F] border-b border-white/[0.06] flex items-center justify-between gap-2 z-30">
         <button
           type="button"
           onClick={() => onSelectView('inicio')}
@@ -192,7 +192,7 @@ export const MobileBottomNav: React.FC<{
   onSelectView: (view: NavView) => void;
 }> = ({ activeView, onSelectView }) => (
   <nav
-    className="md:hidden h-14 shrink-0 bg-[#0A0F1F]/95 border-t border-white/[0.08] grid grid-cols-4 items-center px-1 z-30"
+    className="sants-bottomnav md:hidden h-14 shrink-0 bg-[#0A0F1F]/95 border-t border-white/[0.08] grid grid-cols-4 items-center px-1 z-30"
     aria-label="Navegação móvel"
   >
     {MOBILE_BOTTOM_NAV.map((item) => {

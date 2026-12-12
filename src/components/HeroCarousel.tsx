@@ -79,7 +79,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = React.memo(function Her
 
   return (
     <section
-      className="relative w-full min-h-[290px] sm:min-h-[340px] lg:min-h-[380px] rounded-2xl overflow-hidden bg-[#11182A] border border-white/[0.08] mb-7 group"
+      className="sants-hero relative w-full min-h-[290px] sm:min-h-[340px] lg:min-h-[380px] rounded-2xl overflow-hidden bg-[#11182A] border border-white/[0.08] mb-7 group"
       aria-label={`Destaque: ${title}`}
       onTouchStart={(e) => {
         if (e.touches.length === 1) {
@@ -121,18 +121,18 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = React.memo(function Her
       )}
 
       {/* Foreground Content */}
-      <div className="relative z-10 flex flex-col justify-end min-h-[290px] sm:min-h-[340px] lg:min-h-[380px] p-5 sm:p-8 lg:p-10 max-w-2xl">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-[#16D9C0] mb-2">
+      <div className="sants-hero-content relative z-10 flex flex-col justify-end min-h-[290px] sm:min-h-[340px] lg:min-h-[380px] p-5 sm:p-8 lg:p-10 max-w-2xl">
+        <div className="sants-hero-eyebrow flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-[#16D9C0] mb-2">
           <span>Um novo capítulo começa</span>
           <span aria-hidden="true" className="text-white/25">·</span>
           <span className="text-[#C8D2EA]">{view === 'series' ? 'Série' : 'Filme'}</span>
         </div>
 
-        <h1 className="font-display text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-[#F4F7FF] tracking-tight leading-[1.06] text-balance mb-2.5">
+        <h1 className="sants-hero-title font-display text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-[#F4F7FF] tracking-tight leading-[1.06] text-balance mb-2.5">
           {title}
         </h1>
 
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-[#8E9BB8] font-medium mb-3 tabular-nums">
+        <div className="sants-hero-meta flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-[#8E9BB8] font-medium mb-3 tabular-nums">
           {year && <span>{String(year).slice(0, 4)}</span>}
           {rating && (
             <>
@@ -150,11 +150,11 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = React.memo(function Her
           <span className="text-[#F4F7FF] font-semibold">HD</span>
         </div>
 
-        <p className="text-xs sm:text-sm text-[#B8C4DF] leading-relaxed line-clamp-2 sm:line-clamp-3 mb-5 max-w-xl">
+        <p className="sants-hero-summary text-xs sm:text-sm text-[#B8C4DF] leading-relaxed line-clamp-2 sm:line-clamp-3 mb-5 max-w-xl">
           {summary}
         </p>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="sants-hero-actions flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             data-tv-autofocus="true"
