@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isAutoplayNotAllowedError,
+  isPlaybackRunning,
   startVideoPlayback,
   type PlaybackVideoLike,
 } from './videoAutoplay';
@@ -63,6 +64,44 @@ test('startVideoPlayback: erro de rede/decodificação não tenta silenciado', a
   // Não é autoplay: o caminho normal de erro (onError/watchdog) decide.
   assert.deepEqual(res, { started: false, muted: false, needsGesture: false });
   assert.deepEqual(video.plays, [false]);
+});
+
+test('isPlaybackRunning: vídeo a tocar nunca é declarado parado', () => {
+  // Regressão TV Tizen 5.5: "não iniciou a reprodução" com o vídeo a
+  // rodar. Tempo a avançar face à última amostra = a tocar.
+  assert.equal(
+    isPlaybackRunning({ paused: false, ended: false, readyState: 4, currentTime: 12.3 }, 11.1),
+    true
+  );
+  // Buffer futuro pronto já depois do arranque, mesmo sem amostra nova.
+  assert.equal(
+    isPlaybackRunning({ paused: false, ended: false, readyState: 3, currentTime: 2 }, 2),
+    true
+  );
+  // Fonte morta/congelada continua a ser detetada: pausado, acabado,
+  // sem dados, ou tempo parado sem buffer.
+  assert.equal(
+    isPlaybackRunning({ paused: true, ended: false, readyState: 4, currentTime: 12 }, 11),
+    false
+  );
+  assert.equal(
+    isPlaybackRunning({ paused: false, ended: true, readyState: 4, currentTime: 12 }, 11),
+    false
+  );
+  assert.equal(
+    isPlaybackRunning({ paused: false, ended: false, readyState: 1, currentTime: 12 }, 11),
+    false
+  );
+  assert.equal(
+    isPlaybackRunning({ paused: false, ended: false, readyState: 2, currentTime: 2 }, 2),
+    false
+  );
+  assert.equal(
+    isPlaybackRunning({ paused: false, ended: false, readyState: 4, currentTime: 0 }, 0),
+    false
+  );
+  assert.equal(isPlaybackRunning(null, 0), false);
+  assert.equal(isPlaybackRunning(undefined, 0), false);
 });
 
 test('isAutoplayNotAllowedError só casa NotAllowedError', () => {

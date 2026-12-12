@@ -40,6 +40,34 @@ export function isAutoplayNotAllowedError(err: unknown): boolean {
   );
 }
 
+/** Estado mínimo de um <video> para decidir se está mesmo a tocar. */
+export interface PlaybackStateLike {
+  paused: boolean;
+  ended: boolean;
+  readyState: number;
+  currentTime: number;
+}
+
+/**
+ * Reprodução demonstradamente a andar: não pausado, não acabado, com
+ * dados (readyState >= 2) e tempo a avançar face à última amostra —
+ * ou buffer futuro pronto (readyState >= 3) já depois do arranque.
+ * Usado pelo watchdog/cartão de erro do player para NUNCA declarar
+ * "não iniciou a reprodução" por cima de um vídeo que está a tocar
+ * (relato da TV Tizen 5.5: mensagem de erro com o vídeo a rodar —
+ * o arranque só era marcado no timeupdate e os temporizadores de
+ * erro/repetição disparavam sem reverificar o estado real).
+ */
+export function isPlaybackRunning(
+  video: PlaybackStateLike | null | undefined,
+  lastObservedTime: number
+): boolean {
+  if (!video || video.paused || video.ended) return false;
+  if (video.readyState < 2) return false;
+  if (video.currentTime > lastObservedTime + 0.05) return true;
+  return video.readyState >= 3 && video.currentTime > 0.5;
+}
+
 /**
  * Tenta arrancar o vídeo com som; se o navegador bloquear o autoplay
  * com som, tenta silenciado; se nem isso passar, pede um gesto.

@@ -45,7 +45,7 @@
 // ---------------------------------------------------------------------------
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Hls from 'hls.js';
+import { hlsConfigForDevice, isLegacyTv, loadHls, type HlsClass } from '../utils/legacyTv';
 import {
   AlertTriangle,
   AudioLines,
@@ -90,10 +90,11 @@ import {
   waitForAudibleAudio,
   type AudioProbe,
 } from '../utils/audioSilence';
-import { startVideoPlayback } from '../utils/videoAutoplay';
+import { isPlaybackRunning, startVideoPlayback } from '../utils/videoAutoplay';
 import { serverKeyForSource } from '../utils/servers';
 import { MediaImage } from './MediaImage';
 import { LiveTVGuide } from './LiveTVGuide';
+import { useAutoHideCloseButton } from '../hooks/useAutoHideCloseButton';
 
 export const STALL_TIMEOUT_MS = 25000;
 const HUD_HIDE_MS = 4000;
@@ -208,7 +209,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const hlsRef = useRef<Hls | null>(null);
+  const hlsRef = useRef<InstanceType<HlsClass> | null>(null);
   const [sourceIndex, setSourceIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isStalled, setIsStalled] = useState(false);
@@ -234,6 +235,19 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   // HUD / overlays
   const [controlsVisible, setControlsVisible] = useState(true);
   const [overlay, setOverlay] = useState<PlayerOverlay>('none');
+  // Botão Fechar: aparece ao abrir/em qualquer interação e esconde-se
+  // após 3 s sem interação (temporizador próprio, separado do HUD de
+  // 4 s). Com grade/popover/diálogo aberto ou o próprio botão focado,
+  // fica visível para o controlo remoto não perder o lugar.
+  const closeButton = useAutoHideCloseButton({
+    blocked:
+      overlay !== 'none' ||
+      needsGesture ||
+      isStalled ||
+      Boolean(nextUp) ||
+      Boolean(seriesEnded),
+    resetKey: item,
+  });
   const [numberBuffer, setNumberBuffer] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -387,34 +401,79 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   }, []);
 
   // --- Watchdog --------------------------------------------------------------
-  const armWatchdog = useCallback((budgetMs: number = STALL_TIMEOUT_MS) => {
-    if (stallTimerRef.current !== null) window.clearInterval(stallTimerRef.current);
-    stallTimerRef.current = window.setInterval(() => {
-      const video = videoRef.current;
-      if (!video || (startedRef.current && !video.paused && video.currentTime > lastTimeRef.current)) {
-        return;
-      }
-      const now = Date.now();
-      const neverStarted = !startedRef.current;
-      // Parado que nunca arrancou (inclui pausa em 00:00) conta como parado.
-      const stalled =
-        (neverStarted && now - openedAtRef.current >= budgetMs) ||
-        (!neverStarted &&
-          !video?.paused &&
-          !video?.ended &&
-          video != null &&
-          video.currentTime <= lastTimeRef.current &&
-          now - lastAdvanceRef.current >= budgetMs);
-      if (stalled) {
-        setIsStalled(true);
-        setStatus('Sem sinal desta fonte.');
-        if (stallTimerRef.current !== null) {
-          window.clearInterval(stallTimerRef.current);
-          stallTimerRef.current = null;
-        }
-      }
-    }, 1000);
+  // Reprodução demonstradamente a andar limpa TODO o estado de erro:
+  // cartão, temporizadores de repetição/cartão/troca de rota. Sem
+  // isto, uma falha transitória agendava o cartão "não iniciou a
+  // reprodução" e ele aparecia mesmo com o vídeo já a tocar (relato
+  // da TV Tizen 5.5: mensagem de erro com a reprodução a rodar — o
+  // arranque só era marcado no timeupdate e nada limpava o erro).
+  // Correção universal, não só na TV.
+  const markPlaybackRunning = useCallback((force = false, requireAdvance = false) => {
+    const video = videoRef.current;
+    if (!video) return false;
+    // Depois de arrancado exige-se tempo a avançar: um fotograma
+    // congelado com buffer pronto (readyState alto) continua a ser
+    // paragem real e o watchdog tem de a apanhar.
+    const running = requireAdvance
+      ? !video.paused &&
+        !video.ended &&
+        video.readyState >= 2 &&
+        video.currentTime > lastTimeRef.current + 0.05
+      : isPlaybackRunning(video, lastTimeRef.current);
+    if (!force && !running) return false;
+    startedRef.current = true;
+    lastTimeRef.current = Math.max(lastTimeRef.current, video.currentTime);
+    lastAdvanceRef.current = Date.now();
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    if (cardTimerRef.current !== null) {
+      window.clearTimeout(cardTimerRef.current);
+      cardTimerRef.current = null;
+    }
+    if (earlyRouteTimerRef.current !== null) {
+      window.clearTimeout(earlyRouteTimerRef.current);
+      earlyRouteTimerRef.current = null;
+    }
+    setIsStalled(false);
+    setStatus('');
+    return true;
   }, []);
+
+  const armWatchdog = useCallback(
+    (budgetMs: number = STALL_TIMEOUT_MS) => {
+      if (stallTimerRef.current !== null) window.clearInterval(stallTimerRef.current);
+      stallTimerRef.current = window.setInterval(() => {
+        const video = videoRef.current;
+        if (!video) return;
+        // Reverificação antes de qualquer decisão: se o tempo está a
+        // avançar (amostra do próprio watchdog — o timeupdate pode
+        // ser raro/ausente em alguns navegadores de TV), está a tocar:
+        // limpa o erro e nunca dispara por cima da reprodução.
+        if (markPlaybackRunning(false, startedRef.current)) return;
+        const now = Date.now();
+        const neverStarted = !startedRef.current;
+        // Parado que nunca arrancou (inclui pausa em 00:00) conta como parado.
+        const stalled =
+          (neverStarted && now - openedAtRef.current >= budgetMs) ||
+          (!neverStarted &&
+            !video.paused &&
+            !video.ended &&
+            video.currentTime <= lastTimeRef.current &&
+            now - lastAdvanceRef.current >= budgetMs);
+        if (stalled) {
+          setIsStalled(true);
+          setStatus('Sem sinal desta fonte.');
+          if (stallTimerRef.current !== null) {
+            window.clearInterval(stallTimerRef.current);
+            stallTimerRef.current = null;
+          }
+        }
+      }, 1000);
+    },
+    [markPlaybackRunning]
+  );
 
   const disarmWatchdog = useCallback(() => {
     if (stallTimerRef.current !== null) {
@@ -739,12 +798,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           earlyRouteTimerRef.current = null;
           const v = videoRef.current;
           if (!v || startedRef.current || needsGestureRef.current) return;
+          if (markPlaybackRunning()) return;
           if (attemptRef.current.index !== index || attemptRef.current.step !== clampedStep) return;
           if (v.currentTime > 0.5 || v.readyState >= 3) return;
           const nextRoute = sequence[clampedStep + 1];
           setStatus(nextRoute === 'bypass' ? 'A tentar pelo servidor…' : 'A tentar novamente…');
           void loadSourceRef.current?.(index, clampedStep + 1, listOverride);
-        }, EARLY_PROXY_SWITCH_MS);
+        }, isLegacyTv ? 15000 : EARLY_PROXY_SWITCH_MS);
       }
 
       // Sem controlo de volume no player: o vídeo toca sempre no volume
@@ -766,13 +826,18 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       // arranque até 8 s com o relógio do watchdog já a correr — era
       // esse atraso que empurrava arranques lentos para o cartão de erro.
       try {
-        if (isHls && Hls.isSupported()) {
+        // hls.js: no site principal já vem no bundle; na versão legacy
+        // da TV é um bundle separado buscado no primeiro play (594 KB
+        // fora do arranque). Se falhar, cai para o src nativo e a lógica
+        // de falha trata como antes.
+        const Hls = isHls ? await loadHls().catch(() => null) : null;
+        if (isHls && Hls && Hls.isSupported()) {
           // Direto: carregador com a correção da pasta dos segmentos
           // (igual ao Saimo): playlists de proxy de terceiros guardam os
           // segmentos na pasta do parâmetro `url=`. Pelo proxy usa-se o
           // carregador padrão — o proxy já reescreve os segmentos.
           const hls = new Hls({
-            maxBufferLength: 30,
+            ...hlsConfigForDevice(30),
             ...(route === 'direct' ? { loader: makeNestedPathLoader(playUrl) } : {}),
           });
           hlsRef.current = hls;
@@ -833,6 +898,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       clearFailureTimers,
       disarmWatchdog,
       effectiveSources,
+      markPlaybackRunning,
       refreshTracks,
     ]
   );
@@ -855,6 +921,10 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   // O estado (texto) fica sempre visível: nunca há ecrã preto silencioso.
   const handleSourceFailure = useCallback(
     (index: number) => {
+      // A tocar de verdade, uma falha (fatal do hls.js, erro nativo)
+      // não agenda repetição nem cartão: limpa o erro e segue. Se
+      // depois congelar, o watchdog apanha a paragem real.
+      if (markPlaybackRunning(false, startedRef.current)) return;
       // Falha de uma tentativa que já não é a atual (ex.: resolução de
       // embed da fonte anterior a falhar depois de o utilizador mudar de
       // canal): ignora-se, para não recarregar a fonte errada.
@@ -884,6 +954,9 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
         retryTimerRef.current = window.setTimeout(() => {
           retryTimerRef.current = null;
+          // Reverifica no disparo: se entretanto arrancou, não
+          // recarrega a rota por cima da reprodução.
+          if (markPlaybackRunning(false, startedRef.current)) return;
           void loadSource(index, nextStep);
         }, RETRY_DELAY_MS);
         return;
@@ -897,6 +970,8 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       const remaining = MIN_CARD_DELAY_MS - elapsed;
       const showCard = () => {
         cardTimerRef.current = null;
+        // Reverifica no disparo: cartão só se continuar sem tocar.
+        if (markPlaybackRunning(false, startedRef.current)) return;
         setIsStalled(true);
         setStatus('Erro ao carregar o fluxo.');
       };
@@ -908,7 +983,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         showCard();
       }
     },
-    [effectiveSources, loadSource, sourceIndex]
+    [effectiveSources, loadSource, markPlaybackRunning, sourceIndex]
   );
 
   useEffect(() => {
@@ -950,6 +1025,9 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   // as rotas esgotadas se troca para a próxima fonte.
   useEffect(() => {
     if (!isStalled) return;
+    // Última reverificação antes de trocar de rota/fonte: se está a
+    // tocar, o estado de erro estava velho — limpa e não mexe.
+    if (markPlaybackRunning(false, startedRef.current)) return;
     const attempt = attemptRef.current;
     if (attempt.index === sourceIndex && attempt.step + 1 < attempt.sequence.length) {
       setIsStalled(false);
@@ -961,7 +1039,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       setSourceIndex(next);
       void loadSource(next);
     }
-  }, [effectiveSources, isStalled, loadSource, sourceIndex]);
+  }, [effectiveSources, isStalled, loadSource, markPlaybackRunning, sourceIndex]);
 
   // --- Ações do player -------------------------------------------------------
   const retry = useCallback(() => {
@@ -1152,6 +1230,10 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       // tratasse também, o fecho disparava duas vezes.
       if (inField) return;
 
+      // Qualquer tecla/controlo remoto é interação: o botão Fechar
+      // reaparece e o prazo de 3 s recomeça.
+      closeButton.show();
+
       const key = e.key;
       const isArrow = key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight';
 
@@ -1243,6 +1325,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [
+    closeButton.show,
     isLive,
     onClose,
     seekBy,
@@ -1303,11 +1386,18 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         const attempt = attemptRef.current;
         const sourceUrl = effectiveSourcesRef.current[attempt.index]?.url;
         if (attempt.route === 'bypass' && attempt.bypassAfterFailure) {
-          noteProxyBypassWorked(sourceUrl);
+          // Na TV legacy não se memoriza: um arranque lento pelo
+          // roteamento não é bloqueio, e forçar o salto pelo servidor
+          // em todos os canais seguintes tornava tudo mais lento. O
+          // contorno continua disponível como reserva em cada fonte.
+          if (!isLegacyTv) noteProxyBypassWorked(sourceUrl);
         } else if (attempt.route === 'direct' && attempt.step > 0) {
           forgetProxyPreference(sourceUrl);
         }
       }
+      // Tempo a andar limpa qualquer erro agendado/mostrado antes
+      // (depois do bloco de arranque acima, que lê startedRef).
+      markPlaybackRunning();
       if (video.currentTime > lastTimeRef.current) {
         lastTimeRef.current = video.currentTime;
         lastAdvanceRef.current = Date.now();
@@ -1349,9 +1439,19 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={isLive ? `A reproduzir ao vivo: ${title}` : `A reproduzir: ${title}`}
-      onMouseMove={() => showControls()}
-      onClick={() => showControls()}
-      onTouchStart={() => showControls()}
+      onMouseMove={() => {
+        showControls();
+        closeButton.show();
+      }}
+      onClick={() => {
+        showControls();
+        closeButton.show();
+      }}
+      onTouchStart={() => {
+        showControls();
+        closeButton.show();
+      }}
+      onFocusCapture={() => closeButton.show()}
     >
       <video
         ref={videoRef}
@@ -1360,6 +1460,15 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         playsInline
         autoPlay
         onPlay={() => setIsPlaying(true)}
+        onPlaying={() => {
+          // 'playing' = reprodução demonstradamente a andar: limpa
+          // já cartão/temporizadores de erro de tentativas anteriores.
+          setIsPlaying(true);
+          markPlaybackRunning(true);
+        }}
+        onCanPlay={() => {
+          if (videoRef.current && !videoRef.current.paused) markPlaybackRunning();
+        }}
         onPause={() => setIsPlaying(false)}
         onLoadedMetadata={() => {
           refreshTracks();
@@ -1382,17 +1491,26 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         }}
       />
 
-      {/* Botão "Fechar player" SEMPRE visível (1.2.0): o fechar da barra
-          superior do HUD esconde-se após 4 s; este fica z-30, fora do
-          HUD, acima do <video>. */}
+      {/* Botão "Fechar player": visível ao abrir e em qualquer
+          interação, esconde-se após 3 s sem interação (o HUD continua
+          com os seus 4 s). Escondido não recebe clique nem foco; com
+          o botão focado ou um menu/diálogo aberto, fica visível. */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           onClose({ muted: mutedAutoplay || Boolean(videoRef.current?.muted) });
         }}
+        onFocus={closeButton.onFocus}
+        onBlur={closeButton.onBlur}
+        tabIndex={closeButton.visible ? 0 : -1}
+        aria-hidden={!closeButton.visible}
         aria-label="Fechar player"
-        className="absolute top-4 left-4 z-30 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#0B1220]/85 backdrop-blur border border-white/15 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-[#FF3B30]"
+        className={`absolute top-4 left-4 z-30 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#0B1220]/85 backdrop-blur border border-white/15 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-[#FF3B30] transition-[opacity,visibility] duration-300 ${
+          closeButton.visible
+            ? 'opacity-100 visible pointer-events-auto'
+            : 'opacity-0 invisible pointer-events-none'
+        }`}
       >
         <X className="w-4 h-4" />
         <span>Fechar</span>
@@ -1513,7 +1631,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       )}
 
       {/* Barra superior — com padding à esquerda para o título não ficar
-          por baixo do botão "Fechar player" (sempre visível, z-30). */}
+          por baixo do botão "Fechar player" (z-30, auto-oculta em 3 s). */}
       <div
         className={`absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/85 via-black/50 to-transparent pl-28 pr-4 sm:pl-32 sm:pr-6 pt-4 pb-10 transition-opacity duration-300 ${
           hudHidden ? 'opacity-0 pointer-events-none' : 'opacity-100'

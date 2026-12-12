@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------
 
 import React, { useEffect, useRef, useState } from 'react';
-import Hls from 'hls.js';
+import { hlsConfigForDevice, isLegacyTv, loadHls, type HlsClass } from '../utils/legacyTv';
 import { Maximize2, Volume2, VolumeX, X } from 'lucide-react';
 import type { MediaItem, StreamSource } from '../types/media';
 import { itemName } from '../utils/catalog';
@@ -22,6 +22,7 @@ import {
   shouldPreferProxyForUrl,
   sourceAttemptSequence,
 } from '../utils/connectionRoute';
+import { useAutoHideCloseButton } from '../hooks/useAutoHideCloseButton';
 
 export interface MiniLivePlayerProps {
   channel: MediaItem;
@@ -50,10 +51,13 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
   onClose,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const hlsRef = useRef<Hls | null>(null);
+  const hlsRef = useRef<InstanceType<HlsClass> | null>(null);
   const [noSignal, setNoSignal] = useState(false);
   const [isMuted, setIsMuted] = useState(initialMuted);
   const [sourceIndex, setSourceIndex] = useState(0);
+  // Botão Fechar igual ao player completo: visível ao abrir/em
+  // qualquer interação, esconde-se após 3 s (focado, fica visível).
+  const closeButton = useAutoHideCloseButton({ resetKey: channel });
   // Passo atual na sequência de rotas da fonte (direto → contorno).
   const [routeStep, setRouteStep] = useState(0);
   useEffect(() => {
@@ -106,7 +110,7 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
         ? window.setTimeout(() => {
             if (video.readyState >= 3 || video.currentTime > 0.5) return;
             advance(true);
-          }, EARLY_PROXY_SWITCH_MS)
+          }, isLegacyTv ? 15000 : EARLY_PROXY_SWITCH_MS)
         : null;
     const onPlaying = () => {
       playing = true;
@@ -114,40 +118,48 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       if (earlyTimer !== null) window.clearTimeout(earlyTimer);
       setNoSignal(false);
       // Memória da sessão, igual ao player completo.
-      if (route === 'bypass' && routeStep > 0) noteProxyBypassWorked(url);
+      if (route === 'bypass' && routeStep > 0 && !isLegacyTv) noteProxyBypassWorked(url);
       else if (route === 'direct' && routeStep > 0) forgetProxyPreference(url);
     };
     const onError = () => advance();
     video.addEventListener('playing', onPlaying);
     video.addEventListener('error', onError);
-    try {
-      // A URL do proxy pode terminar em `&ref=`/`&ua=` (fonte protegida):
-      // testar o `.m3u8` na URL original, não na do proxy.
-      const underlying = extractProxiedUrl(finalUrl) || finalUrl;
-      if (/\.m3u8(\?|$)/i.test(underlying) && Hls.isSupported()) {
-        const hls = new Hls({ maxBufferLength: 15 });
-        hlsRef.current = hls;
-        hls.loadSource(finalUrl);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.ERROR, (_e, data) => {
-          if (data.fatal && hlsRef.current === hls) advance();
-        });
-      } else {
-        video.src = finalUrl;
-      }
-      // Som herdado: tentar com som; se o navegador bloquear, cai
-      // para silenciado (ícone "Ativar som") em vez de não tocar.
-      video.muted = isMuted;
-      void video.play().catch(() => {
-        if (!video.muted) {
-          video.muted = true;
-          setIsMuted(true);
-          void video.play().catch(() => undefined);
+    // hls.js pode vir de um bundle separado na versão legacy da TV
+    // (loadHls); no site principal já está importado e resolve já.
+    void (async () => {
+      try {
+        // A URL do proxy pode terminar em `&ref=`/`&ua=` (fonte protegida):
+        // testar o `.m3u8` na URL original, não na do proxy.
+        const underlying = extractProxiedUrl(finalUrl) || finalUrl;
+        const Hls = /\.m3u8(\?|$)/i.test(underlying)
+          ? await loadHls().catch(() => null)
+          : null;
+        if (cancelled) return;
+        if (Hls && Hls.isSupported()) {
+          const hls = new Hls(hlsConfigForDevice(15));
+          hlsRef.current = hls;
+          hls.loadSource(finalUrl);
+          hls.attachMedia(video);
+          hls.on(Hls.Events.ERROR, (_e, data) => {
+            if (data.fatal && hlsRef.current === hls) advance();
+          });
+        } else {
+          video.src = finalUrl;
         }
-      });
-    } catch {
-      advance();
-    }
+        // Som herdado: tentar com som; se o navegador bloquear, cai
+        // para silenciado (ícone "Ativar som") em vez de não tocar.
+        video.muted = isMuted;
+        void video.play().catch(() => {
+          if (!video.muted) {
+            video.muted = true;
+            setIsMuted(true);
+            void video.play().catch(() => undefined);
+          }
+        });
+      } catch {
+        advance();
+      }
+    })();
     return () => {
       cancelled = true;
       window.clearTimeout(stallTimer);
@@ -163,7 +175,14 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
   }, [url, sourceIndex, routeStep]);
 
   return (
-    <div className="fixed bottom-20 md:bottom-6 right-3 sm:right-5 z-40 w-[280px] sm:w-[320px] bg-[#11182A] border border-white/10 rounded-2xl overflow-hidden shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
+    <div
+      className="fixed bottom-20 md:bottom-6 right-3 sm:right-5 z-40 w-[280px] sm:w-[320px] bg-[#11182A] border border-white/10 rounded-2xl overflow-hidden shadow-[0_16px_40px_rgba(0,0,0,0.6)]"
+      onMouseMove={() => closeButton.show()}
+      onClick={() => closeButton.show()}
+      onTouchStart={() => closeButton.show()}
+      onKeyDown={() => closeButton.show()}
+      onFocusCapture={() => closeButton.show()}
+    >
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         <div className="min-w-0">
           <div className="text-[13px] font-bold text-white truncate flex items-center gap-1.5">
@@ -179,7 +198,20 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
           <button type="button" onClick={onExpand} aria-label="Abrir player completo" className="p-1.5 rounded-lg bg-[#17213B] hover:bg-[#286BFF] text-white cursor-pointer">
             <Maximize2 className="w-4 h-4" />
           </button>
-          <button type="button" onClick={onClose} aria-label="Fechar mini player" className="p-1.5 rounded-lg bg-[#17213B] hover:bg-white/10 text-white cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            onFocus={closeButton.onFocus}
+            onBlur={closeButton.onBlur}
+            tabIndex={closeButton.visible ? 0 : -1}
+            aria-hidden={!closeButton.visible}
+            aria-label="Fechar mini player"
+            className={`p-1.5 rounded-lg bg-[#17213B] hover:bg-white/10 text-white cursor-pointer transition-[opacity,visibility] duration-300 ${
+              closeButton.visible
+                ? 'opacity-100 visible pointer-events-auto'
+                : 'opacity-0 invisible pointer-events-none'
+            }`}
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
