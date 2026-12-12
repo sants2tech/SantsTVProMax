@@ -149,6 +149,7 @@ import {
 } from './utils/servers';
 import {
   loadSaimoCatalogs,
+  resolveSaimoSources,
   RADIOS_CATEGORY_ID,
   RESTRITOS_CATEGORY_ID,
   RESTRITOS_CATEGORY_NAME,
@@ -160,6 +161,7 @@ import {
   restritoItems,
   withoutRestritos,
 } from './utils/adultos';
+import { isLegacyTv, preloadHls } from './utils/legacyTv';
 import {
   getConnectionMode,
   setConnectionMode,
@@ -177,7 +179,10 @@ import {
   saveSeriesResume,
   type SeriesResume,
 } from './utils/seriesResume';
-import { registerFichasPosterResolver } from './utils/posterCache';
+import {
+  enableLegacyFichasPosters,
+  registerFichasPosterResolver,
+} from './utils/posterCache';
 import {
   clearMovieResume,
   isMovieResumeFinished,
@@ -323,6 +328,10 @@ export default function App(): React.ReactElement {
   const [events, setEvents] = useState<MediaItem[]>([]);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
+  // Geração da carga de catálogos: na TV legacy o VOD/EPG chegam em
+  // segundo plano depois dos canais; uma recarga nova invalida as fases
+  // antigas para não sobrescreverem o estado com dados velhos.
+  const catalogLoadTokenRef = useRef(0);
 
   const [user, setUser] = useState<User | null>(null);
   const [pendingUser, setPendingUser] = useState<User | null>(null);
@@ -508,6 +517,7 @@ export default function App(): React.ReactElement {
   // misturam-se por cima. Qualquer outra fonte SUBSTITUI a lista
   // Saimo — o conteúdo vem SÓ dessa fonte.
   const reloadCatalogs = useCallback(async () => {
+    const loadToken = ++catalogLoadTokenRef.current;
     setLoadingCatalogs(true);
     try {
       const kind = normalizeListSourceKind(listSources.sourceKind);
@@ -594,16 +604,26 @@ export default function App(): React.ReactElement {
         events: MediaItem[];
         errors: string[];
       } = { catalogs: emptyCatalogs(), epgMap: {}, events: [], errors: [] };
+      // TV legacy (Tizen 5.5, CPU fraca, internet roteada): carga
+      // progressiva. A fase 1 traz só canais/rádios (centenas de KB) e
+      // a interface fica utilizável; o VOD (shards de vários MB) e o EPG
+      // (epg.json ~4 MB) chegam depois, em segundo plano, sem bloquear
+      // o arranque nem a retoma do último canal. Fora da TV legacy o
+      // caminho é exatamente o de sempre: tudo de uma vez.
+      const legacyProgressive = isLegacyTv && kind === 'saimo';
+      const userSources = resolveSaimoSources(listSources.saimoSources);
       if (kind === 'saimo') {
         try {
           const saimo = await loadSaimoCatalogs(
-            listSources.saimoSources,
+            legacyProgressive
+              ? { ...listSources.saimoSources, vod: false }
+              : listSources.saimoSources,
             listSources.channelsUrl,
             listSources.vodUrl,
             {
               fetchText: fetchCatalogText,
               fetchVod: fetchSantsTVVod,
-              fetchEpg: fetchSantsTVEpg,
+              ...(legacyProgressive ? {} : { fetchEpg: fetchSantsTVEpg }),
             }
           );
           loaded = {
@@ -709,9 +729,97 @@ export default function App(): React.ReactElement {
       } else {
         setCatalogError(loaded.errors.length ? loaded.errors[0] : null);
       }
+      if (legacyProgressive && userSources.vod) {
+        // VOD ainda a caminho (fase 2 em segundo plano): grelhas em
+        // estado de carga, sem a nota de "desligado" que a fase 1 gerou
+        // ao carregar com vod:false.
+        merged = {
+          ...merged,
+          filmes: { ...merged.filmes, loaded: false, error: null },
+          series: { ...merged.series, loaded: false, error: null },
+        };
+      }
       setCatalogs(merged);
       setEpgMap(loaded.epgMap);
       setEvents(loaded.events);
+      if (legacyProgressive) {
+        // Fases 2 e 3 em segundo plano, sequenciais e ESPAÇADAS para
+        // não competirem com o que o utilizador está a ver/fazer:
+        // arrancar o VOD (shards de vários MB) + fichas (3,3 MB) +
+        // EPG (3,99 MB) + hls.js (594 KB) logo a seguir aos canais
+        // saturava o roteamento do celular e a CPU fraca — logos não
+        // apareciam e a navegação arrastava ("muito lento e sem
+        // capas e logos"). Agora: 3 s para os logos dos canais
+        // carregarem e a home ficar navegável, VOD, fichas, pausa de
+        // 8 s, EPG, e só depois o pré-carregamento do hls.js (o
+        // primeiro play busca-o na hora se ainda não tiver vindo).
+        // Entre fases cede-se a thread principal (yield) para o
+        // parse pesado não bloquear o controle remoto.
+        const legacySleep = (ms: number) =>
+          new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+        void (async () => {
+          await legacySleep(3000);
+          if (catalogLoadTokenRef.current !== loadToken) return;
+          if (userSources.vod) {
+            try {
+              const vodOnly = await loadSaimoCatalogs(
+                { canais: false, radios: false, restritos: false, vod: true },
+                listSources.channelsUrl,
+                listSources.vodUrl,
+                { fetchText: fetchCatalogText, fetchVod: fetchSantsTVVod }
+              );
+              if (catalogLoadTokenRef.current !== loadToken) return;
+              setCatalogs((prev) => ({
+                ...prev,
+                filmes: {
+                  categories: vodOnly.catalogs.filmes.categories,
+                  // Itens de addon já estavam na grelha; o VOD da lista
+                  // entra primeiro, como na carga completa.
+                  items: [...vodOnly.catalogs.filmes.items, ...prev.filmes.items],
+                  loaded: true,
+                  error: vodOnly.catalogs.filmes.error,
+                },
+                series: {
+                  categories: vodOnly.catalogs.series.categories,
+                  items: [...vodOnly.catalogs.series.items, ...prev.series.items],
+                  loaded: true,
+                  error: vodOnly.catalogs.series.error,
+                },
+              }));
+            } catch {
+              // Mantém o que já está no ecrã; o erro fica para a próxima
+              // recarga manual, sem derrubar os canais já carregados.
+            }
+          }
+          // Capas do fichas.txt logo depois do VOD e ANTES do EPG:
+          // sem ele (e sem chave TMDB neste domínio) os filmes ficavam
+          // quase todos sem capa, e esperar pelo EPG (3,99 MB) + 8 s
+          // deixava os cartões sem capa durante demasiado tempo
+          // ("os logos e capas devem aparecer"). O download do fichas
+          // (~1,5 MB gzip, uma vez, em cache) arranca com o primeiro
+          // pedido de enriquecimento e não bloqueia a interface.
+          if (userSources.vod && catalogLoadTokenRef.current === loadToken) {
+            await legacySleep(0);
+            enableLegacyFichasPosters();
+          }
+          // EPG (3,99 MB + parse) só depois de uma pausa: o guia
+          // ganha a programação sem roubar banda/CPU aos logos,
+          // capas e à navegação dos primeiros segundos.
+          await legacySleep(8000);
+          if (catalogLoadTokenRef.current !== loadToken) return;
+          if (userSources.canais) {
+            try {
+              const epg = await fetchSantsTVEpg(listSources.channelsUrl);
+              if (catalogLoadTokenRef.current !== loadToken) return;
+              if (Object.keys(epg).length) setEpgMap(epg);
+            } catch {
+              // Guia sem EPG, como no caminho normal quando falha.
+            }
+          }
+          // hls.js em segundo plano: o primeiro play não espera por ele.
+          if (catalogLoadTokenRef.current === loadToken) preloadHls();
+        })();
+      }
     } catch (err) {
       setCatalogError(err instanceof Error ? err.message : 'Falha ao carregar o catálogo.');
     } finally {
@@ -870,10 +978,26 @@ export default function App(): React.ReactElement {
 
   // Fatias dos trilhos do Início memoizadas: um slice novo a cada render
   // furava o memo do ContentRail e reconstruía os cards à toa.
-  const channelsRailItems = useMemo(() => visibleChannels.slice(0, 16), [visibleChannels]);
-  const moviesRailItems = useMemo(() => visibleMovies.slice(0, 16), [visibleMovies]);
-  const seriesRailItems = useMemo(() => visibleSeries.slice(0, 16), [visibleSeries]);
-  const radiosRailItems = useMemo(() => visibleRadios.slice(0, 16), [visibleRadios]);
+  // TV legacy: 10 por rail em vez de 16 — menos DOM, menos imagens a
+  // pedir/descodificar e menos enriquecimento no arranque (4 rails:
+  // 64 → 40 cards na home).
+  const railSize = isLegacyTv ? 10 : 16;
+  const channelsRailItems = useMemo(
+    () => visibleChannels.slice(0, railSize),
+    [visibleChannels, railSize]
+  );
+  const moviesRailItems = useMemo(
+    () => visibleMovies.slice(0, railSize),
+    [visibleMovies, railSize]
+  );
+  const seriesRailItems = useMemo(
+    () => visibleSeries.slice(0, railSize),
+    [visibleSeries, railSize]
+  );
+  const radiosRailItems = useMemo(
+    () => visibleRadios.slice(0, railSize),
+    [visibleRadios, railSize]
+  );
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1999,6 +2123,15 @@ export default function App(): React.ReactElement {
   }, []);
 
   const showAuthGate = authModalOpen || pendingUser !== null;
+  // TV legacy: keep-alive só do Início. Manter 8 abas montadas (grelhas
+  // de 48 cards, guia de 60 linhas, imagens descodificadas) pesava na
+  // memória/CPU fraca e tornava tudo lento; desmontar as outras abas
+  // liberta esse peso e voltar a elas remonta só uma página leve
+  // (imagens vêm da cache da nossa origem). O Início fica montado
+  // porque é a aba de regresso constante. Fora da TV, como sempre.
+  const visitedForRender: ReadonlySet<NavView> = isLegacyTv
+    ? new Set<NavView>(['inicio'])
+    : visitedViews;
   const detailRelated = detail
     ? relatedMediaItems(
         detail.view === 'filmes' ? visibleMovies : detail.view === 'series' ? visibleSeries : visibleChannels,
@@ -2023,7 +2156,7 @@ export default function App(): React.ReactElement {
             montadas e só ocultas (hidden + aria-hidden) — trocar de aba é
             mostrar/ocultar, sem remontar cards nem re-decodificar imagens.
             A navegação espacial e o Tab ignoram display:none/aria-hidden. */}
-        {shouldRenderView('inicio', view, visitedViews) && (
+        {shouldRenderView('inicio', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 space-y-7 ${isViewHidden('inicio', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('inicio', view)}
@@ -2107,7 +2240,7 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {shouldRenderView('canais', view, visitedViews) && (
+        {shouldRenderView('canais', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 space-y-5 ${isViewHidden('canais', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('canais', view)}
@@ -2129,7 +2262,7 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {shouldRenderView('radios', view, visitedViews) && (
+        {shouldRenderView('radios', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('radios', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('radios', view)}
@@ -2185,7 +2318,7 @@ export default function App(): React.ReactElement {
         )}
 
         {/* Vistas de VOD: uma grelha por aba, montadas depois da 1ª visita. */}
-        {shouldRenderView('filmes', view, visitedViews) && (
+        {shouldRenderView('filmes', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('filmes', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('filmes', view)}
@@ -2225,7 +2358,7 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {shouldRenderView('series', view, visitedViews) && (
+        {shouldRenderView('series', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('series', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('series', view)}
@@ -2265,17 +2398,17 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {/* Futebol: conteúdo do repositório FutebolAoVivo (central de partidas ao vivo/próximos jogos, sem streams) */}
-        {shouldRenderView('esportes', view, visitedViews) && (
+        {/* Futebol: jogos de hoje do sants-jogos-do-dia, canais vinculados à lista */}
+        {shouldRenderView('esportes', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('esportes', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('esportes', view)}
           >
-            <FutebolView />
+            <FutebolView channels={visibleChannels} onPlayChannel={openChannelDirect} active={view === 'esportes'} />
           </div>
         )}
 
-        {shouldRenderView('favoritos', view, visitedViews) && (
+        {shouldRenderView('favoritos', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('favoritos', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('favoritos', view)}
@@ -2298,7 +2431,7 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {shouldRenderView('historico', view, visitedViews) && (
+        {shouldRenderView('historico', view, visitedForRender) && (
           <div
             className={isViewHidden('historico', view) ? 'hidden' : undefined}
             aria-hidden={isViewHidden('historico', view)}

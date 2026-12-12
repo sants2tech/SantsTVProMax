@@ -1,142 +1,172 @@
-// SantsTV Pro Max — Central de futebol (repositório FutebolAoVivo).
+// SantsTV Pro Max — Aba Futebol (repositório sants-jogos-do-dia).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FUTEBOL_DATA_URL,
   clearFutebolCache,
-  featuredFutebolEvento,
+  featuredFutebolJogo,
   fetchFutebolDados,
-  formatFutebolDate,
-  formatFutebolMinute,
+  formatFutebolHora,
   futebolDataUrl,
   getFutebolDados,
-  normalizeFutebolEvento,
+  hojeBrasilia,
+  normalizeFutebolJogo,
   parseFutebolDados,
-  splitFutebolEventos,
-  type FutebolEvento,
+  splitFutebolJogos,
+  statusDoJogo,
+  type FutebolJogo,
 } from '../services/futebolApi';
 
-const RAW_EVENT = {
-  id: '575414',
-  competition: { name: 'UEFA Champions League', code: 'CL', emblem: 'https://crests.football-data.org/CL.png' },
-  home: { name: 'Viking', crest: 'https://crests.football-data.org/5720.png' },
-  away: { name: 'Feyenoord', crest: 'https://crests.football-data.org/675.png' },
+// 12/12/2026 19:32 em Brasília.
+const NOW = Date.parse('2026-12-12T19:32:00-03:00');
+
+const RAW_JOGO = {
+  id: '2026-12-12-1400-palmeiras-x-mamelodi-sundowns',
+  esporte: 'Futebol',
+  categoria: 'Copa Intercontinental',
+  titulo: 'Palmeiras x Mamelodi Sundowns',
+  mandante: 'Palmeiras',
+  visitante: 'Mamelodi Sundowns',
+  data: '2026-12-12',
+  hora: '14:00',
+  inicio_iso: '2026-12-12T14:00:00-03:00',
   status: 'encerrado',
-  statusOriginal: 'FINISHED',
-  minute: null,
-  utcDate: '2026-12-08T17:45:00Z',
-  score: { home: 3, away: 2 },
-  channels: [],
+  transmissao: 'confirmada',
+  canais: [
+    { nome: 'Globo', chave: 'globo', tipo: 'tv_aberta' },
+    { nome: 'sportv', chave: 'sportv', tipo: 'tv_fechada' },
+    { nome: 'CazéTV', chave: 'cazetv', tipo: 'youtube' },
+  ],
+  confianca: 'alta',
+  santstv: { canais_chave: ['globo', 'sportv', 'cazetv'], canal_principal_chave: 'globo' },
 };
 
-function makeEvent(overrides: Partial<FutebolEvento> = {}): FutebolEvento {
+function makeJogo(overrides: Partial<FutebolJogo> = {}): FutebolJogo {
   return {
     id: '1',
-    competition: { name: 'Brasileirão Série A', code: 'BSA', emblem: '' },
-    home: { name: 'Flamengo', crest: '' },
-    away: { name: 'Palmeiras', crest: '' },
-    status: 'ao_vivo',
-    minute: 67,
-    utcDate: '2026-12-09T20:00:00Z',
-    score: { home: 1, away: 0 },
-    channels: [],
+    competicao: 'Brasileirão Série A',
+    titulo: 'Flamengo x Palmeiras',
+    mandante: 'Flamengo',
+    visitante: 'Palmeiras',
+    data: '2026-12-12',
+    hora: '20:00',
+    inicioIso: '2026-12-12T20:00:00-03:00',
+    status: 'agendado',
+    transmissao: 'confirmada',
+    canais: [{ nome: 'Premiere', chave: 'premiere', tipo: 'tv_fechada' }],
+    canalPrincipalChave: 'premiere',
+    confianca: 'alta',
     ...overrides,
   };
 }
 
-test('normalizeFutebolEvento aceita o formato real do dados/eventos.json', () => {
-  const ev = normalizeFutebolEvento(RAW_EVENT);
-  assert.ok(ev);
-  assert.equal(ev?.id, '575414');
-  assert.equal(ev?.status, 'encerrado');
-  assert.equal(ev?.score.home, 3);
-  assert.equal(ev?.score.away, 2);
-  assert.equal(ev?.competition.code, 'CL');
-  assert.deepEqual(ev?.channels, []);
+test('normalizeFutebolJogo aceita o formato real do sants-jogos-do-dia', () => {
+  const jogo = normalizeFutebolJogo(RAW_JOGO, NOW);
+  assert.ok(jogo);
+  assert.equal(jogo?.competicao, 'Copa Intercontinental');
+  assert.equal(jogo?.canais.length, 3);
+  assert.equal(jogo?.canalPrincipalChave, 'globo');
+  assert.equal(jogo?.status, 'encerrado');
 });
 
-test('normalizeFutebolEvento rejeita status desconhecido e evento sem data', () => {
-  assert.equal(normalizeFutebolEvento({ ...RAW_EVENT, status: 'adiado' }), null);
-  assert.equal(normalizeFutebolEvento({ ...RAW_EVENT, utcDate: 'não-data' }), null);
-  assert.equal(normalizeFutebolEvento(null), null);
-  assert.equal(normalizeFutebolEvento('texto'), null);
+test('normalizeFutebolJogo rejeita outro esporte e jogo sem data válida', () => {
+  assert.equal(normalizeFutebolJogo({ ...RAW_JOGO, esporte: 'Basquete' }, NOW), null);
+  assert.equal(normalizeFutebolJogo({ ...RAW_JOGO, esporte: 'Futsal' }, NOW), null);
+  assert.equal(normalizeFutebolJogo({ ...RAW_JOGO, inicio_iso: 'não-data' }, NOW), null);
+  assert.equal(normalizeFutebolJogo(null, NOW), null);
 });
 
-test('parseFutebolDados valida o formato e rejeita JSON sem eventos', () => {
-  const parsed = parseFutebolDados({ atualizado: '2026-12-09T19:11:30Z', fonte: 'Football-Data.org', eventos: [RAW_EVENT] });
+test('parseFutebolDados fica só com futebol de hoje, ordenado por horário', () => {
+  const parsed = parseFutebolDados(
+    {
+      gerado_em: '2026-12-12T19:17:00-03:00',
+      hoje: '2026-12-12',
+      escopo: 'futebol',
+      dias: 1,
+      jogos: [
+        { ...RAW_JOGO, id: 'tarde', hora: '21:00', inicio_iso: '2026-12-12T21:00:00-03:00' },
+        RAW_JOGO,
+        { ...RAW_JOGO, id: 'amanha', data: '2026-12-13', inicio_iso: '2026-12-13T14:00:00-03:00' },
+        { ...RAW_JOGO, id: 'volei', esporte: 'Vôlei' },
+      ],
+    },
+    NOW
+  );
   assert.ok(parsed);
-  assert.equal(parsed?.eventos.length, 1);
-  assert.equal(parsed?.fonte, 'Football-Data.org');
-  assert.equal(parseFutebolDados({ atualizado: null }), null);
-  assert.equal(parseFutebolDados({ eventos: 'não-lista' }), null);
+  assert.deepEqual(parsed?.jogos.map((j) => j.id), [RAW_JOGO.id, 'tarde']);
+  assert.equal(parseFutebolDados({ jogos: 'não-lista' }, NOW), null);
+  assert.equal(parseFutebolDados(null, NOW), null);
 });
 
-test('splitFutebolEventos separa e ordena como o eventos.html', () => {
-  const live1 = makeEvent({ id: 'l1', utcDate: '2026-12-09T18:00:00Z' });
-  const live2 = makeEvent({ id: 'l2', utcDate: '2026-12-09T17:00:00Z' });
-  const soon = makeEvent({ id: 's1', status: 'em_breve', minute: null, score: { home: null, away: null }, utcDate: '2026-12-09T21:00:00Z' });
-  const done1 = makeEvent({ id: 'f1', status: 'encerrado', minute: null, utcDate: '2026-12-08T20:00:00Z' });
-  const done2 = makeEvent({ id: 'f2', status: 'encerrado', minute: null, utcDate: '2026-12-08T17:45:00Z' });
-  const split = splitFutebolEventos([live1, done1, soon, live2, done2]);
-  assert.deepEqual(split.live.map((e) => e.id), ['l2', 'l1']);
-  assert.deepEqual(split.soon.map((e) => e.id), ['s1']);
-  assert.deepEqual(split.finished.map((e) => e.id), ['f1', 'f2']);
+test('statusDoJogo usa o relógio, não o carimbo horário do JSON', () => {
+  assert.equal(statusDoJogo('2026-12-12T21:00:00-03:00', NOW), 'agendado');
+  assert.equal(statusDoJogo('2026-12-12T19:00:00-03:00', NOW), 'ao_vivo');
+  assert.equal(statusDoJogo('2026-12-12T14:00:00-03:00', NOW), 'encerrado');
 });
 
-test('featuredFutebolEvento prefere ao vivo e cai para o próximo jogo', () => {
-  const live = makeEvent({ id: 'l1' });
-  const soon = makeEvent({ id: 's1', status: 'em_breve', minute: null, score: { home: null, away: null } });
-  assert.equal(featuredFutebolEvento([soon, live])?.id, 'l1');
-  assert.equal(featuredFutebolEvento([soon])?.id, 's1');
-  assert.equal(featuredFutebolEvento([]), null);
+test('hojeBrasilia vira o dia à meia-noite de Brasília', () => {
+  assert.equal(hojeBrasilia(Date.parse('2026-12-13T02:30:00Z')), '2026-12-12');
+  assert.equal(hojeBrasilia(Date.parse('2026-12-13T03:30:00Z')), '2026-12-13');
 });
 
-test('formatFutebolMinute mostra minuto, INTERVALO e AO VIVO', () => {
-  assert.equal(formatFutebolMinute(makeEvent({ minute: 86 })), "86'");
-  assert.equal(formatFutebolMinute(makeEvent({ minute: 'HT' })), 'INTERVALO');
-  assert.equal(formatFutebolMinute(makeEvent({ minute: null })), 'AO VIVO');
+test('splitFutebolJogos separa ao vivo, ainda hoje e encerrados', () => {
+  const live = makeJogo({ id: 'live', status: 'ao_vivo', inicioIso: '2026-12-12T19:00:00-03:00' });
+  const soon = makeJogo({ id: 'soon' });
+  const done = makeJogo({ id: 'done', status: 'encerrado', inicioIso: '2026-12-12T14:00:00-03:00' });
+  const split = splitFutebolJogos([soon, done, live]);
+  assert.deepEqual(split.live.map((j) => j.id), ['live']);
+  assert.deepEqual(split.soon.map((j) => j.id), ['soon']);
+  assert.deepEqual(split.finished.map((j) => j.id), ['done']);
+  assert.equal(featuredFutebolJogo([soon, live])?.id, 'live');
+  assert.equal(featuredFutebolJogo([soon])?.id, 'soon');
+  assert.equal(featuredFutebolJogo([]), null);
 });
 
-test('formatFutebolDate formata pt-BR e trata data inválida', () => {
-  assert.match(formatFutebolDate('2026-12-09T20:00:00Z'), /09\/12/);
-  assert.equal(formatFutebolDate('não-data'), 'Horário não informado');
+test('formatFutebolHora mostra a hora de Brasília do JSON', () => {
+  assert.equal(formatFutebolHora(makeJogo()), '20:00');
+  assert.equal(formatFutebolHora({ hora: '', inicioIso: '2026-12-12T23:30:00Z' }), '20:30');
 });
 
-test('futebolDataUrl usa o JSON publicado na branch dados com cache-buster', () => {
-  const url = futebolDataUrl(Date.parse('2026-12-09T19:11:30Z'));
+test('futebolDataUrl aponta para o jogos.json do sants-jogos-do-dia', () => {
+  const url = futebolDataUrl(NOW);
   assert.ok(url.startsWith(FUTEBOL_DATA_URL));
-  assert.match(url, /\?v=\d+$/);
+  assert.match(url, /sants-jogos-do-dia\/data\/jogos\.json\?v=\d+$/);
 });
 
-test('fetchFutebolDados tenta o raw direto e cai para o /api/proxy', async () => {
-  const payload = JSON.stringify({ atualizado: '2026-12-09T19:11:30Z', fonte: 'Football-Data.org', eventos: [RAW_EVENT] });
+test('fetchFutebolDados tenta o Pages direto e cai para o /api/proxy', async () => {
+  const payload = JSON.stringify({
+    gerado_em: '2026-12-12T19:17:00-03:00',
+    hoje: '2026-12-12',
+    jogos: [RAW_JOGO],
+  });
   const seen: string[] = [];
   const fetcher = async (url: string) => {
     seen.push(url);
     if (url.startsWith(FUTEBOL_DATA_URL)) throw new Error('rede direta falhou');
     return payload;
   };
-  const data = await fetchFutebolDados(fetcher);
-  assert.equal(data.eventos.length, 1);
+  const data = await fetchFutebolDados(fetcher, NOW);
+  assert.equal(data.jogos.length, 1);
   assert.equal(seen.length, 2);
   assert.ok(seen[1].includes('/api/proxy?url='));
-  assert.ok(seen[1].includes(encodeURIComponent(FUTEBOL_DATA_URL)));
 });
 
 test('fetchFutebolDados lança erro quando tudo falha ou o formato é inválido', async () => {
-  await assert.rejects(() => fetchFutebolDados(async () => { throw new Error('sem rede'); }));
-  await assert.rejects(() => fetchFutebolDados(async () => '{"eventos":"não-lista"}'));
+  await assert.rejects(() =>
+    fetchFutebolDados(async () => { throw new Error('sem rede'); }, NOW)
+  );
+  await assert.rejects(() => fetchFutebolDados(async () => '{"jogos":"não-lista"}', NOW));
 });
 
-test('getFutebolDados usa o cache por 60 s e refaz depois', async () => {
+test('getFutebolDados usa o cache curto e refaz depois', async () => {
   clearFutebolCache();
   let calls = 0;
-  const payload = JSON.stringify({ atualizado: null, fonte: 'Football-Data.org', eventos: [] });
+  const payload = JSON.stringify({ gerado_em: null, hoje: '2026-12-12', jogos: [] });
   const fetcher = async () => { calls += 1; return payload; };
-  await getFutebolDados(fetcher, 1000);
-  await getFutebolDados(fetcher, 1000 + 30_000);
+  await getFutebolDados(fetcher, NOW);
+  await getFutebolDados(fetcher, NOW + 60_000);
   assert.equal(calls, 1);
-  await getFutebolDados(fetcher, 1000 + 61_000);
+  await getFutebolDados(fetcher, NOW + 6 * 60_000);
   assert.equal(calls, 2);
   clearFutebolCache();
 });

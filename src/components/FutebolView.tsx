@@ -1,145 +1,189 @@
-// SantsTV Pro Max — Aba Futebol: central de partidas do repositório FutebolAoVivo.
-// Os dados vêm ao vivo do JSON publicado na branch `dados` do repositório
-// (atualizado a cada 5 min pelo GitHub Actions, a partir do Football-Data.org).
-// O repositório não fornece streams — nenhum evento tem canal com link —
-// por isso esta aba é uma central de partidas (ao vivo / em breve /
-// resultados), sem player. Estilo Dark Neon do app, mesmos componentes
-// visuais das outras abas.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, Trophy } from 'lucide-react';
+// SantsTV Pro Max — Aba Futebol: jogos de hoje do repositório
+// sants-jogos-do-dia (somente futebol, apenas o dia atual), com os
+// canais de transmissão vinculados aos canais da lista do utilizador.
+// Tocar num jogo (ou num canal vinculado) abre DIRETO em tela cheia no
+// player existente, pelo mesmo fluxo de abrir canal da aba Ao vivo.
+// Jogo só de streaming/a confirmar, sem canal na lista, não tem play.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Play, RefreshCw, Search, Trophy } from 'lucide-react';
 import {
   FUTEBOL_REFRESH_MS,
   clearFutebolCache,
-  featuredFutebolEvento,
+  featuredFutebolJogo,
   formatFutebolDate,
-  formatFutebolMinute,
+  formatFutebolHora,
   getFutebolDados,
-  splitFutebolEventos,
+  splitFutebolJogos,
   type FutebolDados,
-  type FutebolEvento,
+  type FutebolJogo,
 } from '../services/futebolApi';
-import { MediaImage } from './MediaImage';
+import {
+  canalPrincipalDoJogo,
+  canaisVinculadosDoJogo,
+  indexarCanaisDaLista,
+  type CanalVinculado,
+} from '../utils/jogosCanais';
+import { normalizeChannelName } from '../utils/epg';
+import type { MediaItem } from '../types/media';
 
-function Crest({ src, name, size }: { src: string; name: string; size: string }) {
-  return (
-    <div
-      className={`${size} rounded-xl bg-[#080B16] border border-white/[0.08] flex items-center justify-center p-1 shrink-0`}
-    >
-      <MediaImage
-        src={src}
-        alt={name}
-        kind="canais"
-        className="w-full h-full object-contain"
-        fallbackClassName="w-5 h-5 text-[#286BFF]"
-      />
-    </div>
-  );
+interface FutebolViewProps {
+  /** Canais visíveis da lista do utilizador (sem restritos). */
+  channels: MediaItem[];
+  /** Abre o canal direto em tela cheia (fluxo atual da aba Ao vivo). */
+  onPlayChannel: (channel: MediaItem) => void;
+  /** Aba ativa: só busca/atualiza quando está em uso. */
+  active?: boolean;
 }
 
-function ChannelChips({ channels, limit = 3 }: { channels: FutebolEvento['channels']; limit?: number }) {
-  if (!channels.length) {
-    return <span className="text-[11px] text-[#8E9BB8]">Canal não informado</span>;
+function nomeDoCanal(canal: MediaItem): string {
+  return String(canal.name || canal.title || '').trim();
+}
+
+function rotuloSemVinculo(tipo: string): string {
+  if (tipo === 'streaming') return 'streaming';
+  if (tipo === 'youtube') return 'YouTube';
+  return 'sem canal na lista';
+}
+
+function ChannelChips({
+  jogo,
+  vinculados,
+  onPlayChannel,
+}: {
+  jogo: FutebolJogo;
+  vinculados: CanalVinculado<MediaItem>[];
+  onPlayChannel: (channel: MediaItem) => void;
+}) {
+  if (!jogo.canais.length) {
+    return <span className="text-[11px] text-[#8E9BB8]">Transmissão a confirmar</span>;
   }
+  const chavesVinculadas = new Set(vinculados.map((v) => v.transmissao.chave));
   return (
-    <span className="flex gap-1.5 flex-wrap justify-end">
-      {channels.slice(0, limit).map((ch) => (
-        <span
-          key={ch.nome}
-          className="bg-[#8B5CFF]/15 text-[#D5B8FF] border border-[#8B5CFF]/25 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+    <span className="flex gap-1.5 flex-wrap">
+      {vinculados.map(({ transmissao, canal }) => (
+        <button
+          key={`v-${transmissao.chave}-${nomeDoCanal(canal)}`}
+          type="button"
+          onClick={() => onPlayChannel(canal)}
+          aria-label={`Assistir ${jogo.titulo} no canal ${nomeDoCanal(canal)}`}
+          className="inline-flex items-center gap-1 bg-[#16D9C0]/15 text-[#7CF2DF] border border-[#16D9C0]/35 hover:border-[#16D9C0] focus-visible:border-[#16D9C0] rounded-md px-2 py-1 text-[11px] font-bold cursor-pointer transition-colors"
         >
-          {ch.nome}
-        </span>
+          <Play className="w-3 h-3" aria-hidden="true" />
+          {transmissao.nome}
+          {normalizeChannelName(nomeDoCanal(canal)) !== normalizeChannelName(transmissao.nome) && (
+            <span className="font-semibold text-[#8E9BB8]">· {nomeDoCanal(canal)}</span>
+          )}
+        </button>
       ))}
+      {jogo.canais
+        .filter((c) => !chavesVinculadas.has(c.chave))
+        .map((c) => (
+          <span
+            key={`s-${c.chave}-${c.nome}`}
+            className="bg-white/[0.04] text-[#8E9BB8] border border-white/[0.08] rounded-md px-2 py-1 text-[11px] font-semibold"
+            title={`${c.nome}: ${rotuloSemVinculo(c.tipo)}, sem canal equivalente na sua lista`}
+          >
+            {c.nome} · {rotuloSemVinculo(c.tipo)}
+          </span>
+        ))}
     </span>
   );
 }
 
-function StatusLabel({ evento }: { evento: FutebolEvento }) {
-  if (evento.status === 'ao_vivo') {
+function StatusBadge({ jogo }: { jogo: FutebolJogo }) {
+  if (jogo.status === 'ao_vivo') {
     return (
-      <span className="text-[10px] font-extrabold text-[#FF7285] whitespace-nowrap">
-        {formatFutebolMinute(evento)}
+      <span className="text-[10px] font-extrabold tracking-wider rounded-full px-2.5 py-1 border bg-[#FF425D]/15 text-[#FF7285] border-[#FF425D]/40 whitespace-nowrap">
+        ● AO VIVO
       </span>
     );
   }
-  if (evento.status === 'em_breve') {
+  if (jogo.status === 'agendado') {
     return (
-      <span className="text-[10px] font-extrabold text-[#16D9C0] whitespace-nowrap">
-        {formatFutebolDate(evento.utcDate)}
+      <span className="text-[10px] font-extrabold tracking-wider rounded-full px-2.5 py-1 border bg-[#16D9C0]/10 text-[#16D9C0] border-[#16D9C0]/30 whitespace-nowrap tabular-nums">
+        {formatFutebolHora(jogo)}
       </span>
     );
   }
   return (
-    <span className="text-[10px] font-extrabold text-[#8E9BB8] whitespace-nowrap">FIM</span>
+    <span className="text-[10px] font-extrabold tracking-wider rounded-full px-2.5 py-1 border bg-white/[0.04] text-[#8E9BB8] border-white/[0.08] whitespace-nowrap tabular-nums">
+      {formatFutebolHora(jogo)} · FIM
+    </span>
   );
 }
 
-function MatchCard({ evento }: { evento: FutebolEvento }) {
-  const live = evento.status === 'ao_vivo';
-  const soon = evento.status === 'em_breve';
-  return (
-    <article className="sants-match-card scroll-snap-align-start rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#151722] to-[#10121A] p-4 min-w-[255px] max-w-[320px] flex-1">
-      <div className="flex items-center justify-between gap-2 mb-4">
-        <span className="flex items-center gap-1.5 min-w-0 text-[11px] text-[#8E9BB8] font-semibold">
-          <span className="w-[17px] h-[17px] shrink-0 flex items-center justify-center">
-            <MediaImage
-              src={evento.competition.emblem}
-              alt={evento.competition.name}
-              kind="canais"
-              className="w-full h-full object-contain"
-              fallbackClassName="w-3.5 h-3.5 text-[#286BFF]"
-            />
-          </span>
-          <span className="truncate">{evento.competition.name}</span>
+function MatchCard({
+  jogo,
+  vinculados,
+  principal,
+  onPlayChannel,
+}: {
+  jogo: FutebolJogo;
+  vinculados: CanalVinculado<MediaItem>[];
+  principal: CanalVinculado<MediaItem> | null;
+  onPlayChannel: (channel: MediaItem) => void;
+}) {
+  const corpo = (
+    <>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <span className="min-w-0 truncate text-[11px] text-[#8E9BB8] font-semibold">
+          {jogo.competicao}
         </span>
-        <StatusLabel evento={evento} />
+        <StatusBadge jogo={jogo} />
       </div>
-
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="text-center min-w-0">
-          <div className="flex justify-center">
-            <Crest src={evento.home.crest} name={evento.home.name} size="w-10 h-10" />
-          </div>
-          <b className="block text-xs font-bold text-[#F4F7FF] mt-1.5 truncate">
-            {evento.home.name || 'Mandante'}
-          </b>
-        </div>
-        <div className="text-center">
-          <div className="text-[17px] font-extrabold text-white whitespace-nowrap">
-            {soon ? '×' : `${evento.score.home ?? '–'} : ${evento.score.away ?? '–'}`}
-          </div>
-          <small className="block text-[10px] font-semibold text-[#8E9BB8]">
-            {soon ? 'VS' : 'PLACAR'}
-          </small>
-        </div>
-        <div className="text-center min-w-0">
-          <div className="flex justify-center">
-            <Crest src={evento.away.crest} name={evento.away.name} size="w-10 h-10" />
-          </div>
-          <b className="block text-xs font-bold text-[#F4F7FF] mt-1.5 truncate">
-            {evento.away.name || 'Visitante'}
-          </b>
-        </div>
+      <div className="text-center">
+        <b className="block text-sm font-extrabold text-[#F4F7FF] break-words">
+          {jogo.mandante || jogo.titulo}
+        </b>
+        {jogo.visitante && (
+          <>
+            <span className="block text-[10px] font-bold text-[#737B8D] my-1">×</span>
+            <b className="block text-sm font-extrabold text-[#F4F7FF] break-words">
+              {jogo.visitante}
+            </b>
+          </>
+        )}
       </div>
-
-      <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] pt-3 mt-4">
-        <span className="text-[11px] text-[#8E9BB8] tabular-nums">
-          {formatFutebolDate(evento.utcDate)}
+      {principal && (
+        <span className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-[#7CF2DF]">
+          <Play className="w-3.5 h-3.5" aria-hidden="true" />
+          Assistir em {nomeDoCanal(principal.canal)}
         </span>
-        <ChannelChips channels={evento.channels} />
-      </div>
-      {live && (
-        <div className="mt-3 flex items-center gap-1.5 text-[11px] font-bold text-[#FF7285]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#FF425D] animate-pulse" />
-          Ao vivo agora
-        </div>
       )}
+    </>
+  );
+  return (
+    <article className="sants-match-card scroll-snap-align-start rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#151722] to-[#10121A] p-4 min-w-[255px] max-w-[320px] flex-1 flex flex-col">
+      {principal ? (
+        <button
+          type="button"
+          onClick={() => onPlayChannel(principal.canal)}
+          aria-label={`Assistir ${jogo.titulo} em ${nomeDoCanal(principal.canal)}`}
+          className="text-left cursor-pointer rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#286BFF]"
+        >
+          {corpo}
+        </button>
+      ) : (
+        <div>{corpo}</div>
+      )}
+      <div className="border-t border-white/[0.06] pt-3 mt-4">
+        <ChannelChips jogo={jogo} vinculados={vinculados} onPlayChannel={onPlayChannel} />
+      </div>
     </article>
   );
 }
 
-function FeaturedMatch({ evento }: { evento: FutebolEvento }) {
-  const live = evento.status === 'ao_vivo';
+function FeaturedMatch({
+  jogo,
+  vinculados,
+  principal,
+  onPlayChannel,
+}: {
+  jogo: FutebolJogo;
+  vinculados: CanalVinculado<MediaItem>[];
+  principal: CanalVinculado<MediaItem> | null;
+  onPlayChannel: (channel: MediaItem) => void;
+}) {
   return (
     <div className="sants-futebol-hero relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#121D3D] via-[#0E1630] to-[#090D1C] border border-[#286BFF]/30 p-6 sm:p-8 min-h-[250px] flex flex-col justify-between">
       <div
@@ -151,60 +195,37 @@ function FeaturedMatch({ evento }: { evento: FutebolEvento }) {
         aria-hidden="true"
       />
       <div className="relative z-10 flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-xs font-bold text-[#D5D2E2]">
-          <span className="w-[23px] h-[23px] flex items-center justify-center">
-            <MediaImage
-              src={evento.competition.emblem}
-              alt={evento.competition.name}
-              kind="canais"
-              className="w-full h-full object-contain"
-              fallbackClassName="w-4 h-4 text-[#286BFF]"
-            />
-          </span>
-          {evento.competition.name}
-        </span>
-        <span
-          className={`text-[10px] font-extrabold tracking-wider rounded-full px-2.5 py-1.5 border ${
-            live
-              ? 'bg-[#FF425D]/15 text-[#FF7285] border-[#FF425D]/40'
-              : 'bg-[#16D9C0]/10 text-[#16D9C0] border-[#16D9C0]/30'
-          }`}
-        >
-          {live ? '● AO VIVO' : formatFutebolMinute(evento)}
-        </span>
+        <span className="text-xs font-bold text-[#D5D2E2]">{jogo.competicao}</span>
+        <StatusBadge jogo={jogo} />
       </div>
 
       <div className="sants-futebol-center relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-5 max-w-3xl mx-auto w-full my-6">
-        <div className="text-center min-w-0">
-          <div className="flex justify-center">
-            <Crest src={evento.home.crest} name={evento.home.name} size="w-[76px] h-[76px]" />
-          </div>
-          <div className="sants-futebol-team text-base font-extrabold text-white mt-3 break-words">
-            {evento.home.name || 'Mandante'}
-          </div>
+        <div className="sants-futebol-team text-center text-base sm:text-xl font-extrabold text-white break-words">
+          {jogo.mandante || jogo.titulo}
         </div>
-        <div className="text-center min-w-[150px]">
-          <strong className="text-4xl sm:text-5xl font-extrabold text-white tracking-wider">
-            {evento.status === 'em_breve'
-              ? 'VS'
-              : `${evento.score.home ?? '–'} : ${evento.score.away ?? '–'}`}
+        <div className="text-center min-w-[110px]">
+          <strong className="text-3xl sm:text-4xl font-extrabold text-white tracking-wider tabular-nums">
+            {formatFutebolHora(jogo)}
           </strong>
-          <small className="block text-[11px] text-[#B5B6C7] mt-1">
-            {live ? formatFutebolMinute(evento) : formatFutebolDate(evento.utcDate)}
-          </small>
+          <small className="block text-[11px] text-[#B5B6C7] mt-1">horário de Brasília</small>
         </div>
-        <div className="text-center min-w-0">
-          <div className="flex justify-center">
-            <Crest src={evento.away.crest} name={evento.away.name} size="w-[76px] h-[76px]" />
-          </div>
-          <div className="sants-futebol-team text-base font-extrabold text-white mt-3 break-words">
-            {evento.away.name || 'Visitante'}
-          </div>
+        <div className="sants-futebol-team text-center text-base sm:text-xl font-extrabold text-white break-words">
+          {jogo.visitante}
         </div>
       </div>
 
-      <div className="relative z-10 flex justify-center gap-2 flex-wrap">
-        <ChannelChips channels={evento.channels} limit={4} />
+      <div className="relative z-10 flex flex-col items-center gap-3">
+        {principal && (
+          <button
+            type="button"
+            onClick={() => onPlayChannel(principal.canal)}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#286BFF] hover:bg-[#3A7BFF] focus-visible:bg-[#3A7BFF] text-white text-sm font-extrabold cursor-pointer transition-colors"
+          >
+            <Play className="w-4 h-4" aria-hidden="true" />
+            Assistir em {nomeDoCanal(principal.canal)}
+          </button>
+        )}
+        <ChannelChips jogo={jogo} vinculados={vinculados} onPlayChannel={onPlayChannel} />
       </div>
     </div>
   );
@@ -212,16 +233,16 @@ function FeaturedMatch({ evento }: { evento: FutebolEvento }) {
 
 function Rail({
   title,
-  count,
   events,
   emptyTitle,
   emptyDetail,
+  renderCard,
 }: {
   title: string;
-  count: number;
-  events: FutebolEvento[];
+  events: FutebolJogo[];
   emptyTitle: string;
   emptyDetail: string;
+  renderCard: (jogo: FutebolJogo) => React.ReactNode;
 }) {
   return (
     <section aria-label={title}>
@@ -231,7 +252,7 @@ function Rail({
           {title}
         </h3>
         <span className="text-[11px] text-[#8E9BB8] bg-white/[0.04] px-2.5 py-1 rounded-full tabular-nums">
-          {count} {count === 1 ? 'jogo' : 'jogos'}
+          {events.length} {events.length === 1 ? 'jogo' : 'jogos'}
         </span>
       </div>
       {!events.length ? (
@@ -241,20 +262,23 @@ function Rail({
         </div>
       ) : (
         <div className="sants-futebol-rail flex gap-3.5 overflow-x-auto sants-scroll pb-3.5 snap-x">
-          {events.map((ev) => (
-            <MatchCard key={ev.id} evento={ev} />
-          ))}
+          {events.map(renderCard)}
         </div>
       )}
     </section>
   );
 }
 
-export const FutebolView: React.FC = React.memo(function FutebolView() {
+export const FutebolView: React.FC<FutebolViewProps> = React.memo(function FutebolView({
+  channels,
+  onPlayChannel,
+  active = true,
+}) {
   const [data, setData] = useState<FutebolDados | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState('');
   const mountedRef = useRef(true);
 
   const load = useCallback(async (force = false) => {
@@ -269,7 +293,7 @@ export const FutebolView: React.FC = React.memo(function FutebolView() {
       setError(null);
     } catch (err) {
       if (!mountedRef.current) return;
-      setError(err instanceof Error ? err.message : 'Falha ao buscar partidas');
+      setError(err instanceof Error ? err.message : 'Falha ao buscar jogos');
     } finally {
       if (mountedRef.current) {
         setLoading(false);
@@ -280,37 +304,88 @@ export const FutebolView: React.FC = React.memo(function FutebolView() {
 
   useEffect(() => {
     mountedRef.current = true;
+    if (!active) return () => {
+      mountedRef.current = false;
+    };
     void load();
     const timer = globalThis.setInterval(() => void load(), FUTEBOL_REFRESH_MS);
     return () => {
       mountedRef.current = false;
       globalThis.clearInterval(timer);
     };
-  }, [load]);
+  }, [active, load]);
 
-  const split = data ? splitFutebolEventos(data.eventos) : { live: [], soon: [], finished: [] };
-  const featured = data ? featuredFutebolEvento(data.eventos) : null;
+  const indice = useMemo(() => indexarCanaisDaLista(channels), [channels]);
+
+  const jogosFiltrados = useMemo(() => {
+    const jogos = data?.jogos ?? [];
+    const q = normalizeChannelName(query);
+    if (!q) return jogos;
+    return jogos.filter((j) =>
+      normalizeChannelName(
+        `${j.titulo} ${j.competicao} ${j.canais.map((c) => c.nome).join(' ')}`
+      ).includes(q)
+    );
+  }, [data, query]);
+
+  const split = splitFutebolJogos(jogosFiltrados);
+  const featured = query ? null : featuredFutebolJogo(jogosFiltrados);
+  const comCanalNaLista = useMemo(
+    () =>
+      (data?.jogos ?? []).filter(
+        (j) => canaisVinculadosDoJogo(j.canais, indice).length > 0
+      ).length,
+    [data, indice]
+  );
+
+  const renderCard = useCallback(
+    (jogo: FutebolJogo) => (
+      <MatchCard
+        key={jogo.id}
+        jogo={jogo}
+        vinculados={canaisVinculadosDoJogo(jogo.canais, indice)}
+        principal={canalPrincipalDoJogo(jogo.canais, jogo.canalPrincipalChave, indice)}
+        onPlayChannel={onPlayChannel}
+      />
+    ),
+    [indice, onPlayChannel]
+  );
 
   return (
-    <section className="h-full flex flex-col overflow-hidden bg-[#080B16]" aria-label="Futebol ao vivo">
-      {/* Pinned Top Bar */}
+    <section className="h-full flex flex-col overflow-hidden bg-[#080B16]" aria-label="Futebol de hoje">
       <div className="sants-grid-head shrink-0 px-4 sm:px-6 lg:px-8 pt-5 pb-3 border-b border-white/[0.06] bg-[#080B16]">
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex items-baseline justify-between gap-4 flex-wrap">
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#F4F7FF] tracking-tight">
               Futebol
             </h1>
             <p className="text-xs text-[#8E9BB8] mt-0.5">
-              Partidas ao vivo e próximos jogos · Fonte: {data?.fonte || 'Football-Data.org'}
+              Jogos de hoje e onde assistir · toque num jogo para abrir o canal
+              {data && !loading
+                ? ` · ${data.jogos.length} jogos, ${comCanalNaLista} com canal na sua lista`
+                : ''}
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden sm:block text-[11px] text-[#8E9BB8] tabular-nums">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <label className="flex items-center gap-2 bg-[#11182A] border border-white/[0.07] rounded-lg px-3 py-1.5">
+              <Search className="w-3.5 h-3.5 text-[#8E9BB8]" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar jogo ou canal"
+                aria-label="Buscar jogo ou canal"
+                className="bg-transparent outline-none text-xs text-[#F4F7FF] placeholder:text-[#737B8D] w-36 sm:w-44"
+              />
+            </label>
+            <span className="hidden lg:block text-[11px] text-[#8E9BB8] tabular-nums">
               {loading
-                ? 'Buscando partidas…'
-                : data?.atualizado
-                  ? `Atualizado ${formatFutebolDate(data.atualizado)}`
-                  : 'Dados iniciais'}
+                ? 'Buscando jogos…'
+                : data?.stale
+                  ? 'Sem rede: última lista guardada'
+                  : data?.atualizado
+                    ? `Atualizado ${formatFutebolDate(data.atualizado)}`
+                    : ''}
             </span>
             <button
               type="button"
@@ -325,17 +400,16 @@ export const FutebolView: React.FC = React.memo(function FutebolView() {
         </div>
       </div>
 
-      {/* Scrollable Body */}
       <div className="flex-1 min-h-0 overflow-y-auto sants-scroll px-4 sm:px-6 lg:px-8 py-5 space-y-7">
         {loading && !data ? (
           <div className="rounded-2xl bg-[#11182A] border border-white/[0.06] p-8 text-center text-sm text-[#8E9BB8]">
-            A carregar partidas…
+            A carregar jogos de hoje…
           </div>
         ) : error && !data ? (
           <div className="rounded-2xl bg-[#11182A] border border-white/[0.06] p-8 text-center">
             <b className="block text-sm text-[#F4F7FF]">Não foi possível carregar os jogos</b>
             <span className="block text-xs text-[#8E9BB8] mt-1">
-              Verifique a publicação dos dados e tente novamente.
+              Verifique a ligação e tente novamente.
             </span>
             <button
               type="button"
@@ -345,42 +419,61 @@ export const FutebolView: React.FC = React.memo(function FutebolView() {
               Tentar novamente
             </button>
           </div>
-        ) : !featured && !split.live.length && !split.soon.length && !split.finished.length ? (
+        ) : !jogosFiltrados.length ? (
           <div className="rounded-2xl border border-dashed border-[#343849] bg-white/[0.02] p-8 text-center">
-            <b className="block text-sm text-[#E4E6EF]">Nenhuma partida disponível no momento</b>
+            <b className="block text-sm text-[#E4E6EF]">
+              {query ? 'Nenhum jogo encontrado para essa busca' : 'Nenhum jogo de futebol hoje'}
+            </b>
             <span className="block text-xs text-[#8E9BB8] mt-1">
-              Assim que houver jogos, eles aparecerão aqui. A lista é atualizada automaticamente.
+              A lista é atualizada de hora em hora.
             </span>
           </div>
         ) : (
           <>
-            {featured && <FeaturedMatch evento={featured} />}
+            {data?.stale && (
+              <p className="text-[11px] font-semibold text-[#FFC46B]">
+                Sem ligação agora: a mostrar a última lista guardada de hoje.
+              </p>
+            )}
+            {featured && (
+              <FeaturedMatch
+                jogo={featured}
+                vinculados={canaisVinculadosDoJogo(featured.canais, indice)}
+                principal={canalPrincipalDoJogo(
+                  featured.canais,
+                  featured.canalPrincipalChave,
+                  indice
+                )}
+                onPlayChannel={onPlayChannel}
+              />
+            )}
             <Rail
               title="Ao vivo agora"
-              count={split.live.length}
               events={split.live}
               emptyTitle="Nenhum jogo ao vivo neste momento"
-              emptyDetail="A lista será atualizada automaticamente."
+              emptyDetail="Veja os próximos jogos de hoje abaixo."
+              renderCard={renderCard}
             />
             <Rail
-              title="Começa em breve"
-              count={split.soon.length}
+              title="Ainda hoje"
               events={split.soon}
-              emptyTitle="Nenhuma partida programada"
-              emptyDetail="A lista será atualizada automaticamente."
+              emptyTitle="Nenhum jogo por começar hoje"
+              emptyDetail="A lista vira automaticamente à meia-noite."
+              renderCard={renderCard}
             />
             {split.finished.length > 0 && (
               <Rail
-                title="Resultados recentes"
-                count={split.finished.length}
+                title="Já terminaram hoje"
                 events={split.finished}
-                emptyTitle="Sem resultados recentes"
-                emptyDetail="A lista será atualizada automaticamente."
+                emptyTitle="Sem jogos encerrados"
+                emptyDetail="A lista é atualizada de hora em hora."
+                renderCard={renderCard}
               />
             )}
             <p className="text-[11px] text-[#737B8D] flex items-center gap-1.5 pb-2">
               <Trophy className="w-3.5 h-3.5 text-[#286BFF]" />
-              Fonte: {data?.fonte || 'Football-Data.org'} · Cobertura conforme o plano da API.
+              Fonte: Sants Jogos do Dia · Canais em verde estão na sua lista e abrem direto;
+              os restantes são streaming ou transmissão a confirmar.
             </p>
           </>
         )}
