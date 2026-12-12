@@ -15,6 +15,7 @@ import {
   type TmdbMeta,
 } from '../utils/posterCache';
 import { episodeLabel, formatResumeTime, type SeriesResume } from '../utils/seriesResume';
+import { movieResumeStartAt, type MovieResume } from '../utils/continueWatching';
 import {
   certificationBadgeClass,
   certificationLabel,
@@ -39,6 +40,8 @@ export interface DetailModalProps {
   onAddStremioAddon?: () => void;
   /** Onde a série parou (temporada, episódio e segundo exato) — null quando nunca vista. */
   seriesResume?: SeriesResume | null;
+  /** Onde o filme parou (segundo exato) — null quando nunca visto. */
+  movieResume?: MovieResume | null;
   /** Reproduzir a série do início (T1 E1, segundo 0), ignorando o retomar. */
   onPlayFromStart?: (item: MediaItem, view: MediaKind) => void;
   /** Resolver o id do TMDB de um título no fichas.txt (para a sinopse por id). */
@@ -67,6 +70,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   onLoadEpisodes,
   onAddStremioAddon,
   seriesResume,
+  movieResume,
   onPlayFromStart,
   resolveTmdbId,
   onPlay,
@@ -107,6 +111,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   ).trim();
   const displaySummary = (idMeta?.overview || '').trim() || summary;
   const resume = view === 'series' ? seriesResume || null : null;
+  const movieStartAt = view === 'filmes' ? movieResumeStartAt(movieResume) : 0;
 
   useEffect(() => {
     setIdMeta(null);
@@ -198,9 +203,11 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                 ? 'Assistir ao vivo'
                 : resume
                   ? `Continuar · ${episodeLabel({ season: resume.season, episode: resume.episode })} · ${formatResumeTime(resume.time)}`
-                  : 'Reproduzir'}
+                  : movieStartAt > 0
+                    ? `Continuar · ${formatResumeTime(movieStartAt)}`
+                    : 'Reproduzir'}
             </button>
-            {resume && onPlayFromStart && (
+            {(resume || movieStartAt > 0) && onPlayFromStart && (
               <button
                 type="button"
                 onClick={() => onPlayFromStart(enrichedItem, view)}

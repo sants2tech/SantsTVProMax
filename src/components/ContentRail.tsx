@@ -5,6 +5,8 @@ import { itemId, itemImg, itemName } from '../utils/catalog';
 import { useEnrichedItems } from '../utils/posterCache';
 import { certificationBadgeClass, certificationLabel } from '../utils/tmdbCatalog';
 import { elapsedProgramPercent, formatEPGTime, getCurrentAndNextEPG, programTitleText } from '../utils/epg';
+import { historyProgressPercent, historyProgressSeconds } from '../utils/continueWatching';
+import { formatResumeTime } from '../utils/seriesResume';
 import { MediaImage } from './MediaImage';
 
 interface ContentRailProps {
@@ -133,10 +135,12 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
             }
 
             if (variant === 'history') {
-              const progressPct =
-                item._duration && item._duration > 0 && item._progress
-                  ? Math.min(100, Math.max(8, Math.round((item._progress / item._duration) * 100)))
-                  : 28;
+              // _progress é a fração 0..1 (antes dividia-se outra vez
+              // pela duração e a barra ficava sempre no mínimo).
+              const progressPct = Math.max(4, historyProgressPercent(item));
+              const stoppedAt = historyProgressSeconds(item);
+              const episodeTag =
+                item._season && item._episode ? `T${item._season} E${item._episode}` : '';
 
               return (
                 <div
@@ -174,8 +178,10 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
                       <div className="sants-card-name text-xs sm:text-[13px] font-bold text-[#F4F7FF] truncate">
                         {name}
                       </div>
-                      <div className="sants-card-sub text-[11px] text-[#8E9BB8] truncate mt-0.5">
-                        {item._resumeTitle && item._resumeTitle !== name ? item._resumeTitle : 'Continuar assistindo'}
+                      <div className="sants-card-sub text-[11px] text-[#8E9BB8] truncate mt-0.5 tabular-nums">
+                        {[episodeTag, stoppedAt > 0 ? `Parou em ${formatResumeTime(stoppedAt)}` : '']
+                          .filter(Boolean)
+                          .join(' · ') || 'Continuar assistindo'}
                       </div>
                     </div>
                   </button>

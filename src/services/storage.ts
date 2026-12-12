@@ -49,6 +49,8 @@ export const STORAGE_KEYS = {
   KODI_ADDONS: 'santstv-kodi-addons-v1',
   /** Retomar de séries: mapa id-da-série -> {temporada, episódio, segundo}. */
   SERIES_RESUME: 'santstv-series-resume-v1',
+  /** Retomar de filmes: mapa id-do-filme -> {segundo exato, duração, fonte}. */
+  MOVIE_RESUME: 'santstv-movie-resume-v1',
 } as const;
 
 export function scopedKey(uid: string | null | undefined, key: string): string {

@@ -166,6 +166,15 @@ import {
   type SeriesResume,
 } from './utils/seriesResume';
 import { registerFichasPosterResolver } from './utils/posterCache';
+import {
+  clearMovieResume,
+  isMovieResumeFinished,
+  loadMovieResume,
+  movieResumeStartAt,
+  orderSourcesPreferredFirst,
+  saveMovieResume,
+  type MovieResume,
+} from './utils/continueWatching';
 import { isViewHidden, markViewVisited, shouldRenderView } from './utils/keepAlive';
 
 const EMPTY_CATALOGS: CatalogMap = {
@@ -819,14 +828,38 @@ export default function App(): React.ReactElement {
   }, [searchQuery, visibleChannels, visibleMovies, visibleSeries]);
 
   // --- Reprodução ------------------------------------------------------------
+  // Fonte em uso no player (última usada no continuar assistindo).
+  const lastSourceUrlRef = useRef<string>('');
   const recordHistory = useCallback(
-    (item: MediaItem, view: MediaKind, progress = 0, duration = 0) => {
+    (
+      item: MediaItem,
+      view: MediaKind,
+      progress = 0,
+      duration = 0,
+      exact?: { seconds?: number; season?: string; episode?: string; sourceUrl?: string }
+    ) => {
       const id = itemId(item);
+      const existing = historyItemsRef.current.find(
+        (h) => itemId(h) === id && h._view === view
+      );
+      // Arrancar a reprodução regista o item com progresso 0 — isso não
+      // pode apagar onde o utilizador tinha parado (continuar exato).
+      const keepExisting = progress <= 0 && !!existing;
       const next: MediaItem = {
         ...item,
         _view: view,
-        _progress: progress,
-        _duration: duration,
+        _progress: keepExisting ? existing._progress : progress,
+        _duration: keepExisting ? existing._duration : duration,
+        _progressSeconds: keepExisting
+          ? existing._progressSeconds
+          : exact?.seconds && exact.seconds > 0
+            ? exact.seconds
+            : progress > 0 && duration > 0
+              ? progress * duration
+              : existing?._progressSeconds,
+        _season: exact?.season || existing?._season,
+        _episode: exact?.episode || existing?._episode,
+        _lastSourceUrl: exact?.sourceUrl || existing?._lastSourceUrl,
         _resumeUrl: item.stream_url || (item.santstv_sources?.[0]?.url ?? ''),
         _resumeTitle: itemName(item),
         _srcType: view === 'canais' ? 'tv' : view === 'series' ? 'series' : 'movie',
@@ -838,7 +871,7 @@ export default function App(): React.ReactElement {
       store.set(scopedKey(uidRef.current, STORAGE_KEYS.HISTORY), list);
       setHistoryItems(list);
       const uid = uidRef.current;
-      if (uid) {
+      if (uid && !keepExisting) {
         void upsertWatchProgress({
           uid,
           item,
@@ -881,16 +914,41 @@ export default function App(): React.ReactElement {
     );
   }, []);
 
+  /** Guarda o retomar do filme a tocar (segundo exato + fonte usada). */
+  const saveMovieResumeNow = useCallback(() => {
+    const current = playingRef.current;
+    const latest = latestProgressRef.current;
+    if (!current || current.view !== 'filmes' || !latest) return;
+    if (!latest.duration || latest.seconds <= 0) return;
+    saveMovieResume(
+      localResumeStorage,
+      scopedKey(uidRef.current, STORAGE_KEYS.MOVIE_RESUME),
+      itemId(current.item),
+      {
+        time: latest.seconds,
+        duration: latest.duration,
+        sourceUrl: lastSourceUrlRef.current || undefined,
+        updatedAt: Date.now(),
+      }
+    );
+  }, []);
+
+  /** Guarda já o retomar exato do que está a tocar (filme ou série). */
+  const saveResumeNow = useCallback(() => {
+    saveSeriesResumeNow();
+    saveMovieResumeNow();
+  }, [saveSeriesResumeNow, saveMovieResumeNow]);
+
   /** Fechar o player: guarda o retomar exato antes de desmontar. */
   const closePlayer = useCallback(
     (opts?: { muted: boolean }) => {
-      saveSeriesResumeNow();
+      saveResumeNow();
       if (opts) setMiniMuted(opts.muted);
       setNextUp(null);
       setSeriesEnded(false);
       setPlaying(null);
     },
-    [saveSeriesResumeNow]
+    [saveResumeNow]
   );
 
   // Streams crus de um item de addon Stremio (/stream/{type}/{id}.json),
@@ -1017,56 +1075,23 @@ export default function App(): React.ReactElement {
     [listSources, stremioAddons, catalogs]
   );
 
-  const playItem = useCallback(
+  /**
+   * Fontes de um título/episódio, com filtro de servidores e fallbacks
+   * (NixPlay/Stremio) — a MESMA resolução do playItem, partilhada com a
+   * aba de filmes/séries em andamento, que mostra as fontes antes de
+   * tocar. Nunca contorna o filtro de servidores do utilizador.
+   */
+  const resolveSourcesFor = useCallback(
     async (
       item: MediaItem,
       view: MediaKind,
-      episode?: SantsTVEpisode,
-      options?: { fromStart?: boolean; startAt?: number }
-    ) => {
-      // 1.3.1 — desbloquear o áudio JÁ, sincronamente dentro do gesto
-      // do toque e antes de qualquer await: a resolução assíncrona do
-      // embed fazia o play() posterior cair fora da ativação do gesto
-      // e o canal arrancava silenciado. Ver utils/audioUnlock.ts.
-      unlockAudioOnTap();
-      // Troca de conteúdo: guardar o retomar do episódio anterior antes
-      // de o substituir, e limpar a contagem do próximo episódio.
-      saveSeriesResumeNow();
-      setNextUp(null);
-      setSeriesEnded(false);
-      // Séries sem episódio escolhido (botão Reproduzir do detalhe,
-      // "Continuar assistindo" ou próximo episódio automático): resolver
-      // o episódio — S1E1 quando nunca vista, ou o retomar exato
-      // (temporada, episódio e segundo) quando já foi assistida. "Do
-      // início" ignora o retomar e apaga-o.
-      let startAt = options?.startAt ?? 0;
-      if (view === 'series' && !episode) {
-        const resumeKey = scopedKey(uidRef.current, STORAGE_KEYS.SERIES_RESUME);
-        const resume = options?.fromStart
-          ? null
-          : loadSeriesResume(localResumeStorage, resumeKey, itemId(item));
-        if (options?.fromStart) {
-          clearSeriesResume(localResumeStorage, resumeKey, itemId(item));
-        }
-        const { eps } = await fetchEpisodesFor(item);
-        if (resume && !isResumeFinished(resume)) {
-          episode = findEpisode(eps, resume.season, resume.episode) || firstEpisode(eps);
-          if (
-            episode &&
-            episode.season === resume.season &&
-            episode.episode === resume.episode
-          ) {
-            startAt = resume.time;
-          }
-        } else if (resume && isResumeFinished(resume)) {
-          // Parou nos últimos segundos do episódio: o retomar é o seguinte.
-          episode = nextEpisode(eps, resume.season, resume.episode) || firstEpisode(eps);
-        } else {
-          episode = firstEpisode(eps);
-        }
-        // Sem episódios em lado nenhum: o caminho normal mostra o cartão
-        // de erro honesto (sem fontes para tocar).
-      }
+      episode?: SantsTVEpisode
+    ): Promise<{
+      sources: StreamSource[];
+      episodeSources?: StreamSource[];
+      blockedByServerFilter: boolean;
+      stremioFallbackTried: boolean;
+    }> => {
       let sources: StreamSource[] = [];
       let episodeSources: StreamSource[] | undefined;
       let blockedByServerFilter = false;
@@ -1178,6 +1203,91 @@ export default function App(): React.ReactElement {
           episodeSources = undefined;
         }
       }
+      return { sources, episodeSources, blockedByServerFilter, stremioFallbackTried };
+    },
+    [stremioAddons, disabledServers, fetchStremioItemStreams, listSources, tryStremioTitleFallback]
+  );
+
+  const playItem = useCallback(
+    async (
+      item: MediaItem,
+      view: MediaKind,
+      episode?: SantsTVEpisode,
+      options?: { fromStart?: boolean; startAt?: number; sourceUrl?: string }
+    ) => {
+      // 1.3.1 — desbloquear o áudio JÁ, sincronamente dentro do gesto
+      // do toque e antes de qualquer await: a resolução assíncrona do
+      // embed fazia o play() posterior cair fora da ativação do gesto
+      // e o canal arrancava silenciado. Ver utils/audioUnlock.ts.
+      unlockAudioOnTap();
+      // Troca de conteúdo: guardar o retomar do anterior antes de o
+      // substituir, e limpar a contagem do próximo episódio.
+      saveResumeNow();
+      setNextUp(null);
+      setSeriesEnded(false);
+      // Séries sem episódio escolhido (botão Reproduzir do detalhe,
+      // "Continuar assistindo" ou próximo episódio automático): resolver
+      // o episódio — S1E1 quando nunca vista, ou o retomar exato
+      // (temporada, episódio e segundo) quando já foi assistida. "Do
+      // início" ignora o retomar e apaga-o.
+      let startAt = options?.startAt ?? 0;
+      if (view === 'series' && !episode) {
+        const resumeKey = scopedKey(uidRef.current, STORAGE_KEYS.SERIES_RESUME);
+        const resume = options?.fromStart
+          ? null
+          : loadSeriesResume(localResumeStorage, resumeKey, itemId(item));
+        if (options?.fromStart) {
+          clearSeriesResume(localResumeStorage, resumeKey, itemId(item));
+        }
+        const { eps } = await fetchEpisodesFor(item);
+        if (resume && !isResumeFinished(resume)) {
+          episode = findEpisode(eps, resume.season, resume.episode) || firstEpisode(eps);
+          if (
+            episode &&
+            episode.season === resume.season &&
+            episode.episode === resume.episode &&
+            options?.startAt === undefined
+          ) {
+            startAt = resume.time;
+          }
+        } else if (resume && isResumeFinished(resume)) {
+          // Parou nos últimos segundos do episódio: o retomar é o seguinte.
+          episode = nextEpisode(eps, resume.season, resume.episode) || firstEpisode(eps);
+        } else {
+          episode = firstEpisode(eps);
+        }
+        // Sem episódios em lado nenhum: o caminho normal mostra o cartão
+        // de erro honesto (sem fontes para tocar).
+      }
+      // Filmes: continuar EXATAMENTE onde parou (segundo guardado),
+      // salvo "Do início" (apaga o retomar) ou startAt explícito de
+      // quem chama (aba em andamento / detalhe). Filme já acabado
+      // recomeça do início.
+      let preferredSourceUrl = options?.sourceUrl;
+      if (view === 'filmes' && !episode) {
+        const resumeKey = scopedKey(uidRef.current, STORAGE_KEYS.MOVIE_RESUME);
+        if (options?.fromStart) {
+          clearMovieResume(localResumeStorage, resumeKey, itemId(item));
+          startAt = 0;
+        } else {
+          const resume = loadMovieResume(localResumeStorage, resumeKey, itemId(item));
+          if (resume && isMovieResumeFinished(resume)) {
+            clearMovieResume(localResumeStorage, resumeKey, itemId(item));
+          } else if (options?.startAt === undefined) {
+            startAt = movieResumeStartAt(resume);
+          }
+          if (!preferredSourceUrl) preferredSourceUrl = resume?.sourceUrl;
+        }
+      }
+      const resolved = await resolveSourcesFor(item, view, episode);
+      // Fonte escolhida na aba em andamento (ou a última usada) toca
+      // primeiro; o fallback do player segue a ordem restante.
+      const sources = orderSourcesPreferredFirst(resolved.sources, preferredSourceUrl);
+      const episodeSources = resolved.episodeSources
+        ? orderSourcesPreferredFirst(resolved.episodeSources, preferredSourceUrl)
+        : undefined;
+      lastSourceUrlRef.current = sources[0]?.url || '';
+      latestProgressRef.current = null;
       setDetail(null);
       setGuideChannel(view === 'canais' ? item : guideChannel);
       setActiveChannelId(view === 'canais' ? itemId(item) : activeChannelId);
@@ -1186,12 +1296,16 @@ export default function App(): React.ReactElement {
         view,
         sources,
         episodeSources,
-        blockedByServerFilter,
-        stremioFallbackTried,
+        blockedByServerFilter: resolved.blockedByServerFilter,
+        stremioFallbackTried: resolved.stremioFallbackTried,
         episode,
         startAt,
       });
-      recordHistory(item, view, 0, 0);
+      recordHistory(item, view, 0, 0, {
+        season: episode?.season,
+        episode: episode?.episode,
+        sourceUrl: sources[0]?.url,
+      });
       if (view === 'canais') {
         const entry: RecentChannel = { id: itemId(item), name: itemName(item), at: Date.now() };
         const recentList = [entry, ...recentChannelsRef.current.filter((r) => r.id !== entry.id)].slice(0, 20);
@@ -1206,7 +1320,7 @@ export default function App(): React.ReactElement {
         setLastLiveChannel({ id: entry.id, name: entry.name });
       }
     },
-    [stremioAddons, guideChannel, activeChannelId, recordHistory, disabledServers, fetchStremioItemStreams, listSources, tryStremioTitleFallback, fetchEpisodesFor, saveSeriesResumeNow]
+    [guideChannel, activeChannelId, recordHistory, fetchEpisodesFor, resolveSourcesFor, saveResumeNow]
   );
 
   /**
@@ -1257,36 +1371,86 @@ export default function App(): React.ReactElement {
   const handleMinimizePlayer = useCallback(
     (_item?: MediaItem, opts?: { muted: boolean }) => {
       if (!playing) return;
-      saveSeriesResumeNow();
+      saveResumeNow();
       if (opts) setMiniMuted(opts.muted);
       if (playing.view === 'canais') setGuideChannel(playing.item);
       setPlaying(null);
     },
-    [playing, saveSeriesResumeNow]
+    [playing, saveResumeNow]
   );
+
+  /** Grava já o progresso exato no histórico (sem esperar o flush). */
+  const flushHistoryNow = useCallback(() => {
+    const current = playingRef.current;
+    const latest = latestProgressRef.current;
+    if (!current || !latest || !latest.duration || latest.seconds <= 0) return;
+    if (current.view === 'canais') return;
+    recordHistory(
+      current.item,
+      current.view,
+      latest.seconds / latest.duration,
+      latest.duration,
+      {
+        seconds: latest.seconds,
+        season: current.episode?.season,
+        episode: current.episode?.episode,
+        sourceUrl: lastSourceUrlRef.current || undefined,
+      }
+    );
+  }, [recordHistory]);
 
   const handlePlayerProgress = useCallback(
     (seconds: number, duration: number) => {
       if (!playing) return;
       latestProgressRef.current = { seconds, duration };
-      // Retomar da série: guarda-se no máximo de 5 em 5 s (o timeupdate
-      // dispara várias vezes por segundo) e ao fechar o player.
-      if (playing.view === 'series' && playing.episode && duration > 0 && seconds > 0) {
+      // Retomar exato (filme ou série): guarda-se no máximo de 5 em 5 s
+      // (o timeupdate dispara várias vezes por segundo), ao pausar, ao
+      // fechar/minimizar e ao esconder/fechar a página.
+      if (playing.view !== 'canais' && duration > 0 && seconds > 0) {
         const now = Date.now();
         if (now - seriesResumeSaveAtRef.current >= 5000) {
           seriesResumeSaveAtRef.current = now;
-          saveSeriesResumeNow();
+          saveResumeNow();
         }
       }
       if (progressFlushRef.current !== null) return;
       progressFlushRef.current = window.setTimeout(() => {
         progressFlushRef.current = null;
-        if (!playing) return;
-        recordHistory(playing.item, playing.view, duration ? seconds / duration : 0, duration);
+        flushHistoryNow();
       }, 10000);
     },
-    [playing, recordHistory, saveSeriesResumeNow]
+    [playing, flushHistoryNow, saveResumeNow]
   );
+
+  /** Pausa: retomar exato e histórico gravados já, sem esperar timers. */
+  const handlePauseProgress = useCallback(
+    (seconds: number, duration: number) => {
+      latestProgressRef.current = { seconds, duration };
+      saveResumeNow();
+      flushHistoryNow();
+    },
+    [saveResumeNow, flushHistoryNow]
+  );
+
+  // Esconder a aba/app ou fechar a página a meio do filme/episódio não
+  // pode perder o segundo onde parou.
+  useEffect(() => {
+    const flush = () => {
+      saveResumeNow();
+      flushHistoryNow();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+    };
+  }, [saveResumeNow, flushHistoryNow]);
 
   /**
    * Fim de um episódio (séries): resolve o seguinte e começa a contagem
@@ -1298,7 +1462,25 @@ export default function App(): React.ReactElement {
    */
   const handlePlayerEnded = useCallback(async () => {
     const current = playingRef.current;
-    if (!current || current.view !== 'series' || !current.episode) return;
+    if (!current) return;
+    if (current.view === 'filmes') {
+      // Filme acabado: o retomar apaga-se (o próximo Reproduzir começa
+      // do início) e o histórico fica a 100%.
+      clearMovieResume(
+        localResumeStorage,
+        scopedKey(uidRef.current, STORAGE_KEYS.MOVIE_RESUME),
+        itemId(current.item)
+      );
+      const latest = latestProgressRef.current;
+      if (latest?.duration) {
+        recordHistory(current.item, 'filmes', 1, latest.duration, {
+          seconds: latest.duration,
+          sourceUrl: lastSourceUrlRef.current || undefined,
+        });
+      }
+      return;
+    }
+    if (current.view !== 'series' || !current.episode) return;
     const resumeKey = scopedKey(uidRef.current, STORAGE_KEYS.SERIES_RESUME);
     const { eps } = await fetchEpisodesFor(current.item).catch(() => ({
       eps: {} as Record<string, SantsTVEpisode[]>,
@@ -1320,7 +1502,7 @@ export default function App(): React.ReactElement {
       updatedAt: Date.now(),
     });
     setNextUp({ episode: next, secondsLeft: 10 });
-  }, [fetchEpisodesFor]);
+  }, [fetchEpisodesFor, recordHistory]);
 
   // Contagem decrescente do próximo episódio: a 0 s, toca o seguinte.
   useEffect(() => {
@@ -1430,6 +1612,61 @@ export default function App(): React.ReactElement {
     [openDetail, playItem]
   );
 
+  // --- Continuar assistindo (rail da Início + aba em andamento) -----------
+  // Toque num título em andamento continua EXATAMENTE onde parou (filme:
+  // segundo guardado; série: temporada/episódio/segundo) — sem passar
+  // pelo detalhe. Canais abrem direto, como sempre.
+  const continuePlay = useCallback(
+    (
+      item: MediaItem,
+      view: MediaKind,
+      episode?: SantsTVEpisode,
+      options?: { fromStart?: boolean; startAt?: number; sourceUrl?: string }
+    ) => {
+      unlockAudioOnTap();
+      const effectiveView = item._view || view;
+      void playItem(item, effectiveView, episode, options);
+    },
+    [playItem]
+  );
+  const continueRailOpen = useCallback(
+    (item: MediaItem, view: MediaKind) => continuePlay(item, view),
+    [continuePlay]
+  );
+  /** Fontes de um título/episódio em andamento (carregadas ao expandir). */
+  const loadContinueSources = useCallback(
+    async (item: MediaItem, view: MediaKind, episode?: SantsTVEpisode) => {
+      const resolved = await resolveSourcesFor(item, view, episode);
+      return {
+        sources: resolved.sources,
+        blockedByServerFilter: resolved.blockedByServerFilter,
+      };
+    },
+    [resolveSourcesFor]
+  );
+  const seriesResumeFor = useCallback(
+    (item: MediaItem): SeriesResume | null =>
+      loadSeriesResume(
+        localResumeStorage,
+        scopedKey(uidRef.current, STORAGE_KEYS.SERIES_RESUME),
+        itemId(item)
+      ),
+    []
+  );
+  const movieResumeFor = useCallback(
+    (item: MediaItem): MovieResume | null =>
+      loadMovieResume(
+        localResumeStorage,
+        scopedKey(uidRef.current, STORAGE_KEYS.MOVIE_RESUME),
+        itemId(item)
+      ),
+    []
+  );
+  // Painel de fontes/episódios aberto na aba em andamento: o Voltar
+  // fecha só o painel antes de sair da aba (hierarquia consistente).
+  const [continuePanelOpen, setContinuePanelOpen] = useState(false);
+  const [closeContinuePanelRequest, setCloseContinuePanelRequest] = useState(0);
+
   const loadDetailEpisodes = useCallback(
     async (item: MediaItem) => {
       const token = ++detailEpisodesLoadTokenRef.current;
@@ -1465,18 +1702,30 @@ export default function App(): React.ReactElement {
   // início): lê-se quando o detalhe abre; o retomar guarda-se enquanto
   // se vê o episódio e volta a ler-se ao reabrir o detalhe.
   const [detailSeriesResume, setDetailSeriesResume] = useState<SeriesResume | null>(null);
+  const [detailMovieResume, setDetailMovieResume] = useState<MovieResume | null>(null);
   useEffect(() => {
     if (!detail || detail.view !== 'series') {
       setDetailSeriesResume(null);
-      return;
+    } else {
+      setDetailSeriesResume(
+        loadSeriesResume(
+          localResumeStorage,
+          scopedKey(uidRef.current, STORAGE_KEYS.SERIES_RESUME),
+          itemId(detail.item)
+        )
+      );
     }
-    setDetailSeriesResume(
-      loadSeriesResume(
-        localResumeStorage,
-        scopedKey(uidRef.current, STORAGE_KEYS.SERIES_RESUME),
-        itemId(detail.item)
-      )
-    );
+    if (!detail || detail.view !== 'filmes') {
+      setDetailMovieResume(null);
+    } else {
+      setDetailMovieResume(
+        loadMovieResume(
+          localResumeStorage,
+          scopedKey(uidRef.current, STORAGE_KEYS.MOVIE_RESUME),
+          itemId(detail.item)
+        )
+      );
+    }
   }, [detail]);
 
   // Resolver o id do TMDB de um título no fichas.txt (para a sinopse
@@ -1554,11 +1803,18 @@ export default function App(): React.ReactElement {
           setCloseOverlayRequest((n) => n + 1);
           return;
         }
-        setPlaying(null);
+        // Fechar pelo Voltar guarda o retomar exato (antes desmontava
+        // direto e só o flush de 5 s tinha guardado).
+        closePlayer();
         return;
       }
       if (detail) {
         setDetail(null);
+        return;
+      }
+      if (view === 'historico' && continuePanelOpen) {
+        // Painel de fontes/episódios aberto: Voltar fecha só o painel.
+        setCloseContinuePanelRequest((n) => n + 1);
         return;
       }
       if (view !== 'inicio') {
@@ -1590,7 +1846,7 @@ export default function App(): React.ReactElement {
       window.removeEventListener('keydown', onBackKey, true);
       window.removeEventListener('tizenhwkey', onTizenHWKey as EventListener, true);
     };
-  }, [authModalOpen, pendingUser, closeConfirmOpen, playing, playerOverlayOpen, detail, view, selectView]);
+  }, [authModalOpen, pendingUser, closeConfirmOpen, playing, playerOverlayOpen, detail, view, selectView, closePlayer, continuePanelOpen]);
 
   // --- Render ----------------------------------------------------------------
   if (bridgeQuery.active) {
@@ -1643,6 +1899,18 @@ export default function App(): React.ReactElement {
     const list = historyItemsRef.current.filter((h) => itemId(h) !== id);
     historyItemsRef.current = list;
     setHistoryItems(list);
+    store.set(scopedKey(uidRef.current, STORAGE_KEYS.HISTORY), list);
+    // Remover de "em andamento" apaga também o retomar guardado.
+    clearSeriesResume(
+      localResumeStorage,
+      scopedKey(uidRef.current, STORAGE_KEYS.SERIES_RESUME),
+      id
+    );
+    clearMovieResume(
+      localResumeStorage,
+      scopedKey(uidRef.current, STORAGE_KEYS.MOVIE_RESUME),
+      id
+    );
     const uid = uidRef.current;
     if (uid) void deleteWatchProgress(uid, 'filmes', id).catch(() => undefined);
   }, []);
@@ -1653,6 +1921,8 @@ export default function App(): React.ReactElement {
     setRecentChannels([]);
     store.set(scopedKey(uidRef.current, STORAGE_KEYS.HISTORY), []);
     store.set(scopedKey(uidRef.current, STORAGE_KEYS.RECENT_LIVE_CHANNELS), []);
+    store.remove(scopedKey(uidRef.current, STORAGE_KEYS.SERIES_RESUME));
+    store.remove(scopedKey(uidRef.current, STORAGE_KEYS.MOVIE_RESUME));
   }, []);
 
   const showAuthGate = authModalOpen || pendingUser !== null;
@@ -1711,11 +1981,11 @@ export default function App(): React.ReactElement {
                 items={historyItems}
                 view="filmes"
                 variant="history"
-                // 1.2.1 — o histórico também guarda canais (recordHistory
-                // regista-os com view 'canais'): um canal aqui abre o
-                // player direto como nos outros pontos de toque, e só o
-                // VOD continua no detalhe (openItemDirect decide).
-                onOpenItem={openItemDirect}
+                // Toque num título em andamento continua exatamente
+                // onde parou (canal abre direto; filme/série retomam no
+                // segundo guardado) — o detalhe continua acessível na
+                // aba Histórico.
+                onOpenItem={continueRailOpen}
                 onRemoveHistory={removeHistoryItem}
                 active={view === 'inicio'}
               />
@@ -1934,6 +2204,13 @@ export default function App(): React.ReactElement {
               onPlayChannel={playChannel}
               onRemoveHistory={removeHistoryItem}
               onClearHistory={clearHistory}
+              onContinuePlay={continuePlay}
+              loadSources={loadContinueSources}
+              loadEpisodes={fetchEpisodesFor}
+              seriesResumeFor={seriesResumeFor}
+              movieResumeFor={movieResumeFor}
+              closePanelRequest={closeContinuePanelRequest}
+              onPanelOpenChange={setContinuePanelOpen}
               active={view === 'historico'}
             />
           </div>
@@ -2126,6 +2403,7 @@ export default function App(): React.ReactElement {
           onPlay={(item, v, episode, options) => void playItem(item, v, episode, options)}
           onPlayFromStart={(item, v) => void playItem(item, v, undefined, { fromStart: true })}
           seriesResume={detail.view === 'series' ? detailSeriesResume : null}
+          movieResume={detail.view === 'filmes' ? detailMovieResume : null}
           resolveTmdbId={resolveDetailTmdbId}
           onOpenItem={(item, v) => openDetail(item, v)}
           onToggleFavorite={toggleFavorite}
@@ -2160,6 +2438,10 @@ export default function App(): React.ReactElement {
           onOverlayChange={setPlayerOverlayOpen}
           closeOverlayRequest={closeOverlayRequest}
           onProgress={handlePlayerProgress}
+          onPauseProgress={handlePauseProgress}
+          onSourceChange={(url) => {
+            lastSourceUrlRef.current = url;
+          }}
           onEnded={handlePlayerEnded}
           startAt={playing.startAt}
           nextUp={

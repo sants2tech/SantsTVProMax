@@ -163,6 +163,13 @@ export interface PlayerModalProps {
   /** Pedido do App para fechar a grade (botão Voltar com a grade aberta). */
   closeOverlayRequest?: number;
   onProgress?: (seconds: number, duration: number) => void;
+  /**
+   * Pausa: guardar JÁ o retomar exato (sem esperar o flush periódico) —
+   * pausar e fechar o app não pode perder o segundo onde parou.
+   */
+  onPauseProgress?: (seconds: number, duration: number) => void;
+  /** Fonte em uso mudou (arranque/troca/fallback): para a marcar como última usada. */
+  onSourceChange?: (url: string) => void;
   onEnded?: () => void;
   /** Retomar no segundo exato (séries): o vídeo salta para aqui ao carregar. */
   startAt?: number;
@@ -210,6 +217,8 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   onOverlayChange,
   closeOverlayRequest,
   onProgress,
+  onPauseProgress,
+  onSourceChange,
   onEnded,
   startAt,
   nextUp,
@@ -346,6 +355,22 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   const handleSourceFailureRef = useRef<(index: number) => void>(() => undefined);
   const progressRef = useRef(onProgress);
   progressRef.current = onProgress;
+  const pauseProgressRef = useRef(onPauseProgress);
+  pauseProgressRef.current = onPauseProgress;
+  const sourceChangeRef = useRef(onSourceChange);
+  sourceChangeRef.current = onSourceChange;
+  // Retomar exato: segundo alvo ainda por aplicar nesta fonte, e se o
+  // utilizador já procurou manualmente (aí o retomar não o atropela).
+  // Na troca de fonte/fallback, a posição atual passa a ser o alvo —
+  // continuar exatamente onde estava, não voltar ao início.
+  const resumeTargetRef = useRef(startAt ?? 0);
+  const resumeAppliedRef = useRef(false);
+  const userSeekedRef = useRef(false);
+  useEffect(() => {
+    resumeTargetRef.current = startAt ?? 0;
+    resumeAppliedRef.current = false;
+    userSeekedRef.current = false;
+  }, [startAt]);
 
   const isLive = view === 'canais';
   const rawSources = episodeSources?.length ? episodeSources : sources;
@@ -360,6 +385,11 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   useEffect(() => {
     effectiveSourcesRef.current = effectiveSources;
   }, [effectiveSources]);
+  // Avisar o App da fonte em uso (última usada no continuar assistindo).
+  const currentSourceUrl = currentSource?.url;
+  useEffect(() => {
+    if (currentSourceUrl) sourceChangeRef.current?.(currentSourceUrl);
+  }, [currentSourceUrl]);
   const title = itemName(item);
   const { current: currentProgram, next: nextProgram } = getCurrentAndNextEPG(epg);
   const currentPct = elapsedProgramPercent(currentProgram, nowMs);
@@ -787,6 +817,18 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
             ? `A tentar fonte ${index + 1} de ${(listOverride ?? effectiveSources).length}…`
             : 'A ligar…'
       );
+      // Continuidade do retomar exato (VOD): trocar de fonte/rota a meio
+      // (fallback, troca manual, repetição) continua no segundo onde
+      // estava — a posição atual passa a ser o alvo da nova fonte. Ao
+      // vivo não se procura: entra-se no direto.
+      if (!isLive && video.currentTime > 2 && !userSeekedRef.current) {
+        resumeTargetRef.current = Math.max(resumeTargetRef.current, video.currentTime);
+        resumeAppliedRef.current = false;
+      } else if (!isLive && video.currentTime > 2 && userSeekedRef.current) {
+        resumeTargetRef.current = video.currentTime;
+        resumeAppliedRef.current = false;
+        userSeekedRef.current = false;
+      }
       realProgressRef.current = false;
       startedRef.current = false;
       openedAtRef.current = Date.now();
@@ -970,6 +1012,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       clearFailureTimers,
       disarmWatchdog,
       effectiveSources,
+      isLive,
       markPlaybackRunning,
       refreshTracks,
     ]
@@ -1205,6 +1248,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     (deltaSeconds: number) => {
       const video = videoRef.current;
       if (!video || !Number.isFinite(video.duration)) return;
+      userSeekedRef.current = true;
       video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + deltaSeconds));
       showControls();
     },
@@ -1414,27 +1458,35 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     []
   );
 
-  // Retomar no segundo exato (séries): aplica-se uma só vez, quando a
-  // duração já é conhecida (metadados ou primeiro timeupdate). Não se
-  // mexe no tempo se o utilizador já procurou, nem se o retomar cai nos
-  // últimos 10 s (aí começa do início — senão acabava logo).
-  const startAtRef = useRef(startAt ?? 0);
-  const startAtAppliedRef = useRef(false);
-  useEffect(() => {
-    startAtRef.current = startAt ?? 0;
-    startAtAppliedRef.current = false;
-  }, [startAt]);
-
+  // Retomar no segundo exato (filmes e séries): aplica-se quando a
+  // duração já é conhecida (metadados, canplay ou primeiro timeupdate)
+  // e repete-se até o vídeo aceitar a procura — mesmo que a reprodução
+  // já tenha arrancado do início entretanto (antes, currentTime > 1
+  // cancelava o retomar para sempre). Não se mexe no tempo se o
+  // utilizador já procurou manualmente, nem se o alvo cai nos últimos
+  // 10 s (aí começa do início — senão acabava logo).
   const applyStartAt = useCallback(() => {
     const video = videoRef.current;
-    const target = startAtRef.current;
-    if (!video || startAtAppliedRef.current || !target || target <= 0) return;
+    const target = resumeTargetRef.current;
+    if (!video || resumeAppliedRef.current || userSeekedRef.current) return;
+    if (!target || target <= 0) return;
     if (!Number.isFinite(video.duration) || video.duration <= 0) return;
-    if (target >= video.duration - 10) return;
-    if (video.currentTime > 1) return;
+    if (target >= video.duration - 10) {
+      resumeAppliedRef.current = true;
+      return;
+    }
+    if (Math.abs(video.currentTime - target) <= 1.5) {
+      resumeAppliedRef.current = true;
+      return;
+    }
     try {
       video.currentTime = Math.min(target, video.duration - 1);
-      startAtAppliedRef.current = true;
+      // Só marca aplicado quando a procura pegou; se o stream a
+      // ignorou (currentTime continua longe), o próximo timeupdate
+      // volta a tentar.
+      if (Math.abs(video.currentTime - target) <= 2) {
+        resumeAppliedRef.current = true;
+      }
     } catch {
       // Alguns streams não deixam procurar antes de carregar: o próximo
       // timeupdate volta a tentar.
@@ -1501,7 +1553,10 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const video = videoRef.current;
-    if (video && Number.isFinite(video.duration)) video.currentTime = ratio * video.duration;
+    if (video && Number.isFinite(video.duration)) {
+      userSeekedRef.current = true;
+      video.currentTime = ratio * video.duration;
+    }
   };
 
   return (
@@ -1539,9 +1594,17 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           markPlaybackRunning(true);
         }}
         onCanPlay={() => {
+          applyStartAt();
           if (videoRef.current && !videoRef.current.paused) markPlaybackRunning();
         }}
-        onPause={() => setIsPlaying(false)}
+        onPause={() => {
+          setIsPlaying(false);
+          // Pausar guarda já o segundo exato (continuar assistindo).
+          const video = videoRef.current;
+          if (video && video.duration) {
+            pauseProgressRef.current?.(video.currentTime, video.duration);
+          }
+        }}
         onLoadedMetadata={() => {
           refreshTracks();
           applyStartAt();

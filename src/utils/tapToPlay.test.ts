@@ -51,18 +51,22 @@ test('PlayerModal (guia dentro do player): um toque num canal troca direto (zap)
   assert.ok(!src.includes('onSelectGuideChannel'), 'prop removida após a mudança');
 });
 
-test('1.2.1 App: "Continuar assistindo" do Início também abre o canal direto (era o único ponto que ainda ia ao detalhe)', () => {
+test('Continuar assistindo do Início: toque continua exatamente onde parou (canal direto, filme/série no segundo guardado)', () => {
   const src = read('src/App.tsx');
-  // O histórico guarda canais (recordHistory regista-os com view
-  // 'canais'): no reteste 2026-12-11 o cartão do SporTV ali abriu a
-  // tela "Detalhes do canal" primeiro, enquanto a grade já tocava
-  // direto. A prateleira tem de usar openItemDirect como as outras.
+  // Pedido do utilizador: continuar assistindo retoma exatamente de
+  // onde parou, sem passar pelo detalhe (o detalhe continua acessível
+  // na aba Histórico). O rail usa continueRailOpen -> playItem, que
+  // resolve o retomar de filme/série.
   const start = src.indexOf('title="Continuar assistindo"');
   assert.ok(start >= 0, 'prateleira existe');
   const block = src.slice(start, src.indexOf('onRemoveHistory', start));
   assert.ok(
-    block.includes('onOpenItem={openItemDirect}'),
-    'canal do histórico toca direto; VOD continua no detalhe via openItemDirect'
+    block.includes('onOpenItem={continueRailOpen}'),
+    'toque no rail continua onde parou, sem detalhe obrigatório'
   );
-  assert.ok(!block.includes('openDetail(item, v)'), 'o detalhe não é passo obrigatório aqui');
+  assert.ok(src.includes('const continuePlay = useCallback('), 'continuePlay existe');
+  assert.ok(
+    src.includes('movieResumeStartAt(resume)'),
+    'filme retoma no segundo guardado'
+  );
 });

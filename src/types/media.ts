@@ -116,6 +116,13 @@ export interface MediaItem {
   /** Progresso de reprodução guardado (0..1) e duração em segundos. */
   _progress?: number;
   _duration?: number;
+  /** Segundo exato onde parou (continuar assistindo). */
+  _progressSeconds?: number;
+  /** Temporada/episódio onde a série parou (histórico). */
+  _season?: string;
+  _episode?: string;
+  /** URL da fonte usada da última vez (marcada na lista de fontes). */
+  _lastSourceUrl?: string;
   _resumeUrl?: string;
   _resumeTitle?: string;
   _srcType?: 'movie' | 'series' | 'tv';
