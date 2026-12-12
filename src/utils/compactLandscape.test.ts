@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // Modo compacto — celular deitado (paisagem baixa), pedido do Cleisson
 // em 2026-12-12: logos/cards/capas menores e layout mais compacto.
+// 1.4.5: segunda passagem, "ainda mais compacto" (~25% mais denso).
 //
 // Implementação em CSS puro: hooks semânticos `sants-*` nos componentes +
 // uma única seção em index.css sob
@@ -42,27 +43,27 @@ test('compacto: uma única media query de paisagem baixa (retrato e telas altas 
 test('compacto: hero, cards, logos e grelha encolhem', () => {
   for (const rule of [
     '.sants-hero {',
-    'min-height: 172px',
+    'min-height: 128px',
     '.sants-card-poster {',
-    'width: 104px',
+    'width: 84px',
     '.sants-card-channel {',
-    'width: 170px',
+    'width: 138px',
     '.sants-card-channel-media {',
-    'height: 62px',
+    'height: 48px',
     '.sants-channel-logo {',
-    'max-height: 42px',
+    'max-height: 34px',
     '.sants-card-history {',
-    'width: 178px',
-    'grid-template-columns: repeat(auto-fill, minmax(96px, 1fr))',
+    'width: 144px',
+    'grid-template-columns: repeat(auto-fill, minmax(80px, 1fr))',
     '.sants-grid-logo {',
     '.sants-sidebar {',
-    'width: 148px',
+    'width: 120px',
     '.sants-guide-row {',
-    'grid-template-columns: 148px repeat(4, 1fr)',
+    'grid-template-columns: 120px repeat(4, 1fr)',
     '.sants-detail-media {',
-    'height: 132px',
+    'height: 106px',
     '.sants-futebol-hero {',
-    'min-height: 168px',
+    'min-height: 132px',
   ]) {
     assert.ok(compact.includes(rule), `regra compacta presente: ${rule}`);
   }
