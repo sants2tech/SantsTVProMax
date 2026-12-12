@@ -19,6 +19,7 @@
 // ---------------------------------------------------------------------------
 
 import type { Category, MediaItem, SantsTVEpisode, XtreamConfig } from '../types/media';
+import { fetchTextWithBypass } from '../utils/connectionRoute';
 
 const API_TIMEOUT_MS = 12000;
 
@@ -58,27 +59,12 @@ export function xtreamPlayerApiUrl(
   return `${host}/player_api.php?${params.toString()}`;
 }
 
-async function fetchJsonWithTimeout(url: string, timeoutMs: number): Promise<unknown> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-  } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('Tempo esgotado ao contactar o servidor.');
-    }
-    throw err;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 /**
- * Busca JSON da player API. Hosts https vão diretos; hosts http passam
- * pelo /api/proxy do próprio site (o navegador bloqueia fetch http a
- * partir de uma página https).
+ * Busca JSON da player API com contorno de rede (connectionRoute):
+ * hosts http passam sempre pelo /api/proxy (o navegador bloqueia
+ * fetch http a partir de uma página https); hosts https vão diretos
+ * e, em modo Automática, repetem pelo servidor se a rede bloquear o
+ * painel. Em modo Via servidor, tudo passa pelo servidor.
  */
 export async function fetchXtreamJson(
   cfg: XtreamConfig,
@@ -87,11 +73,15 @@ export async function fetchXtreamJson(
   timeoutMs = API_TIMEOUT_MS
 ): Promise<unknown> {
   const apiUrl = xtreamPlayerApiUrl(cfg, action, extra);
-  const host = normalizeXtreamHost(cfg.host);
-  if (host.startsWith('https:')) {
-    return fetchJsonWithTimeout(apiUrl, timeoutMs);
+  try {
+    const text = await fetchTextWithBypass(apiUrl, { timeoutMs });
+    return JSON.parse(text);
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('Tempo esgotado ao contactar o servidor.');
+    }
+    throw err;
   }
-  return fetchJsonWithTimeout(`/api/proxy?url=${encodeURIComponent(apiUrl)}`, timeoutMs);
 }
 
 /** URL de stream ao vivo (m3u8). */

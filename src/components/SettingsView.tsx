@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Server,
   Shield,
+  Wifi,
   Unlock,
   User as UserIcon,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ import type { SaimoSourcesConfig } from '../types/media';
 import { fetchText } from '../services/streamingApi';
 import { testXtreamConnection } from '../services/xtreamApi';
 import { parseM3uList } from '../utils/m3uParser';
+import type { ConnectionMode } from '../utils/connectionRoute';
 
 interface SettingsViewProps {
   catalogs: CatalogMap;
@@ -58,6 +60,8 @@ interface SettingsViewProps {
   stremioAddons: StremioAddonConfig[];
   kodiAddons: KodiAddonConfig[];
   onSaveListSources: (cfg: ListSourcesConfig) => void;
+  connectionMode: ConnectionMode;
+  onConnectionModeChange: (mode: ConnectionMode) => void;
   servers: ServerInfo[];
   disabledServers: ReadonlySet<string>;
   onToggleServer: (key: string) => void;
@@ -90,6 +94,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   stremioAddons,
   kodiAddons,
   onSaveListSources,
+  connectionMode,
+  onConnectionModeChange,
   servers,
   disabledServers,
   onToggleServer,
@@ -682,6 +688,71 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         </p>
                       </div>
                     )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Conexão — contorno de redes que bloqueiam os hosts */}
+          <div className="p-5 rounded-2xl bg-[#11182A] border border-white/[0.08]">
+            <div className="flex items-center gap-2.5 mb-1">
+              <Wifi className="w-5 h-5 text-[#16D9C0]" />
+              <h2 className="font-display text-base font-bold text-white">Conexão</h2>
+            </div>
+            <p className="text-xs text-[#8E9BB8] mb-4">
+              Algumas redes (operadora, Wi-Fi de escola/trabalho, filtro
+              de DNS) bloqueiam os servidores dos canais, filmes e
+              séries. Pelo servidor, o conteúdo vem pelo próprio app e
+              a rede só fala com ele. Se a rede bloquear o próprio site
+              do app, nenhuma opção aqui dentro resolve.
+            </p>
+            <div className="space-y-2">
+              {(
+                [
+                  {
+                    mode: 'auto',
+                    name: 'Automática — recomendado',
+                    desc: 'Tenta direto e, se a rede bloquear ou travar, passa pelo servidor automaticamente.',
+                  },
+                  {
+                    mode: 'server',
+                    name: 'Via servidor',
+                    desc: 'Listas, canais, filmes e séries sempre pelo servidor. Use se sua rede bloqueia canais, filmes ou séries. Pode demorar um pouco mais para começar.',
+                  },
+                  {
+                    mode: 'direct',
+                    name: 'Direta',
+                    desc: 'Nunca passa pelo servidor, exceto fontes que já exigem (http e protegidas). Use só se o direto funciona bem na sua rede.',
+                  },
+                ] as Array<{ mode: ConnectionMode; name: string; desc: string }>
+              ).map((opt) => {
+                const selected = connectionMode === opt.mode;
+                return (
+                  <div
+                    key={opt.mode}
+                    className={`rounded-xl border overflow-hidden ${
+                      selected ? 'border-[#286BFF] bg-[#286BFF]/10' : 'border-white/[0.08]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onConnectionModeChange(opt.mode)}
+                      aria-pressed={selected}
+                      className="w-full flex items-center gap-3 px-3.5 py-3 text-left cursor-pointer"
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${
+                          selected ? 'border-[#286BFF]' : 'border-white/30'
+                        }`}
+                      >
+                        {selected && <span className="w-2 h-2 rounded-full bg-[#286BFF]" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold text-white">{opt.name}</span>
+                        <span className="block text-[11px] text-[#8E9BB8]">{opt.desc}</span>
+                      </span>
+                    </button>
                   </div>
                 );
               })}

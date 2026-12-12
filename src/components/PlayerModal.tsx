@@ -15,14 +15,13 @@
 //    watchdog arma-se no início de loadSource, antes de video.play(),
 //    para um play() pendurado nunca deixar o player sem watchdog;
 //  - erro fatal (hls.js, erro nativo do <video> ou resolução falhada):
-//    repete-se a mesma fonte uma vez após ~3 s ("A tentar novamente…")
-//    — a repetição de uma fonte https direta vai pelo /api/proxy, que
-//    resolve o DNS no servidor e reescreve os segmentos contra a URL
-//    final (o direto bloqueado no espectador com o proxy a funcionar é
-//    o caso mais comum) — depois troca-se para a próxima fonte quando
-//    existe; sem mais fontes, o cartão de erro só aparece após ~8 s
-//    desde a primeira tentativa — nunca instantâneo, nunca silêncio
-//    de 25 s;
+//    tenta-se a próxima rota da mesma fonte após ~3 s — em modo
+//    Automática, uma fonte https direta que falha (ou fica pendurada
+//    sem imagem ~8 s) repete-se pelo servidor (/api/proxy com
+//    segmentos forçados, contorno de redes que bloqueiam o host) —
+//    depois troca-se para a próxima fonte quando existe; sem mais
+//    fontes, o cartão de erro só aparece após ~8 s desde a primeira
+//    tentativa — nunca instantâneo, nunca silêncio de 25 s;
 //  - após ~25 s sem imagem/som, o watchdog tenta a próxima fonte;
 //  - sem mais fontes, mostra erro com botão de repetição; fechar o
 //    player desarma o erro;
@@ -69,13 +68,20 @@ import type { Category, EPGProgram, EPGResult, MediaItem, MediaKind, StreamSourc
 import { elapsedProgramPercent, formatEPGTime, getCurrentAndNextEPG, programTitleText } from '../utils/epg';
 import { itemId, itemImg, itemName } from '../utils/catalog';
 import {
-  buildProxyUrl,
   extractProxiedUrl,
+  forceProxyUrl,
   isBlockedPlaceholderUrl,
-  isHttpsUrl,
-  needsProxyForSource,
   proxySourceUrl,
 } from '../utils/streamProxy';
+import {
+  EARLY_PROXY_SWITCH_MS,
+  forgetProxyPreference,
+  getConnectionMode,
+  noteProxyBypassWorked,
+  shouldPreferProxyForUrl,
+  sourceAttemptSequence,
+  type SourceRoute,
+} from '../utils/connectionRoute';
 import { makeNestedPathLoader } from '../utils/hlsLoader';
 import {
   audioTrackLanguageName,
@@ -244,20 +250,33 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   // na fonte 1 no teste de 2026-12-11).
   const realProgressRef = useRef(false);
   const loadSourceRef = useRef<
-    ((index: number, viaProxy?: boolean, listOverride?: StreamSource[]) => Promise<void>) | null
+    ((index: number, step?: number, listOverride?: StreamSource[]) => Promise<void>) | null
   >(null);
+  // Troca antecipada de rota: fonte pendurada sem imagem (rede que
+  // bloqueia costuma pendurar, não recusar) passa à próxima rota sem
+  // esperar o watchdog inteiro — ver EARLY_PROXY_SWITCH_MS.
+  const earlyRouteTimerRef = useRef<number | null>(null);
   const hideTimerRef = useRef<number | null>(null);
   const numberTimerRef = useRef<number | null>(null);
   const retryTimerRef = useRef<number | null>(null);
   const cardTimerRef = useRef<number | null>(null);
-  // Tentativa da fonte atual: índice, nº da tentativa e se a repetição
-  // já foi usada; firstAttemptAtRef marca a primeira tentativa da fonte
-  // (período mínimo até ao cartão de erro); failureHandledRef evita que
-  // a mesma falha conte duas vezes (ex.: erro do hls.js + erro nativo
-  // do <video> para a mesma fonte). `proxyTried` marca que esta fonte já
-  // foi tentada pelo proxy (ver loadSource): uma fonte https direta que
-  // falha tenta-se uma vez pelo proxy antes de se passar à próxima.
-  const attemptRef = useRef({ index: -1, attempt: 0, retried: false, proxyTried: false });
+  // Tentativa da fonte atual: índice, nº da tentativa, sequência de
+  // rotas a tentar (connectionRoute: direto → contorno pelo servidor,
+  // conforme o modo de Conexão) e o passo atual nela;
+  // firstAttemptAtRef marca a primeira tentativa da fonte (período
+  // mínimo até ao cartão de erro); failureHandledRef evita que a
+  // mesma falha conte duas vezes (ex.: erro do hls.js + erro nativo
+  // do <video> para a mesma fonte). `bypassAfterFailure` marca que o
+  // contorno pelo servidor veio depois de o direto falhar/pendurar —
+  // se arrancar, o host fica memorizado para a sessão.
+  const attemptRef = useRef<{
+    index: number;
+    attempt: number;
+    step: number;
+    sequence: SourceRoute[];
+    route: SourceRoute;
+    bypassAfterFailure: boolean;
+  }>({ index: -1, attempt: 0, step: 0, sequence: [], route: 'direct', bypassAfterFailure: false });
   const firstAttemptAtRef = useRef(0);
   const failureHandledRef = useRef({ index: -1, attempt: -1 });
   // Deteção de áudio silencioso (faixa AC-3 sem som): sonda Web Audio
@@ -336,6 +355,8 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   pausedRef.current = !isPlaying;
   const stalledRef = useRef(false);
   stalledRef.current = isStalled;
+  const needsGestureRef = useRef(false);
+  needsGestureRef.current = needsGesture;
   const hudHiddenRef = useRef(false);
   hudHiddenRef.current = !controlsVisible;
 
@@ -411,6 +432,10 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     if (cardTimerRef.current !== null) {
       window.clearTimeout(cardTimerRef.current);
       cardTimerRef.current = null;
+    }
+    if (earlyRouteTimerRef.current !== null) {
+      window.clearTimeout(earlyRouteTimerRef.current);
+      earlyRouteTimerRef.current = null;
     }
   }, []);
 
@@ -503,20 +528,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   }, []);
 
   /**
-   * Uma fonte https direta pode ser tentada pelo proxy quando o direto
-   * falha: o proxy da própria origem resolve o DNS no servidor, segue
-   * os redirecionamentos (lixe g3→g8) e reescreve os segmentos contra a
-   * URL final — e vários CDNs recusam o IP do espectador (datacenter do
-   * navegador de teste) ou o ISP dele bloqueia o nome do CDN, enquanto
-   * o proxy (Vercel) é servido na mesma. Fontes http e protegidas já vão
-   * pelo proxy; essas nunca são "diretas", por isso ficam de fora.
-   */
-  const canTryProxy = useCallback((source: StreamSource | undefined): boolean => {
-    if (!source) return false;
-    return isHttpsUrl(source.url) && !needsProxyForSource(source);
-  }, []);
-
-  /**
    * Áudio silencioso (faixa AC-3 que o navegador não descodifica):
    * corre uma vez por fonte, depois de o vídeo arrancar. Se o vídeo anda,
    * há faixa de áudio e o som está ligado, mas o nível fica a zero
@@ -588,7 +599,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   );
 
   const loadSource = useCallback(
-    async (index: number, viaProxy = false, listOverride?: StreamSource[]) => {
+    async (index: number, step = 0, listOverride?: StreamSource[]) => {
       const video = videoRef.current;
       // listOverride: lista acabada de resolver (1.3.0) ainda não
       // refletida no estado quando a abertura chama loadSource(0).
@@ -596,15 +607,36 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       if (!video || !source) return;
       disarmWatchdog();
       clearFailureTimers();
-      // Nova tentativa da fonte: se o índice mudou, reinicia o contador
-      // de tentativas e o relógio do período mínimo do cartão de erro.
-      // Uma repetição (mesmo índice) mantém retried=true. `proxyTried`
-      // marca que esta fonte já foi tentada pelo proxy.
-      if (attemptRef.current.index !== index) {
-        attemptRef.current = { index, attempt: 0, retried: false, proxyTried: viaProxy };
+      // Sequência de rotas desta fonte (connectionRoute): em modo
+      // Automática, direto → contorno pelo servidor; host memorizado
+      // como bloqueado inverte a ordem; Via servidor só contorno;
+      // Direta só direto (http/protegidas mantêm o proxy obrigatório
+      // e ganham o contorno com segmentos forçados como 2ª rota).
+      // Passo 0 (abertura, zapping, troca manual, repetição manual)
+      // recalcula a sequência com o modo/memória atuais.
+      if (step === 0 || attemptRef.current.index !== index || !attemptRef.current.sequence.length) {
+        const sequence = sourceAttemptSequence(
+          source,
+          getConnectionMode(),
+          shouldPreferProxyForUrl(source.url)
+        );
+        attemptRef.current = {
+          index,
+          attempt: 0,
+          step: 0,
+          sequence,
+          route: sequence[0],
+          bypassAfterFailure: false,
+        };
         firstAttemptAtRef.current = Date.now();
-      } else if (viaProxy) {
-        attemptRef.current.proxyTried = true;
+      }
+      const sequence = attemptRef.current.sequence;
+      const clampedStep = Math.min(Math.max(step, 0), sequence.length - 1);
+      const route = sequence[clampedStep];
+      attemptRef.current.step = clampedStep;
+      attemptRef.current.route = route;
+      if (route === 'bypass' && clampedStep > 0) {
+        attemptRef.current.bypassAfterFailure = true;
       }
       attemptRef.current.attempt += 1;
       setIsStalled(false);
@@ -617,7 +649,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         window.clearTimeout(audioNoticeTimerRef.current);
         audioNoticeTimerRef.current = null;
       }
-      setStatus(index > 0 ? `A tentar fonte ${index + 1} de ${(listOverride ?? effectiveSources).length}…` : 'A ligar…');
+      setStatus(
+        route === 'bypass' && clampedStep > 0
+          ? 'A tentar pelo servidor…'
+          : index > 0
+            ? `A tentar fonte ${index + 1} de ${(listOverride ?? effectiveSources).length}…`
+            : 'A ligar…'
+      );
       realProgressRef.current = false;
       startedRef.current = false;
       openedAtRef.current = Date.now();
@@ -666,24 +704,48 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           setResolvingEmbed(false);
         }
       }
-      // Fonte protegida (https com referer/agente) passa pelo proxy COM
-      // os cabeçalhos — o navegador não envia Referer próprio ao CDN.
-      // proxySourceUrl é idempotente: fontes que já chegam como URL do
-      // proxy (resolveItemSources no App) passam como estão, e fontes
-      // que chegam cruas (episódios de séries) são encaminhadas aqui.
-      // Para embeds, a URL resolvida herda os cabeçalhos da fonte.
-      // `viaProxy` (repetição de uma fonte direta que falhou): a mesma
-      // fonte é pedida ao /api/proxy, que resolve o DNS no servidor,
-      // segue os redirecionamentos e reescreve os segmentos contra a
-      // URL final — é o que salva o canal quando o direto é bloqueado
-      // (IP de datacenter, DNS do ISP) e o proxy não é.
-      playUrl = viaProxy
-        ? buildProxyUrl(playUrl, '', { referer: source.referer, userAgent: source.userAgent })
-        : proxySourceUrl(
-            source.kind === 'embed'
-              ? { url: playUrl, referer: source.referer, userAgent: source.userAgent }
-              : source
-          );
+      // Rota da tentativa:
+      //  - 'bypass': contorno pelo servidor com segmentos forçados
+      //    (via=1) — playlist, segmentos, chaves e variantes vêm todos
+      //    do /api/proxy, que resolve o DNS no servidor e segue os
+      //    redirecionamentos; é o que salva canais/filmes/séries
+      //    quando a rede bloqueia o host da fonte. forceProxyUrl
+      //    aceita fontes já pré-proxiadas sem embrulhar o proxy.
+      //  - 'proxy': proxy obrigatório de sempre (http ou https
+      //    protegida com referer/agente — o navegador não envia
+      //    Referer próprio ao CDN). proxySourceUrl é idempotente:
+      //    fontes que já chegam como URL do proxy (resolveItemSources
+      //    no App) passam como estão.
+      //  - 'direct': https simples direto ao CDN (proxySourceUrl
+      //    devolve-a como está). Para embeds, a URL resolvida herda
+      //    os cabeçalhos da fonte em qualquer rota.
+      playUrl =
+        route === 'bypass'
+          ? forceProxyUrl(playUrl, { referer: source.referer, userAgent: source.userAgent })
+          : proxySourceUrl(
+              source.kind === 'embed'
+                ? { url: playUrl, referer: source.referer, userAgent: source.userAgent }
+                : source
+            );
+
+      // Troca antecipada de rota: se esta tentativa ficar pendurada
+      // sem imagem (rede que bloqueia costuma pendurar a ligação, não
+      // recusá-la), passa-se à próxima rota ao fim de
+      // EARLY_PROXY_SWITCH_MS em vez de esperar o watchdog inteiro.
+      // Dados já a chegar (tempo a andar ou buffer pronto) ou espera
+      // por gesto do utilizador não são silêncio de rede: não troca.
+      if (clampedStep + 1 < sequence.length) {
+        earlyRouteTimerRef.current = window.setTimeout(() => {
+          earlyRouteTimerRef.current = null;
+          const v = videoRef.current;
+          if (!v || startedRef.current || needsGestureRef.current) return;
+          if (attemptRef.current.index !== index || attemptRef.current.step !== clampedStep) return;
+          if (v.currentTime > 0.5 || v.readyState >= 3) return;
+          const nextRoute = sequence[clampedStep + 1];
+          setStatus(nextRoute === 'bypass' ? 'A tentar pelo servidor…' : 'A tentar novamente…');
+          void loadSourceRef.current?.(index, clampedStep + 1, listOverride);
+        }, EARLY_PROXY_SWITCH_MS);
+      }
 
       // Sem controlo de volume no player: o vídeo toca sempre no volume
       // normal (o volume padrão do navegador já é 1; forçamos aqui para o
@@ -711,7 +773,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           // carregador padrão — o proxy já reescreve os segmentos.
           const hls = new Hls({
             maxBufferLength: 30,
-            ...(viaProxy ? {} : { loader: makeNestedPathLoader(playUrl) }),
+            ...(route === 'direct' ? { loader: makeNestedPathLoader(playUrl) } : {}),
           });
           hlsRef.current = hls;
           hls.loadSource(playUrl);
@@ -779,11 +841,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     loadSourceRef.current = loadSource;
   }, [loadSource]);
 
-  // --- Falha de uma fonte: repetir, trocar ou mostrar o erro ------------
+  // --- Falha de uma fonte: próxima rota, próxima fonte ou erro ----------
   // Um erro fatal (hls.js, erro nativo do <video> ou resolução de embed
   // falhada) nunca mostra o cartão de imediato:
-  //  1) repete-se a MESMA fonte uma vez, após ~3 s ("A tentar novamente…");
-  //  2) esgotada a repetição, troca-se já para a próxima fonte, se houver
+  //  1) tenta-se a próxima rota da MESMA fonte após ~3 s (em modo
+  //     Automática: direto falhou → contorno pelo servidor, com
+  //     segmentos forçados; rota única repete-se uma vez, como sempre);
+  //  2) esgotadas as rotas, troca-se já para a próxima fonte, se houver
   //     (mesmo caminho do watchdog: setIsStalled avança a fonte);
   //  3) sem mais fontes, o cartão só aparece após o período mínimo desde
   //     a primeira tentativa da fonte (~8 s no total para uma fonte única
@@ -806,24 +870,21 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         return;
       }
       failureHandledRef.current = { index, attempt: attempt.attempt };
-      if (attempt.index !== index || !attempt.retried) {
-        attemptRef.current = {
-          index,
-          attempt: attempt.attempt,
-          retried: true,
-          proxyTried: attempt.proxyTried,
-        };
-        setStatus('A tentar novamente…');
-        // A repetição de uma fonte https direta que falhou vai pelo
-        // proxy (o direto bloqueado no espectador com o proxy a
-        // funcionar é o caso mais comum: IP de datacenter, DNS do ISP).
-        // Sem proxy elegível, repete-se direto como antes.
-        const useProxy = canTryProxy(effectiveSources[index]) && !attempt.proxyTried;
-        if (useProxy) attemptRef.current.proxyTried = true;
+      // A falha já decidiu o próximo passo: a troca antecipada desta
+      // tentativa não pode disparar por cima da repetição agendada.
+      if (earlyRouteTimerRef.current !== null) {
+        window.clearTimeout(earlyRouteTimerRef.current);
+        earlyRouteTimerRef.current = null;
+      }
+      const nextStep = attempt.index === index ? attempt.step + 1 : 1;
+      const nextRoute =
+        attempt.index === index ? attempt.sequence[nextStep] : undefined;
+      if (nextRoute) {
+        setStatus(nextRoute === 'bypass' ? 'A tentar pelo servidor…' : 'A tentar novamente…');
         if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
         retryTimerRef.current = window.setTimeout(() => {
           retryTimerRef.current = null;
-          void loadSource(index, useProxy);
+          void loadSource(index, nextStep);
         }, RETRY_DELAY_MS);
         return;
       }
@@ -847,7 +908,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         showCard();
       }
     },
-    [canTryProxy, effectiveSources, loadSource, sourceIndex]
+    [effectiveSources, loadSource, sourceIndex]
   );
 
   useEffect(() => {
@@ -884,16 +945,15 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item, view]);
 
-  // Quando o watchdog dispara: uma fonte https direta parada tenta-se
-  // primeiro pelo proxy (a mesma fonte, outro caminho); só sem proxy
-  // elegível — ou já tentado — se troca para a próxima fonte.
+  // Quando o watchdog dispara: tenta-se primeiro a próxima rota da
+  // mesma fonte (ex.: direto parado → contorno pelo servidor); só com
+  // as rotas esgotadas se troca para a próxima fonte.
   useEffect(() => {
     if (!isStalled) return;
-    const source = effectiveSources[sourceIndex];
-    if (source && canTryProxy(source) && !attemptRef.current.proxyTried) {
-      attemptRef.current.proxyTried = true;
+    const attempt = attemptRef.current;
+    if (attempt.index === sourceIndex && attempt.step + 1 < attempt.sequence.length) {
       setIsStalled(false);
-      void loadSource(sourceIndex, true);
+      void loadSource(sourceIndex, attempt.step + 1);
       return;
     }
     if (sourceIndex + 1 < effectiveSources.length) {
@@ -901,15 +961,23 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       setSourceIndex(next);
       void loadSource(next);
     }
-  }, [canTryProxy, effectiveSources, isStalled, loadSource, sourceIndex]);
+  }, [effectiveSources, isStalled, loadSource, sourceIndex]);
 
   // --- Ações do player -------------------------------------------------------
   const retry = useCallback(() => {
     clearFailureTimers();
     setMutedAutoplay(false);
     setNeedsGesture(false);
-    // Repetição manual: a fonte ganha uma nova tentativa + repetição.
-    attemptRef.current = { index: sourceIndex, attempt: 0, retried: false, proxyTried: false };
+    // Repetição manual: sequência de rotas recalculada do zero
+    // (modo/memória atuais) no passo 0 do loadSource.
+    attemptRef.current = {
+      index: -1,
+      attempt: 0,
+      step: 0,
+      sequence: [],
+      route: 'direct',
+      bypassAfterFailure: false,
+    };
     setIsStalled(false);
     void loadSource(sourceIndex);
   }, [clearFailureTimers, loadSource, sourceIndex]);
@@ -1228,6 +1296,17 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       if (!startedRef.current) {
         startedRef.current = true;
         setStatus('');
+        // Memória da sessão (connectionRoute): contorno pelo servidor
+        // que arrancou depois de o direto falhar/pendurar memoriza o
+        // host — os próximos canais/filmes desse host vão primeiro
+        // pelo servidor. Direto que voltou a funcionar esquece-o.
+        const attempt = attemptRef.current;
+        const sourceUrl = effectiveSourcesRef.current[attempt.index]?.url;
+        if (attempt.route === 'bypass' && attempt.bypassAfterFailure) {
+          noteProxyBypassWorked(sourceUrl);
+        } else if (attempt.route === 'direct' && attempt.step > 0) {
+          forgetProxyPreference(sourceUrl);
+        }
       }
       if (video.currentTime > lastTimeRef.current) {
         lastTimeRef.current = video.currentTime;

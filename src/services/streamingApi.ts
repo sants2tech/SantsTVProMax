@@ -51,7 +51,8 @@ import {
   type SantsTVIndice,
 } from '../utils/santstvParser';
 import { nixplayMovieUrl, nixplaySeriesUrl, probeNixplayUrl } from '../utils/nixplay';
-import { buildProxyUrl, proxySourceUrl } from '../utils/streamProxy';
+import { proxySourceUrl } from '../utils/streamProxy';
+import { fetchTextWithBypass } from '../utils/connectionRoute';
 import { filterSourcesByServers, isItemBlockedByAddonServer } from '../utils/servers';
 
 const FETCH_TIMEOUT_MS = 12000;
@@ -72,16 +73,17 @@ export async function fetchCatalogText(url: string): Promise<string> {
   return fetchText(cacheBusted(url), 20000);
 }
 
+/**
+ * Texto de uma lista/catálogo/EPG com contorno de rede: em modo
+ * Automática, direto primeiro e, se a rede bloquear/pendurar o host,
+ * uma vez pelo /api/proxy do próprio app (ver connectionRoute.ts).
+ * É por aqui que passam catalogo/canais/radios/restritos, indice,
+ * categorias, shards, fichas, episódios, EPG, listas m3u/Kodi e JSON
+ * de addons — nenhuma lista fica vazia só porque a rede bloqueia o
+ * host dela, desde que o domínio do app responda.
+ */
 export async function fetchText(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<string> {
-  const controller = new AbortController();
-  const timeout = globalThis.setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status} em ${url}`);
-    return await res.text();
-  } finally {
-    globalThis.clearTimeout(timeout);
-  }
+  return fetchTextWithBypass(url, { timeoutMs });
 }
 
 export async function fetchJson(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<unknown> {
@@ -90,24 +92,15 @@ export async function fetchJson(url: string, timeoutMs = FETCH_TIMEOUT_MS): Prom
 }
 
 /**
- * JSON de um addon Stremio: tenta direto primeiro e, se falhar, repete
- * pelo proxy do próprio site (/api/proxy). Alguns hosts de addon são
+ * JSON de um addon Stremio. O contorno de rede vive no fetchText
+ * (direto → /api/proxy em modo Automática): alguns hosts de addon são
  * bloqueados por Cloudflare/WAF no acesso direto do navegador (403),
  * mas respondem pelo proxy do servidor — sem este fallback o addon
- * nunca carrega. Direto primeiro mantém os addons que já funcionam
- * rápidos; o proxy só entra quando o direto falha. Se os dois
- * falharem, o erro do direto é o que sobe (é o erro real do addon).
+ * nunca carrega. Se as duas rotas falharem, o erro do direto é o que
+ * sobe (é o erro real do addon).
  */
 export async function fetchStremioJson(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<unknown> {
-  try {
-    return await fetchJson(url, timeoutMs);
-  } catch (directErr) {
-    try {
-      return await fetchJson(buildProxyUrl(url), timeoutMs);
-    } catch {
-      throw directErr;
-    }
-  }
+  return fetchJson(url, timeoutMs);
 }
 
 /** Tipo Stremio do item: 'tv' para canais ao vivo, 'series', senão 'movie'. */
@@ -430,6 +423,16 @@ export async function fetchSantsTVVod(vodUrl: string): Promise<SantsTVVodResult>
  * (indice → episódios → fichas).
  */
 const indiceCache = new Map<string, Promise<SantsTVIndice | null>>();
+
+/**
+ * Limpa os caches de indice/fichas em memória. Chamado ao mudar o
+ * modo de Conexão: uma falha guardada (host bloqueado na rota antiga)
+ * não pode continuar a esconder episódios/capas na rota nova.
+ */
+export function clearCatalogFetchCaches(): void {
+  indiceCache.clear();
+  fichasCache.clear();
+}
 
 async function fetchCachedIndice(base: string): Promise<SantsTVIndice | null> {
   let cached = indiceCache.get(base);

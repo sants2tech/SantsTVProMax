@@ -42,7 +42,7 @@ export function nixplaySeriesUrl(
 
 export type NixplayFetch = (
   url: string,
-  init?: { headers?: Record<string, string>; redirect?: string }
+  init?: { headers?: Record<string, string>; redirect?: string; signal?: AbortSignal }
 ) => Promise<{
   ok: boolean;
   status: number;
@@ -62,10 +62,17 @@ export async function probeNixplayUrl(
   url: string,
   fetchImpl: NixplayFetch = globalThis.fetch as NixplayFetch
 ): Promise<boolean> {
+  // Timeout curto: numa rede que bloqueia o host, a sonda pendurada
+  // atrasava o fallback inteiro; expirada, falha aberta como uma
+  // falha de rede qualquer e o player decide (com contorno pelo
+  // servidor, se o direto estiver bloqueado).
+  const controller = new AbortController();
+  const timeout = globalThis.setTimeout(() => controller.abort(), 6000);
   try {
     const res = await fetchImpl(url, {
       headers: { Range: 'bytes=0-1023', 'User-Agent': 'Mozilla/5.0' },
       redirect: 'follow',
+      signal: controller.signal,
     });
     if (!res.ok) return false;
     const contentType = (res.headers.get('content-type') || '').toLowerCase();
@@ -80,5 +87,7 @@ export async function probeNixplayUrl(
     return false;
   } catch {
     return true;
+  } finally {
+    globalThis.clearTimeout(timeout);
   }
 }

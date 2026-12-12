@@ -1,10 +1,11 @@
 // ---------------------------------------------------------------------------
 // SantsTV Pro Max — mini player ao vivo (ancorado, sem tapar o guia)
-// Toca o canal selecionado no guia em miniatura, com as fontes diretas
-// do canal em ordem: se uma não arranca em ~15 s (ou dá erro), avança
-// para a próxima; esgotadas, mostra "sem sinal" com botão para abrir o
-// player completo. Fontes http/protegidas já chegam pelo proxy
-// (resolveItemSources no App).
+// Toca o canal selecionado no guia em miniatura, com as fontes do
+// canal em ordem e a mesma sequência de rotas do player completo
+// (connectionRoute): direto que falha/pendura repete pelo servidor
+// (contorno de rede) antes de avançar para a próxima fonte; esgotadas,
+// mostra "sem sinal" com botão para abrir o player completo. Fontes
+// http/protegidas já chegam pelo proxy (resolveItemSources no App).
 // ---------------------------------------------------------------------------
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -12,7 +13,15 @@ import Hls from 'hls.js';
 import { Maximize2, Volume2, VolumeX, X } from 'lucide-react';
 import type { MediaItem, StreamSource } from '../types/media';
 import { itemName } from '../utils/catalog';
-import { extractProxiedUrl, proxyStreamUrl } from '../utils/streamProxy';
+import { extractProxiedUrl, forceProxyUrl, proxySourceUrl } from '../utils/streamProxy';
+import {
+  EARLY_PROXY_SWITCH_MS,
+  forgetProxyPreference,
+  getConnectionMode,
+  noteProxyBypassWorked,
+  shouldPreferProxyForUrl,
+  sourceAttemptSequence,
+} from '../utils/connectionRoute';
 
 export interface MiniLivePlayerProps {
   channel: MediaItem;
@@ -45,15 +54,25 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
   const [noSignal, setNoSignal] = useState(false);
   const [isMuted, setIsMuted] = useState(initialMuted);
   const [sourceIndex, setSourceIndex] = useState(0);
+  // Passo atual na sequência de rotas da fonte (direto → contorno).
+  const [routeStep, setRouteStep] = useState(0);
   useEffect(() => {
     setIsMuted(initialMuted);
     setSourceIndex(0);
+    setRouteStep(0);
   }, [initialMuted, channel]);
 
-  const urls = (sources?.length ? sources.map((s) => s.url) : [playUrl || channel.stream_url || ''])
-    .map((u) => String(u || '').trim())
-    .filter(Boolean);
-  const url = urls[sourceIndex] || '';
+  const sourceList: StreamSource[] = (
+    sources?.length
+      ? sources
+      : [{ url: playUrl || channel.stream_url || '', kind: 'video' as const }]
+  ).filter((s) => String(s.url || '').trim());
+  const source = sourceList[sourceIndex];
+  const sequence = source
+    ? sourceAttemptSequence(source, getConnectionMode(), shouldPreferProxyForUrl(source.url))
+    : [];
+  const route = sequence[Math.min(routeStep, Math.max(sequence.length - 1, 0))] || 'direct';
+  const url = source?.url || '';
 
   useEffect(() => {
     const video = videoRef.current;
@@ -62,17 +81,41 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       return;
     }
     setNoSignal(false);
-    const finalUrl = proxyStreamUrl(url);
+    // Rota da tentativa: contorno pelo servidor com segmentos
+    // forçados, proxy obrigatório (http/protegida) ou direto.
+    const finalUrl =
+      route === 'bypass'
+        ? forceProxyUrl(url, { referer: source?.referer, userAgent: source?.userAgent })
+        : proxySourceUrl(source);
     let cancelled = false;
-    const advance = () => {
-      if (cancelled) return;
-      if (sourceIndex + 1 < urls.length) setSourceIndex(sourceIndex + 1);
-      else setNoSignal(true);
+    let playing = false;
+    const advance = (fromTimer = false) => {
+      // Temporizadores só avançam antes de arrancar; erro fatal a meio
+      // da reprodução avança sempre, como antes.
+      if (cancelled || (fromTimer && playing)) return;
+      if (routeStep + 1 < sequence.length) setRouteStep(routeStep + 1);
+      else if (sourceIndex + 1 < sourceList.length) {
+        setSourceIndex(sourceIndex + 1);
+        setRouteStep(0);
+      } else setNoSignal(true);
     };
-    const stallTimer = window.setTimeout(advance, MINI_STALL_MS);
+    const stallTimer = window.setTimeout(() => advance(true), MINI_STALL_MS);
+    // Pendurado sem imagem: próxima rota sem esperar o stall inteiro.
+    const earlyTimer =
+      routeStep + 1 < sequence.length
+        ? window.setTimeout(() => {
+            if (video.readyState >= 3 || video.currentTime > 0.5) return;
+            advance(true);
+          }, EARLY_PROXY_SWITCH_MS)
+        : null;
     const onPlaying = () => {
+      playing = true;
       window.clearTimeout(stallTimer);
+      if (earlyTimer !== null) window.clearTimeout(earlyTimer);
       setNoSignal(false);
+      // Memória da sessão, igual ao player completo.
+      if (route === 'bypass' && routeStep > 0) noteProxyBypassWorked(url);
+      else if (route === 'direct' && routeStep > 0) forgetProxyPreference(url);
     };
     const onError = () => advance();
     video.addEventListener('playing', onPlaying);
@@ -108,6 +151,7 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
     return () => {
       cancelled = true;
       window.clearTimeout(stallTimer);
+      if (earlyTimer !== null) window.clearTimeout(earlyTimer);
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('error', onError);
       if (hlsRef.current) {
@@ -116,7 +160,7 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url, sourceIndex]);
+  }, [url, sourceIndex, routeStep]);
 
   return (
     <div className="fixed bottom-20 md:bottom-6 right-3 sm:right-5 z-40 w-[280px] sm:w-[320px] bg-[#11182A] border border-white/10 rounded-2xl overflow-hidden shadow-[0_16px_40px_rgba(0,0,0,0.6)]">

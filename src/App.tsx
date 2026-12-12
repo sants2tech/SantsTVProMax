@@ -84,6 +84,7 @@ import {
   store,
 } from './services/storage';
 import {
+  clearCatalogFetchCaches,
   emptyCatalogs,
   fetchCatalogText,
   fetchFichasEntry,
@@ -147,6 +148,11 @@ import {
   type ServerInfo,
 } from './utils/servers';
 import { loadSaimoCatalogs, RADIOS_CATEGORY_ID } from './utils/saimoList';
+import {
+  getConnectionMode,
+  setConnectionMode,
+  type ConnectionMode,
+} from './utils/connectionRoute';
 import {
   clearSeriesResume,
   episodeLabel,
@@ -304,6 +310,18 @@ export default function App(): React.ReactElement {
   const [bridgeQuery] = useState(() => resolveInitialBridgeQuery(window.location.search));
 
   const [listSources, setListSources] = useState<ListSourcesConfig>(() => loadListSources(null));
+  // Modo de conexão (Configurações › Conexão): contorno de redes que
+  // bloqueiam os hosts de conteúdo. O estado vive no connectionRoute
+  // (listas e player leem-no na hora de buscar/tocar); aqui guarda-se
+  // para a interface e para recarregar os catálogos ao mudar.
+  const [connectionMode, setConnectionModeState] = useState<ConnectionMode>(() =>
+    getConnectionMode()
+  );
+  const changeConnectionMode = useCallback((mode: ConnectionMode) => {
+    setConnectionMode(mode);
+    clearCatalogFetchCaches();
+    setConnectionModeState(mode);
+  }, []);
   const [stremioAddons, setStremioAddons] = useState<StremioAddonConfig[]>(() => loadStremioAddons(null));
   const [kodiAddons, setKodiAddons] = useState<KodiAddonConfig[]>(() => loadKodiAddons(null));
 
@@ -678,7 +696,10 @@ export default function App(): React.ReactElement {
     } finally {
       setLoadingCatalogs(false);
     }
-  }, [listSources, stremioAddons, kodiAddons]);
+    // connectionMode: mudar a rota em Configurações › Conexão
+    // recarrega as listas já pela nova rota.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listSources, stremioAddons, kodiAddons, connectionMode]);
 
   useEffect(() => {
     void reloadCatalogs();
@@ -2060,6 +2081,8 @@ export default function App(): React.ReactElement {
               setListSources(cfg);
               saveListSources(uidRef.current, cfg);
             }}
+            connectionMode={connectionMode}
+            onConnectionModeChange={changeConnectionMode}
             servers={servers}
             disabledServers={disabledServers}
             onToggleServer={toggleServer}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildProxyUrl,
   extractProxiedUrl,
+  forceProxyUrl,
   isBlockedPlaceholderUrl,
   isHttpUrl,
   needsProxy,
@@ -223,3 +224,52 @@ test('isBlockedPlaceholderUrl: destino tokenizado *.workers.dev/t/ é bloqueio, 
 // bloqueadas com 502 e o <video> dispara onError) — mas o filtro de
 // placeholder nunca pode tocar numa fonte boa: nem nixplay nem z.newlive,
 // diretos ou via proxy, são bloqueio.
+
+test('rewriteM3U8Playlist com forceSegments (via=1) manda segmentos https, variantes e chaves pelo proxy', () => {
+  const playlist = [
+    '#EXTM3U',
+    '#EXT-X-STREAM-INF:BANDWIDTH=1000',
+    'variante.m3u8',
+    '#EXTINF:10,',
+    'seg0.ts',
+    '#EXTINF:10,',
+    'https://cdn.test/seg1.ts',
+    '#EXT-X-KEY:METHOD=AES-128,URI="https://cdn.test/key.bin"',
+  ].join('\n');
+  const out = rewriteM3U8Playlist(playlist, 'https://cdn.test/hls/lista.m3u8', '', {
+    forceSegments: true,
+  });
+  const lines = out.split('\n');
+  // Variante herda o contorno (via=1 propaga-se).
+  assert.equal(
+    lines[2],
+    '/api/proxy?url=https%3A%2F%2Fcdn.test%2Fhls%2Fvariante.m3u8&via=1'
+  );
+  assert.equal(lines[4], '/api/proxy?url=https%3A%2F%2Fcdn.test%2Fhls%2Fseg0.ts&via=1');
+  assert.equal(lines[6], '/api/proxy?url=https%3A%2F%2Fcdn.test%2Fseg1.ts&via=1');
+  assert.ok(lines[7].includes('/api/proxy?url=https%3A%2F%2Fcdn.test%2Fkey.bin&via=1'));
+  // Sem forceSegments, o comportamento de sempre mantém-se: https direto.
+  const normal = rewriteM3U8Playlist(playlist, 'https://cdn.test/hls/lista.m3u8');
+  assert.equal(normal.split('\n')[6], 'https://cdn.test/seg1.ts');
+});
+
+test('forceProxyUrl: URL crua ganha via=1; já proxiada não embrulha e preserva ref/ua', () => {
+  assert.equal(
+    forceProxyUrl('https://nixplay.lat/movie/x/1.mp4'),
+    '/api/proxy?url=https%3A%2F%2Fnixplay.lat%2Fmovie%2Fx%2F1.mp4&via=1'
+  );
+  const protected_ = proxySourceUrl({
+    url: 'http://cdn.test/canal/live.m3u8',
+    referer: 'https://origem.test/',
+    userAgent: 'Mozilla/5.0',
+  });
+  const forced = forceProxyUrl(protected_);
+  assert.equal(
+    forced,
+    '/api/proxy?url=http%3A%2F%2Fcdn.test%2Fcanal%2Flive.m3u8&ref=https%3A%2F%2Forigem.test%2F&ua=Mozilla%2F5.0&via=1'
+  );
+  assert.equal(extractProxiedUrl(forced), 'http://cdn.test/canal/live.m3u8');
+  // Idempotente: forçar outra vez devolve o mesmo.
+  assert.equal(forceProxyUrl(forced), forced);
+  assert.equal(forceProxyUrl(''), '');
+});

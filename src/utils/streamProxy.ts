@@ -26,6 +26,19 @@ export interface SourceHeaders {
   userAgent?: string | null;
 }
 
+/**
+ * Opções da URL do proxy. `forceSegments` (query `via=1`): o pedido é um
+ * contorno de rede — a rede do espectador bloqueia o host da fonte, por
+ * isso o servidor também reescreve TODOS os segmentos/chaves/variantes
+ * da playlist para o proxy, incluindo os https. Sem isto, a playlist
+ * vinha pelo servidor mas os segmentos https continuavam diretos e a
+ * rede bloqueava-os na mesma. O `via=1` propaga-se às URLs reescritas,
+ * para as playlists variantes herdarem o contorno.
+ */
+export interface ProxyUrlOptions {
+  forceSegments?: boolean;
+}
+
 const MAX_REFERER_LENGTH = 512;
 const MAX_USER_AGENT_LENGTH = 256;
 
@@ -148,14 +161,58 @@ export function isBlockedPlaceholderUrl(rawUrl: string | null | undefined): bool
  * site. `headers` (opcional) viaja como `ref`/`ua` na query — só valores
  * validados; inválidos são descartados.
  */
-export function buildProxyUrl(rawUrl: string, base = '', headers?: SourceHeaders): string {
+export function buildProxyUrl(
+  rawUrl: string,
+  base = '',
+  headers?: SourceHeaders,
+  options?: ProxyUrlOptions
+): string {
   const origin = String(base || '').replace(/\/+$/, '');
   let out = `${origin}${PROXY_PATH}?url=${encodeURIComponent(String(rawUrl || '').trim())}`;
   const ref = validateProxyReferer(headers?.referer);
   const ua = validateProxyUserAgent(headers?.userAgent);
   if (ref) out += `&ref=${encodeURIComponent(ref)}`;
   if (ua) out += `&ua=${encodeURIComponent(ua)}`;
+  if (options?.forceSegments) out += '&via=1';
   return out;
+}
+
+/**
+ * URL do proxy em modo contorno (`via=1`) para uma fonte: aceita a URL
+ * crua ou uma URL já do proxy (fontes pré-proxiadas pelo
+ * resolveItemSources) — nesse caso extrai a URL original e os
+ * ref/ua que já lá estavam, para nunca embrulhar o proxy dentro do
+ * proxy nem perder os cabeçalhos da fonte protegida.
+ */
+export function forceProxyUrl(
+  rawOrProxiedUrl: string | null | undefined,
+  headers?: SourceHeaders,
+  base = ''
+): string {
+  const raw = String(rawOrProxiedUrl || '').trim();
+  if (!raw) return raw;
+  const original = extractProxiedUrl(raw);
+  if (original === null) {
+    return buildProxyUrl(raw, base, headers, { forceSegments: true });
+  }
+  let existingRef: string | null = null;
+  let existingUa: string | null = null;
+  try {
+    const parsed = new URL(raw, 'http://proxy.local');
+    existingRef = parsed.searchParams.get('ref');
+    existingUa = parsed.searchParams.get('ua');
+  } catch {
+    // mantém só os cabeçalhos passados
+  }
+  return buildProxyUrl(
+    original,
+    base,
+    {
+      referer: headers?.referer ?? existingRef,
+      userAgent: headers?.userAgent ?? existingUa,
+    },
+    { forceSegments: true }
+  );
 }
 
 /**
@@ -188,17 +245,34 @@ export function proxyStreamUrl(rawUrl: string | null | undefined, base = ''): st
   return needsProxy(url) ? buildProxyUrl(url, base) : url;
 }
 
+/** Cabeçalhos + opções de reescrita de uma playlist pedida ao proxy. */
+export type PlaylistRewriteOptions = SourceHeaders & ProxyUrlOptions;
+
 /**
- * Reescreve uma URL já resolvida para o proxy: com `headers`, qualquer
- * URL http/https absoluta passa pelo proxy com referer/agente; sem eles,
- * só http (comportamento atual).
+ * Reescreve uma URL já resolvida para o proxy: com cabeçalhos de fonte
+ * protegida ou com `forceSegments` (contorno de rede, `via=1`),
+ * qualquer URL http/https absoluta passa pelo proxy — propagando
+ * ref/ua e o próprio `via=1`, para playlists variantes herdarem o
+ * contorno. Sem eles, só http (comportamento atual).
  */
-function proxyResolvedUrl(resolved: string, base: string, headers?: SourceHeaders): string {
-  if (headers && (validateProxyReferer(headers.referer) || validateProxyUserAgent(headers.userAgent))) {
+function proxyResolvedUrl(
+  resolved: string,
+  base: string,
+  headers?: PlaylistRewriteOptions
+): string {
+  const forceAll = Boolean(
+    headers &&
+      (headers.forceSegments ||
+        validateProxyReferer(headers.referer) ||
+        validateProxyUserAgent(headers.userAgent))
+  );
+  if (forceAll) {
     try {
       const protocol = new URL(resolved).protocol;
       if (protocol === 'http:' || protocol === 'https:') {
-        return buildProxyUrl(resolved, base, headers);
+        return buildProxyUrl(resolved, base, headers, {
+          forceSegments: headers?.forceSegments,
+        });
       }
     } catch {
       // cai no comportamento atual abaixo
@@ -218,7 +292,7 @@ export function rewritePlaylistLine(
   line: string,
   playlistUrl: string,
   base = '',
-  headers?: SourceHeaders
+  headers?: PlaylistRewriteOptions
 ): string {
   const trimmed = String(line || '').trim();
   if (!trimmed || trimmed.startsWith('#')) {
@@ -247,7 +321,7 @@ export function rewriteM3U8Playlist(
   playlistText: string,
   playlistUrl: string,
   base = '',
-  headers?: SourceHeaders
+  headers?: PlaylistRewriteOptions
 ): string {
   return String(playlistText || '')
     .split(/\r?\n/)

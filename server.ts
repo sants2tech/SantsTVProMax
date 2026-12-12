@@ -140,6 +140,9 @@ async function startServer() {
     // são ignorados, como na função serverless (api/proxy.ts).
     const referer = validateProxyReferer(req.query.ref);
     const userAgent = validateProxyUserAgent(req.query.ua);
+    // Contorno de rede (`via=1`): segmentos/chaves/variantes também
+    // pelo proxy, incluindo https — espelho de api/proxy.ts.
+    const forceSegments = String(req.query.via || '') === '1';
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
@@ -182,7 +185,7 @@ async function startServer() {
         res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
         res
           .status(200)
-          .send(rewriteM3U8Playlist(text, finalUrl, origin, { referer, userAgent }));
+          .send(rewriteM3U8Playlist(text, finalUrl, origin, { referer, userAgent, forceSegments }));
         return;
       }
       if (contentType) res.setHeader('Content-Type', contentType);
