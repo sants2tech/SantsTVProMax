@@ -21,18 +21,13 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Listas ao vivo: ligação pronta antes do primeiro fetch de catálogo -->
     <link rel="preconnect" href="https://saimo-canais.pages.dev" crossorigin />
     <link rel="preconnect" href="https://saimo-filmes.pages.dev" crossorigin />
     <link rel="dns-prefetch" href="https://images.weserv.nl" />
     <link rel="dns-prefetch" href="https://image.tmdb.org" />
-    <!-- Só os pesos/eixos que a UI usa (sem itálico nem opsz): fonte mais leve -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Plus+Jakarta+Sans:wght@500..800&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Sem fontes web: pilha de fontes do sistema (index.css). Zero
+         pedidos ao Google Fonts — eram ~104 KB de woff2 + CSS no arranque. -->
   </head>
   <body class="bg-[#080B16] text-[#F4F7FF] antialiased selection:bg-[#286BFF] selection:text-white overflow-hidden">
     <div id="root"></div>

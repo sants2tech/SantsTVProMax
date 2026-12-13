@@ -29,7 +29,7 @@ export default async function handler(req: any, res: any): Promise<void> {
   const kind: GenreKind = req.query?.kind === 'tv' ? 'tv' : 'movie';
   const hit = cache.get(kind);
   if (hit && Date.now() - hit.at < GENRE_TTL_MS) {
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
     res.status(200).json({ genres: hit.list });
     return;
   }
@@ -58,7 +58,7 @@ export default async function handler(req: any, res: any): Promise<void> {
       .filter((g) => typeof g.id === 'number' && typeof g.name === 'string')
       .map((g) => ({ id: g.id as number, name: g.name as string }));
     cache.set(kind, { at: Date.now(), list });
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
     res.status(200).json({ genres: list });
   } catch {
     res.status(200).json({ genres: [], error: 'O TMDB não respondeu.' });

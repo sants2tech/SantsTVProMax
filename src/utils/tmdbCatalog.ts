@@ -234,7 +234,10 @@ export async function fetchTmdbGenres(kind: TmdbKind): Promise<TmdbGenre[]> {
 }
 
 /** Hook: géneros TMDB do tipo pedido (carrega uma vez). */
-export function useTmdbGenres(kind: TmdbKind): {
+export function useTmdbGenres(
+  kind: TmdbKind,
+  enabled = true
+): {
   genres: TmdbGenre[];
   loading: boolean;
   error: string | null;
@@ -244,6 +247,9 @@ export function useTmdbGenres(kind: TmdbKind): {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Desligado (aba Filmes/Séries ainda não visitada): nenhum pedido
+    // no arranque; liga quando a aba é aberta pela primeira vez.
+    if (!enabled) return;
     let cancelled = false;
     if (genreCache.has(kind)) {
       setGenres(genreCache.get(kind) || []);
@@ -265,7 +271,7 @@ export function useTmdbGenres(kind: TmdbKind): {
     return () => {
       cancelled = true;
     };
-  }, [kind]);
+  }, [kind, enabled]);
 
   return { genres, loading, error };
 }

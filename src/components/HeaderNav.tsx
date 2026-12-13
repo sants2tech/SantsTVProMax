@@ -24,6 +24,21 @@ interface HeaderNavProps {
   /** Aba Adultos: só existe com a fonte Restritos (18+) ligada. */
   showAdultos: boolean;
   onSelectView: (view: NavView) => void;
+  /** Intenção (hover/foco/toque): pré-carregar a aba sem a abrir. */
+  onIntentView?: (view: NavView) => void;
+}
+
+/** Handlers de intenção para pré-carregar chunks/dados da aba. */
+function intentHandlers(
+  onIntentView: ((view: NavView) => void) | undefined,
+  view: NavView
+): {
+  onMouseEnter: () => void;
+  onFocus: () => void;
+  onTouchStart: () => void;
+} {
+  const fire = () => onIntentView?.(view);
+  return { onMouseEnter: fire, onFocus: fire, onTouchStart: fire };
 }
 
 const ADULTOS_NAV_ITEM: { view: NavView; label: string; icon: React.ReactNode } = {
@@ -59,6 +74,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   userLabel,
   showAdultos,
   onSelectView,
+  onIntentView,
 }) => {
   // Adultos entra logo depois de Rádios, só com Restritos ligado;
   // desligado, a aba desaparece do menu por completo.
@@ -91,6 +107,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 key={item.view}
                 type="button"
                 onClick={() => onSelectView(item.view)}
+                {...intentHandlers(onIntentView, item.view)}
                 className={`sants-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   isActive
                     ? 'bg-[#286BFF] text-white shadow-[0_6px_20px_rgba(40,107,255,0.35)]'
@@ -110,6 +127,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectView('configuracoes')}
+            {...intentHandlers(onIntentView, 'configuracoes')}
             className={`sants-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeView === 'configuracoes'
                 ? 'bg-[#286BFF] text-white shadow-[0_6px_20px_rgba(40,107,255,0.35)]'
@@ -138,6 +156,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectView('search')}
+            {...intentHandlers(onIntentView, 'search')}
             aria-label="Pesquisar"
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
               activeView === 'search'
@@ -150,6 +169,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectView('favoritos')}
+            {...intentHandlers(onIntentView, 'favoritos')}
             aria-label="Minha lista"
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
               activeView === 'favoritos'
@@ -162,6 +182,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectView('historico')}
+            {...intentHandlers(onIntentView, 'historico')}
             aria-label="Histórico"
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
               activeView === 'historico'
@@ -174,6 +195,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectView('addons')}
+            {...intentHandlers(onIntentView, 'addons')}
             aria-label="Addons"
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
               activeView === 'addons'
@@ -186,6 +208,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectView('perfil')}
+            {...intentHandlers(onIntentView, 'perfil')}
             aria-label={`Perfil (${userLabel})`}
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
               activeView === 'perfil' || activeView === 'configuracoes'
@@ -206,7 +229,8 @@ export const MobileBottomNav: React.FC<{
   /** Aba Adultos: só existe com a fonte Restritos (18+) ligada. */
   showAdultos: boolean;
   onSelectView: (view: NavView) => void;
-}> = ({ activeView, showAdultos, onSelectView }) => {
+  onIntentView?: (view: NavView) => void;
+}> = ({ activeView, showAdultos, onSelectView, onIntentView }) => {
   const mobileNav = insertNavItemAfter(MOBILE_BOTTOM_NAV, ADULTOS_NAV_ITEM, 'series', showAdultos);
   return (
   <nav
@@ -221,6 +245,7 @@ export const MobileBottomNav: React.FC<{
           key={item.view}
           type="button"
           onClick={() => onSelectView(item.view)}
+          {...intentHandlers(onIntentView, item.view)}
           className={`flex flex-col items-center justify-center gap-0.5 h-full rounded-lg transition-colors cursor-pointer ${
             isActive ? 'text-[#286BFF]' : 'text-[#8E9BB8] hover:text-white'
           }`}

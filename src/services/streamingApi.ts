@@ -30,7 +30,6 @@ import {
   parseM3UPlaylist,
   parseStremioManifest,
 } from '../utils/addonManager';
-import { buildEmbedStreamSources } from '../utils/embedtv';
 import { normalizeChannelName, parseEPGJSON } from '../utils/epg';
 import { buildRankedSources } from '../utils/catalog';
 import type { RawStremioStream } from '../utils/catalog';
@@ -51,45 +50,16 @@ import {
   type SantsTVIndice,
 } from '../utils/santstvParser';
 import { nixplayMovieUrl, nixplaySeriesUrl, probeNixplayUrl } from '../utils/nixplay';
-import { proxySourceUrl } from '../utils/streamProxy';
-import { fetchTextWithBypass } from '../utils/connectionRoute';
-import { filterSourcesByServers, isItemBlockedByAddonServer } from '../utils/servers';
+import {
+  FETCH_TIMEOUT_MS,
+  cacheBusted,
+  fetchJson,
+  fetchText,
+} from './catalogFetch';
 
-const FETCH_TIMEOUT_MS = 12000;
+export { fetchCatalogText, fetchJson, fetchText } from './catalogFetch';
 
-/**
- * Balde de cache de 5 min nos endereços do catálogo (igual a `arquivo()`
- * do Saimo: `?v=<balde de 5 min>`): sem ele, o navegador/CDN pode servir
- * um `catalogo.txt`/`indice.txt` antigo e os tokens do catálogo — que
- * rodam ao longo do dia — chegam já expirados ao player.
- */
-function cacheBusted(url: string): string {
-  const sep = url.includes('?') ? '&' : '?';
-  return `${url}${sep}v=${Math.floor(Date.now() / 300000)}`;
-}
-
-/** Texto de catálogo com balde de cache de 5 min (ver cacheBusted). */
-export async function fetchCatalogText(url: string): Promise<string> {
-  return fetchText(cacheBusted(url), 20000);
-}
-
-/**
- * Texto de uma lista/catálogo/EPG com contorno de rede: em modo
- * Automática, direto primeiro e, se a rede bloquear/pendurar o host,
- * uma vez pelo /api/proxy do próprio app (ver connectionRoute.ts).
- * É por aqui que passam catalogo/canais/radios/restritos, indice,
- * categorias, shards, fichas, episódios, EPG, listas m3u/Kodi e JSON
- * de addons — nenhuma lista fica vazia só porque a rede bloqueia o
- * host dela, desde que o domínio do app responda.
- */
-export async function fetchText(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<string> {
-  return fetchTextWithBypass(url, { timeoutMs });
-}
-
-export async function fetchJson(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<unknown> {
-  const text = await fetchText(url, timeoutMs);
-  return JSON.parse(text);
-}
+export { resolveItemSources } from '../utils/itemSources';
 
 /**
  * JSON de um addon Stremio. O contorno de rede vive no fetchText
@@ -689,47 +659,6 @@ export function emptyCatalogs(): CatalogMap {
 // ---------------------------------------------------------------------------
 // Fontes de reprodução de um item (http passa sempre pelo proxy)
 // ---------------------------------------------------------------------------
-
-/**
- * Fontes ordenadas para o player; URLs http são reescritas para
- * /api/proxy — e fontes https protegidas (com referer/agente) também,
- * com os cabeçalhos da fonte (proxySourceUrl).
- *
- * `disabledServers` (opcional) é o ÚNICO ponto onde a escolha de
- * servidores de Configurações › Servidores é aplicada: só as fontes
- * dos servidores ativos chegam ao player (canais, filmes e séries;
- * o MiniLivePlayer usa esta mesma função). Fontes de embed e fontes
- * sem servidor atribuível não são filtradas. Sem o parâmetro, nada é
- * filtrado (comportamento anterior).
- */
-export function resolveItemSources(
-  item: MediaItem | null | undefined,
-  disabledServers?: ReadonlySet<string>
-): StreamSource[] {
-  if (!item) return [];
-  // Item de addon desligado como servidor (chave `stremio:<id>` ou
-  // `kodi:<id>`): sem fontes — o PlayerModal mostra a mensagem de
-  // servidor desligado em vez de tela preta ou "A ligar…" eterno.
-  if (isItemBlockedByAddonServer(item, disabledServers)) return [];
-  let sources: StreamSource[] = [];
-  if (Array.isArray(item.santstv_sources) && item.santstv_sources.length) {
-    sources = item.santstv_sources.map((s, i) => ({
-      ...s,
-      label: s.label || `Fonte ${i + 1}`,
-      kind: 'video' as const,
-    }));
-  } else if (item.embed_players?.length || item.stream_url) {
-    sources = buildEmbedStreamSources(item);
-  }
-  if (!sources.length && item.stream_url) {
-    sources = [{ url: item.stream_url, kind: 'video', label: 'Fonte 1' }];
-  }
-  sources = filterSourcesByServers(sources, disabledServers);
-  return sources.map((s) => ({
-    ...s,
-    url: proxySourceUrl(s),
-  }));
-}
 
 /**
  * Fontes de um stream Stremio (addon), ordenadas, com a URL crua e os

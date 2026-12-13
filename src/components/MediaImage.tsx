@@ -260,7 +260,7 @@ export const MediaImage: React.FC<MediaImageProps> = ({
   // jpg q75 (originais TVMaze ~400 KB viram dezenas de KB).
   // Reservas, por ordem: weserv direto e original direto — só se a
   // nossa origem falhar. Fora da TV legacy, como sempre: original
-  // → weserv.
+  // → weserv. (Site principal: weserv dimensionado → original, abaixo.)
   const legacyOptions =
     kind === 'canais'
       ? {
@@ -271,8 +271,17 @@ export const MediaImage: React.FC<MediaImageProps> = ({
           background: 'eef2fa',
         }
       : { width: 360, output: 'jpg', quality: 75 };
+  // Site principal: variante dimensionada primeiro (poster 360px,
+  // logo 480px sem ampliação, webp q75 — mantém transparência dos
+  // logos) em vez do original, que pode ter MBs (capas TVMaze ~400 KB,
+  // logos de CDN enormes). Se o weserv falhar nesse host, cai para o
+  // original — mesma cobertura de antes, muito menos bytes.
+  const mainOptions =
+    kind === 'canais'
+      ? { width: 480, output: 'webp', quality: 80, withoutEnlargement: true }
+      : { width: 360, output: 'webp', quality: 75 };
   const routeUrls = !isLegacyTv
-    ? [directUrl, buildWeservUrl(directUrl)]
+    ? [buildWeservUrl(directUrl, mainOptions), directUrl]
     : [
         buildSameOriginImageUrl(directUrl, legacyOptions),
         buildWeservUrl(directUrl, legacyOptions),

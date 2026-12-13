@@ -34,7 +34,6 @@ import type { MediaItem, MediaKind } from '../types/media';
 import { itemImg, itemName } from './catalog';
 import { fetchCertification, getCachedCertification } from './tmdbCatalog';
 import { DEFAULT_SANTSTV_VOD_URL } from './santstvParser';
-import { fetchFichasEntry } from '../services/streamingApi';
 import { isLegacyTv } from './legacyTv';
 
 export type PosterKind = 'movie' | 'tv';
@@ -426,6 +425,9 @@ let fichasPosterResolver: FichasPosterResolver | null = async (
   title: string,
   year: string
 ) => {
+  // Import dinâmico: o streamingApi (parsers VOD/EPG/addons) não entra
+  // no bundle inicial só por causa dos posters da home.
+  const { fetchFichasEntry } = await import('../services/streamingApi');
   const entry = await fetchFichasEntry(DEFAULT_SANTSTV_VOD_URL, title, year).catch(
     () => null
   );
@@ -451,22 +453,27 @@ const fichasNegative = new Set<string>();
  * /api/poster é tentado a seguir.
  */
 /**
- * TV legacy: o fichas.txt (3,3 MB; ~1,5 MB com gzip) não bloqueia o
- * arranque, mas sem ele e sem chave TMDB os posters de filmes ficam
- * quase todos sem capa (/api/poster devolve null). O App liga isto em
- * segundo plano depois da fase VOD (canais → VOD, antes do EPG):
- * a partir daí o enriquecimento usa o fichas como no site principal,
- * os negativos guardados são limpos e os cartões visíveis voltam a
- * pedir capa. Fora da TV legacy não faz nada.
+ * Porta do fichas.txt (3,3 MB; ~1,5 MB comprimido): não é baixado no
+ * arranque em lado nenhum. Na TV legacy o App liga-o em segundo plano
+ * depois da fase VOD (sem ele e sem chave TMDB os posters ficavam sem
+ * capa); no site principal liga por intenção (aba Filmes/Séries,
+ * detalhe) ou em idle longo — até lá os posters da home vêm do
+ * /api/poster (TMDB) e da cache local. Ao ligar, os negativos são
+ * limpos e os cartões visíveis voltam a pedir capa já com o fichas.
  */
-let legacyFichasEnabled = false;
-export function enableLegacyFichasPosters(): void {
-  if (!isLegacyTv || legacyFichasEnabled) return;
-  legacyFichasEnabled = true;
+let fichasEnabled = false;
+export function enableFichasPosters(): void {
+  if (fichasEnabled) return;
+  fichasEnabled = true;
   negativeCache.clear();
   fichasNegative.clear();
   requested.clear();
   notify();
+}
+
+/** Nome antigo (TV legacy): mesma porta. */
+export function enableLegacyFichasPosters(): void {
+  enableFichasPosters();
 }
 
 export async function fetchFichasPosterMeta(
@@ -474,9 +481,9 @@ export async function fetchFichasPosterMeta(
   year: string | number | undefined,
   kind: PosterKind
 ): Promise<TmdbMeta | null> {
-  // Na TV legacy, antes de enableLegacyFichasPosters() (arranque), o
-  // fichas não é baixado só para posters dos cartões.
-  if (isLegacyTv && !legacyFichasEnabled) return null;
+  // Antes de enableFichasPosters() (intenção/idle longo), o fichas
+  // não é baixado só para posters dos cartões.
+  if (!fichasEnabled) return null;
   const key = posterCacheKey(title, year, kind);
   const cached = memoryCache.get(key);
   if (cached) return cached;
@@ -692,12 +699,13 @@ export function useEnrichedItems<T extends MediaItem>(
         );
       }
     }
-    // TV legacy: `version` nas dependências para o ligar do fichas em
-    // segundo plano (enableLegacyFichasPosters limpa negativos/pedidos
-    // e notifica) voltar a disparar o enriquecimento dos cartões
-    // visíveis. Fora da TV legacy a dependência é constante (0).
+    // `version` nas dependências para o ligar do fichas (intenção/idle
+    // longo; limpa negativos/pedidos e notifica) voltar a disparar o
+    // enriquecimento dos cartões visíveis já com o fichas. Os guardas
+    // (requested/negativeCache) evitam pedidos repetidos nas outras
+    // notificações.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, kind, active, isLegacyTv ? version : 0]);
+  }, [items, kind, active, version]);
 
   return useMemo(
     () => items.map((item) => attachMeta(item, kind) as T),

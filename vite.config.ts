@@ -33,6 +33,25 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      // React num chunk vendor próprio: o hash só muda quando o React
+      // muda, por isso fica em cache immutable entre deploys do app —
+      // reabrir depois de uma atualização não rebaixa o framework.
+      rollupOptions: {
+        output: {
+          manualChunks(id: string): string | undefined {
+            if (
+              id.includes('/node_modules/react/') ||
+              id.includes('/node_modules/react-dom/') ||
+              id.includes('/node_modules/scheduler/')
+            ) {
+              return 'vendor-react';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

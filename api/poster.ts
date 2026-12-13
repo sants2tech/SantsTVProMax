@@ -336,7 +336,7 @@ export default async function handler(req: any, res: any): Promise<void> {
     : `${kind}|${normalizePosterTitle(title)}|${year}`;
   const hit = cache.get(cacheKey);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
     res.status(200).json({
       poster: hit.poster,
       source: hit.source,
@@ -413,7 +413,7 @@ export default async function handler(req: any, res: any): Promise<void> {
     overview: found?.overview,
     at: Date.now(),
   });
-  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
   res.status(200).json({
     poster,
     source,

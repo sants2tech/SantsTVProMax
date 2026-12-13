@@ -15,6 +15,7 @@ import {
   normalizePosterKeyTitle,
   posterCacheKey,
   posterKindFor,
+  enableFichasPosters,
   registerFichasPosterResolver,
 } from './posterCache';
 import type { MediaItem } from '../types/media';
@@ -152,6 +153,7 @@ test('fetchEnrichmentMeta usa o fichas primeiro e não chama o /api/poster', asy
     apiCalls++;
     return { ok: true, json: async () => ({ poster: null, source: null }) };
   };
+  enableFichasPosters();
   registerFichasPosterResolver(async (title: string) => {
     if (title === 'Filme Do Fichas Xyz') {
       return { poster: 'https://image.tmdb.org/t/p/w342/fichas-abc.jpg', tmdbId: 555 };

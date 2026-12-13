@@ -199,6 +199,14 @@ export interface SaimoLoadDeps {
   fetchText: (url: string) => Promise<string>;
   fetchVod: (vodUrl: string) => Promise<SaimoVodData>;
   fetchEpg?: (channelsUrl: string) => Promise<Record<string, EPGProgram[]>>;
+  /**
+   * 'primary': fase 1 busca só o catalogo.txt (canais.txt é reserva e
+   * chega em segundo plano via loadSaimoReserveChannels — hoje os dois
+   * ficheiros são byte a byte idênticos, buscar os dois no arranque é
+   * o dobro dos bytes e do parse pelos mesmos canais). Se o primário
+   * falhar/vier vazio, a reserva é buscada já. Default 'both'.
+   */
+  channelMode?: 'both' | 'primary';
 }
 
 export interface SaimoLoadResult {
@@ -233,10 +241,19 @@ export async function loadSaimoCatalogs(
     }
   };
 
+  const loadChannelTexts = async (): Promise<Array<string | null>> => {
+    if (!sources.canais) return [];
+    if (deps.channelMode === 'primary') {
+      const primary = await fetchOptional(`${channelsBase}${SAIMO_CHANNEL_FILES[0]}`);
+      if (primary && primary.trim()) return [primary];
+      // Primário falhou/vazio: a reserva passa a ser a fonte já.
+      return [await fetchOptional(`${channelsBase}${SAIMO_CHANNEL_FILES[1]}`)];
+    }
+    return Promise.all(SAIMO_CHANNEL_FILES.map((f) => fetchOptional(`${channelsBase}${f}`)));
+  };
+
   const [channelTexts, radiosText, restritosText, vod, epgMap] = await Promise.all([
-    sources.canais
-      ? Promise.all(SAIMO_CHANNEL_FILES.map((f) => fetchOptional(`${channelsBase}${f}`)))
-      : Promise.resolve([] as Array<string | null>),
+    loadChannelTexts(),
     sources.radios ? fetchOptional(`${channelsBase}${SAIMO_RADIOS_FILE}`) : Promise.resolve(null),
     sources.restritos
       ? fetchOptional(`${channelsBase}${SAIMO_RESTRITOS_FILE}`)
@@ -252,9 +269,9 @@ export async function loadSaimoCatalogs(
       : Promise.resolve({} as Record<string, EPGProgram[]>),
   ]);
 
-  const parsedLists = channelTexts
-    .filter((t): t is string => Boolean(t))
-    .map((t) => parseSantsTVChannelsTxt(t));
+  // Textos idênticos (catalogo == canais) parseiam uma vez só.
+  const uniqueTexts = [...new Set(channelTexts.filter((t): t is string => Boolean(t)))];
+  const parsedLists = uniqueTexts.map((t) => parseSantsTVChannelsTxt(t));
   const merged = mergeChannelLists(parsedLists);
   const radios = radiosText ? parseRadiosTxt(radiosText) : [];
   const restritos = restritosText ? parseRestritosTxt(restritosText) : [];
@@ -322,4 +339,45 @@ export async function loadSaimoCatalogs(
       series: vod?.series.length || 0,
     },
   };
+}
+
+/**
+ * Reserva de canais (canais.txt) para segundo plano: fontes de fallback
+ * extra e canais que só existam na reserva, sem pagar o download+parse
+ * duplicado no arranque. Null quando falha/vem vazio.
+ */
+export async function loadSaimoReserveChannels(
+  channelsUrl: string,
+  fetchText: (url: string) => Promise<string>
+): Promise<{ items: MediaItem[]; categories: Category[] } | null> {
+  const base = normalizeSantsTVBaseUrl(channelsUrl, DEFAULT_SANTSTV_CHANNELS_URL);
+  try {
+    const text = await fetchText(`${base}${SAIMO_CHANNEL_FILES[1]}`);
+    if (!text || !text.trim()) return null;
+    return parseSantsTVChannelsTxt(text);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mescla a reserva nos itens de canais já no ecrã: canais Saimo ganham
+ * as fontes da reserva (sem URL repetida) e canais só-da-reserva
+ * entram; rádios, restritos e itens de addon ficam onde estavam.
+ */
+export function mergeReserveIntoChannelItems(
+  items: MediaItem[],
+  reserve: { items: MediaItem[]; categories: Category[] }
+): MediaItem[] {
+  const isSaimoChannel = (item: MediaItem): boolean =>
+    !item.addon_id &&
+    String(item.category_id) !== RADIOS_CATEGORY_ID &&
+    String(item.category_id) !== RESTRITOS_CATEGORY_ID;
+  const saimoChannels = items.filter(isSaimoChannel);
+  const others = items.filter((item) => !isSaimoChannel(item));
+  const merged = mergeChannelLists([
+    { items: saimoChannels, categories: [] },
+    reserve,
+  ]);
+  return [...merged.items, ...others];
 }

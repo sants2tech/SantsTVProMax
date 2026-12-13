@@ -101,7 +101,7 @@ export default async function handler(req: any, res: any): Promise<void> {
   const cacheKey = `${kind}|${tmdbId}`;
   const hit = cache.get(cacheKey);
   if (hit && Date.now() - hit.at < CERT_TTL_MS) {
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
     res.status(200).json({ certification: hit.certification });
     return;
   }
@@ -124,6 +124,6 @@ export default async function handler(req: any, res: any): Promise<void> {
     if (!first.done) cache.delete(first.value);
   }
   cache.set(cacheKey, { at: Date.now(), certification });
-  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
   res.status(200).json({ certification });
 }

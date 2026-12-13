@@ -193,7 +193,7 @@ export default async function handler(req: any, res: any): Promise<void> {
   const cacheKey = `${kind}|${genreId}|${window8m ? '8m' : ''}|${page}`;
   const hit = discoverCache.get(cacheKey);
   if (hit && Date.now() - hit.at < DISCOVER_TTL_MS) {
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
     res.status(200).json(hit.body);
     return;
   }
@@ -233,7 +233,7 @@ export default async function handler(req: any, res: any): Promise<void> {
       if (!first.done) discoverCache.delete(first.value);
     }
     discoverCache.set(cacheKey, { at: Date.now(), body });
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
     res.status(200).json(body);
   } catch {
     res.status(200).json({
