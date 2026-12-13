@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   findBestDirectionalCandidate,
+  hasHiddenClassMarker,
   isBackKey,
   isOkKey,
   mapRemoteDirection,
+  shouldCoalesceKeyRepeat,
   shouldLetElementHandleArrow,
   type FocusCandidate,
   type FocusRect,
@@ -249,4 +251,31 @@ test('barra de progresso do player (div role=slider): setas movem o foco, nunca 
   for (const direction of ['left', 'right', 'up', 'down'] as const) {
     assert.equal(shouldLetElementHandleArrow(progressBar, direction), false);
   }
+});
+
+test('hasHiddenClassMarker: vistas keep-alive ocultas e HUD auto-oculto saem sem getComputedStyle', () => {
+  // Vista keep-alive oculta (hidden + aria-hidden no contentor).
+  assert.equal(hasHiddenClassMarker('sants-page px-4 py-5 hidden'), true);
+  // HUD do player auto-oculto.
+  assert.equal(hasHiddenClassMarker('opacity-0 pointer-events-none'), true);
+  assert.equal(hasHiddenClassMarker('opacity-0 invisible pointer-events-none'), true);
+  // Visível: opacity-100, e variantes hover/focus não escondem por si.
+  assert.equal(hasHiddenClassMarker('sants-page px-4 py-5'), false);
+  assert.equal(hasHiddenClassMarker('opacity-100'), false);
+  assert.equal(hasHiddenClassMarker('opacity-0 group-hover/card:opacity-100'), true);
+  assert.equal(hasHiddenClassMarker('group-hover:opacity-100 focus-visible:opacity-100'), false);
+  assert.equal(hasHiddenClassMarker(''), false);
+  assert.equal(hasHiddenClassMarker(null), false);
+  assert.equal(hasHiddenClassMarker(undefined), false);
+  // Tokens parecidos não contam (só o token exato esconde).
+  assert.equal(hasHiddenClassMarker('overflow-hidden'), false);
+  assert.equal(hasHiddenClassMarker('opacity-05'), false);
+});
+
+test('shouldCoalesceKeyRepeat: primeira pressão nunca espera, repeat rápido funde', () => {
+  assert.equal(shouldCoalesceKeyRepeat(false, 1000, 1005), false);
+  assert.equal(shouldCoalesceKeyRepeat(true, 1000, 1010), true);
+  assert.equal(shouldCoalesceKeyRepeat(true, 1000, 1044), true);
+  assert.equal(shouldCoalesceKeyRepeat(true, 1000, 1045), false);
+  assert.equal(shouldCoalesceKeyRepeat(true, 1000, 1200), false);
 });

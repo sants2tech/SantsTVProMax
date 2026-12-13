@@ -138,6 +138,43 @@ export function shouldLetElementHandleArrow(
   return false;
 }
 
+/**
+ * Marcadores baratos de subárvore oculta (classes Tailwind que a app usa
+ * para esconder vistas keep-alive e HUD auto-oculto). Verificar tokens de
+ * classe evita getComputedStyle por ancestral por candidato — era esse
+ * layout thrash, repetido a cada seta sobre o body inteiro (incluindo
+ * abas ocultas com grelhas enormes), que fazia a seleção travar.
+ * Variantes com prefixo (group-hover:opacity-100, focus-visible:opacity-100)
+ * não contam: só o token exato esconde.
+ */
+const HIDDEN_CLASS_TOKENS = new Set(['hidden', 'opacity-0', 'invisible', 'pointer-events-none']);
+
+export function hasHiddenClassMarker(className: string | null | undefined): boolean {
+  if (!className) return false;
+  for (const token of className.split(/\s+/)) {
+    if (HIDDEN_CLASS_TOKENS.has(token)) return true;
+  }
+  return false;
+}
+
+/**
+ * Coalescência de key-repeat do controle: repetições que chegam mais
+ * depressa do que o intervalo mínimo são fundidas numa única pendente
+ * (última direção), em vez de enfileirar movimentos que continuam a
+ * andar depois de largar a tecla. A primeira pressão nunca espera.
+ */
+export const KEY_REPEAT_MIN_INTERVAL_MS = 45;
+
+export function shouldCoalesceKeyRepeat(
+  isRepeat: boolean,
+  lastMoveAt: number,
+  now: number,
+  minIntervalMs: number = KEY_REPEAT_MIN_INTERVAL_MS
+): boolean {
+  if (!isRepeat) return false;
+  return now - lastMoveAt < minIntervalMs;
+}
+
 function intervalGap(aStart: number, aEnd: number, bStart: number, bEnd: number): number {
   if (aEnd >= bStart && bEnd >= aStart) return 0;
   if (aEnd < bStart) return bStart - aEnd;

@@ -77,7 +77,7 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
 
         <div
           ref={scrollerRef}
-          className="sants-rail-scroller flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x py-1 px-0.5"
+          className="sants-rail-scroller flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar touch-pan-x py-1 px-0.5"
         >
           {enrichedItems.map((item) => {
             const id = itemId(item);
@@ -97,7 +97,7 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
               return (
                 <div
                   key={`${actualView}:${id}`}
-                  className="sants-card-channel w-[218px] sm:w-[244px] shrink-0 rounded-xl bg-[#11182A] border border-white/[0.08] hover:border-[#286BFF] overflow-hidden transition-all group/card relative"
+                  className="sants-card-channel w-[218px] sm:w-[244px] shrink-0 rounded-xl bg-[#11182A] border-2 border-white/[0.08] hover:border-[#286BFF] focus-within:border-[#16D9C0] focus-within:bg-[#17213B] overflow-hidden transition-colors group/card relative"
                 >
                   <button
                     type="button"
@@ -150,7 +150,7 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
                   <button
                     type="button"
                     onClick={() => onOpenItem(item, actualView)}
-                    className="w-full text-left rounded-xl overflow-hidden bg-[#11182A] border border-white/[0.08] hover:border-[#286BFF] transition-all cursor-pointer block"
+                    className="w-full text-left rounded-xl overflow-hidden bg-[#11182A] border-2 border-white/[0.08] hover:border-[#286BFF] focus-visible:border-[#16D9C0] transition-colors cursor-pointer block"
                     aria-label={`Continuar assistindo ${name}`}
                   >
                     <div className="relative aspect-video w-full overflow-hidden bg-[#17213B] flex items-center justify-center">
@@ -213,7 +213,7 @@ export const ContentRail: React.FC<ContentRailProps> = React.memo(function Conte
                 <button
                   type="button"
                   onClick={() => onOpenItem(item, actualView)}
-                  className="w-full text-left rounded-xl overflow-hidden bg-[#11182A] border border-white/[0.08] hover:border-[#286BFF] focus-visible:border-[#286BFF] hover:-translate-y-1 transition-all cursor-pointer block"
+                  className="w-full text-left rounded-xl overflow-hidden bg-[#11182A] border-2 border-white/[0.08] hover:border-[#286BFF] focus-visible:border-[#16D9C0] hover:-translate-y-1 transition-[border-color,transform] cursor-pointer block"
                   aria-label={`Abrir ${name}`}
                 >
                   <div className="relative aspect-[2/3] w-full overflow-hidden flex items-center justify-center bg-[#17213B]">

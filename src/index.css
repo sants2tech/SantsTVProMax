@@ -82,11 +82,16 @@
   scrollbar-width: none;
 }
 
-/* High-contrast directional focus ring for Smart TV D-Pad & keyboard */
+/* High-contrast directional focus ring for Smart TV D-Pad & keyboard.
+   O anel é desenhado PARA DENTRO do elemento (offset negativo + sombra
+   inset): com offset positivo ele era cortado pelo overflow-hidden dos
+   cartões de canal ("Ao vivo agora") e o canal selecionado ficava sem
+   marca visível. Assim a seleção vê-se em qualquer cartão, à distância
+   de TV, sem depender do contentor. */
 :focus-visible {
-  outline: 2px solid #16D9C0 !important;
-  outline-offset: 2px !important;
-  box-shadow: 0 0 0 4px rgba(40, 107, 255, 0.55), 0 8px 24px rgba(8, 11, 22, 0.75) !important;
+  outline: 3px solid #16D9C0 !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 6px rgba(40, 107, 255, 0.45) !important;
 }
 
 /* Touch device quick card actions */

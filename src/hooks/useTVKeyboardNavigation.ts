@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import {
   findBestDirectionalCandidate,
+  hasHiddenClassMarker,
   isEditableElement,
   isOkKey,
   mapRemoteDirection,
+  shouldCoalesceKeyRepeat,
   shouldLetElementHandleArrow,
   type FocusCandidate,
   type NavDirection,
@@ -28,27 +30,43 @@ function getActiveScope(): HTMLElement {
   return document.body;
 }
 
+/**
+ * Visibilidade barata, sem getComputedStyle: sobe os ancestrais só a ler
+ * atributos/classes (hidden, aria-hidden, marcadores Tailwind de HUD
+ * auto-oculto/vista keep-alive oculta, style inline). A versão anterior
+ * fazia getComputedStyle em cada ancestral de cada focável do body —
+ * incluindo abas ocultas com grelhas enormes — a cada seta, e a seleção
+ * travava em CPU fraca. Display:none de um ancestral apanha-se pelo
+ * rect 0x0 no fim.
+ */
 function isElementEffectivelyVisible(el: HTMLElement): boolean {
   if ((el as HTMLButtonElement).disabled || el.hasAttribute('disabled')) return false;
-  if (el.getAttribute('aria-hidden') === 'true') return false;
-  if (el.closest('[aria-hidden="true"]')) return false;
-  // HUD/barras auto-ocultas usam opacity-0 + pointer-events-none no
-  // contentor: um botão invisível nunca pode receber foco do controle.
   let node: HTMLElement | null = el;
   while (node && node !== document.body) {
-    const style = window.getComputedStyle(node);
-    if (
-      style.display === 'none' ||
-      style.visibility === 'hidden' ||
-      style.pointerEvents === 'none' ||
-      Number.parseFloat(style.opacity || '1') <= 0.05
-    ) {
-      return false;
-    }
+    if (node.hidden) return false;
+    if (node.getAttribute('aria-hidden') === 'true') return false;
+    if (hasHiddenClassMarker(node.className)) return false;
+    const inline = node.style;
+    if (inline && (inline.display === 'none' || inline.visibility === 'hidden')) return false;
     node = node.parentElement;
   }
   const rect = el.getBoundingClientRect();
   return rect.width > 1 && rect.height > 1;
+}
+
+function isCheaplyVisible(el: HTMLElement): boolean {
+  // Sem rect: para filtrar candidatos antes da passagem de geometria.
+  if ((el as HTMLButtonElement).disabled || el.hasAttribute('disabled')) return false;
+  let node: HTMLElement | null = el;
+  while (node && node !== document.body) {
+    if (node.hidden) return false;
+    if (node.getAttribute('aria-hidden') === 'true') return false;
+    if (hasHiddenClassMarker(node.className)) return false;
+    const inline = node.style;
+    if (inline && (inline.display === 'none' || inline.visibility === 'hidden')) return false;
+    node = node.parentElement;
+  }
+  return true;
 }
 
 // Último elemento focado por navegação: quando o foco se perde (elemento
@@ -56,26 +74,30 @@ function isElementEffectivelyVisible(el: HTMLElement): boolean {
 // de saltar para o primeiro elemento da página.
 let lastFocusedElement: HTMLElement | null = null;
 
+function hasClassToken(el: HTMLElement, token: string): boolean {
+  return typeof el.className === 'string' && el.className.split(/\s+/).includes(token);
+}
+
 function getHorizontalScrollContainer(el: HTMLElement): HTMLElement | null {
   let parent = el.parentElement;
   while (parent && parent !== document.body) {
-    if (parent.scrollWidth > parent.clientWidth + 4) {
-      const style = window.getComputedStyle(parent);
-      if (style.overflowX === 'auto' || style.overflowX === 'scroll') {
-        return parent;
-      }
+    if (hasClassToken(parent, 'overflow-x-auto') || hasClassToken(parent, 'overflow-x-scroll')) {
+      return parent.scrollWidth > parent.clientWidth + 4 ? parent : null;
     }
     parent = parent.parentElement;
   }
   return null;
 }
 
-function isClippedOutsideHorizontalContainer(
-  elRect: DOMRect,
-  container: HTMLElement
-): boolean {
-  const cRect = container.getBoundingClientRect();
-  return elRect.right < cRect.left + 8 || elRect.left > cRect.right - 8;
+function getVerticalScrollContainer(el: HTMLElement): HTMLElement | null {
+  let parent = el.parentElement;
+  while (parent && parent !== document.body) {
+    if (hasClassToken(parent, 'overflow-y-auto') || hasClassToken(parent, 'overflow-y-scroll')) {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
 }
 
 function collectCandidates(
@@ -84,16 +106,27 @@ function collectCandidates(
 ): FocusCandidate<HTMLElement>[] {
   const nodes = Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
   const out: FocusCandidate<HTMLElement>[] = [];
+  // Rect dos contentores horizontais em cache nesta tecla: trilhos têm
+  // muitos cartões e o rect do contentor é o mesmo para todos.
+  const containerRects = new Map<HTMLElement, DOMRect>();
 
   for (const el of nodes) {
-    if (!isElementEffectivelyVisible(el)) continue;
+    // Primeiro o filtro barato: abas keep-alive ocultas e HUD invisível
+    // saem sem tocar em layout. Só depois o rect (geometria).
+    if (!isCheaplyVisible(el)) continue;
     const rect = el.getBoundingClientRect();
+    if (rect.width <= 1 || rect.height <= 1) continue;
 
     // If entering a horizontally scrollable rail/strip from outside, skip cards currently scrolled off-screen
     // so D-pad lands on the visible card in view rather than behind the sidebar or off the right edge.
     const hScroll = getHorizontalScrollContainer(el);
     if (hScroll && (!activeInScope || !hScroll.contains(activeInScope))) {
-      if (isClippedOutsideHorizontalContainer(rect, hScroll)) {
+      let cRect = containerRects.get(hScroll);
+      if (!cRect) {
+        cRect = hScroll.getBoundingClientRect();
+        containerRects.set(hScroll, cRect);
+      }
+      if (rect.right < cRect.left + 8 || rect.left > cRect.right - 8) {
         continue;
       }
     }
@@ -118,14 +151,43 @@ export function focusElementForTV(el: HTMLElement | null | undefined): void {
   if (!el) return;
   lastFocusedElement = el;
   el.focus({ preventScroll: true });
+  // Scroll manual e mínimo: só mexe nos contentores conhecidos e só o
+  // preciso para revelar o selecionado com margem. scrollIntoView a
+  // cada foco rolava todos os ancestrais (incl. saltos verticais quando
+  // o cartão já estava visível) e lutava com o scroll-smooth do trilho.
   try {
-    el.scrollIntoView({
-      behavior: 'auto',
-      block: 'nearest',
-      inline: 'nearest',
-    });
+    const rect = el.getBoundingClientRect();
+    const hScroll = getHorizontalScrollContainer(el);
+    if (hScroll) {
+      const cRect = hScroll.getBoundingClientRect();
+      const margin = 24;
+      if (rect.left < cRect.left + margin) {
+        hScroll.scrollLeft -= cRect.left + margin - rect.left;
+      } else if (rect.right > cRect.right - margin) {
+        hScroll.scrollLeft += rect.right - (cRect.right - margin);
+      }
+    }
+    const vScroll = getVerticalScrollContainer(el);
+    if (vScroll) {
+      const cRect = vScroll.getBoundingClientRect();
+      // Margem para cabeçalho/barra inferior não taparem o selecionado.
+      const topMargin = 96;
+      const bottomMargin = 96;
+      if (rect.top < cRect.top + topMargin) {
+        vScroll.scrollTop -= cRect.top + topMargin - rect.top;
+      } else if (rect.bottom > cRect.bottom - bottomMargin) {
+        vScroll.scrollTop += rect.bottom - (cRect.bottom - bottomMargin);
+      }
+      return;
+    }
+    if (hScroll) return;
+    el.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
   } catch {
-    el.scrollIntoView();
+    try {
+      el.scrollIntoView();
+    } catch {
+      // Sem scroll: o foco já está no elemento.
+    }
   }
 }
 
@@ -195,6 +257,30 @@ export function moveFocusInDirection(direction: NavDirection): boolean {
 
 export function useTVKeyboardNavigation(): void {
   useEffect(() => {
+    // Coalescência de key-repeat: no máximo um movimento pendente, com a
+    // última direção; largar a tecla cancela o pendente para a seleção
+    // não continuar a andar sozinha.
+    let lastMoveAt = 0;
+    let pendingDirection: NavDirection | null = null;
+    let pendingTimer: number | null = null;
+
+    const clearPending = () => {
+      pendingDirection = null;
+      if (pendingTimer !== null) {
+        window.clearTimeout(pendingTimer);
+        pendingTimer = null;
+      }
+    };
+
+    const runMove = (direction: NavDirection) => {
+      lastMoveAt = performance.now();
+      moveFocusInDirection(direction);
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (mapRemoteDirection(e)) clearPending();
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
 
@@ -258,15 +344,36 @@ export function useTVKeyboardNavigation(): void {
         return;
       }
 
-      const moved = moveFocusInDirection(direction);
       // Seta é sempre do controle/teclado: mesmo na borda (sem vizinho,
       // foco fica), impedir o scroll da página para a vista não saltar.
-      if (moved || document.activeElement !== document.body) {
+      if (document.activeElement !== document.body) {
+        e.preventDefault();
+      }
+      if (shouldCoalesceKeyRepeat(e.repeat, lastMoveAt, performance.now())) {
+        pendingDirection = direction;
+        if (pendingTimer === null) {
+          pendingTimer = window.setTimeout(() => {
+            pendingTimer = null;
+            const dir = pendingDirection;
+            pendingDirection = null;
+            if (dir) runMove(dir);
+          }, 45);
+        }
+        return;
+      }
+      clearPending();
+      runMove(direction);
+      if (document.activeElement !== document.body) {
         e.preventDefault();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      clearPending();
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
   }, []);
 }

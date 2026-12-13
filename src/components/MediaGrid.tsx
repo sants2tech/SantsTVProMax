@@ -204,7 +204,7 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
                   <button
                     type="button"
                     onClick={() => onOpenItem(item, view)}
-                    className="w-full text-left rounded-xl overflow-hidden bg-[#11182A] border border-white/[0.08] hover:border-[#286BFF] focus-visible:border-[#286BFF] hover:-translate-y-1 transition-all cursor-pointer block"
+                    className="w-full text-left rounded-xl overflow-hidden bg-[#11182A] border-2 border-white/[0.08] hover:border-[#286BFF] focus-visible:border-[#16D9C0] hover:-translate-y-1 transition-[border-color,transform] cursor-pointer block"
                     aria-label={`Abrir ${name}`}
                   >
                     <div
