@@ -28,8 +28,27 @@
     <link rel="dns-prefetch" href="https://image.tmdb.org" />
     <!-- Sem fontes web: pilha de fontes do sistema (index.css). Zero
          pedidos ao Google Fonts — eram ~104 KB de woff2 + CSS no arranque. -->
+    <!-- Tela de carregamento (~5 s): pinta já, sem depender do bundle,
+         enquanto tudo baixa em segundo plano. O App assume o mesmo
+         visual ao montar e retira-a quando o essencial está pronto. -->
+    <style>
+      #sants-splash{position:fixed;inset:0;z-index:9999;background:#080B16;color:#F4F7FF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+      #sants-splash .logo{font-size:34px;font-weight:800;letter-spacing:-.02em}
+      #sants-splash .logo b{color:#286BFF}
+      #sants-splash .seal{font-size:11px;font-weight:800;letter-spacing:.28em;color:#F5C542;border:1px solid rgba(245,197,66,.45);border-radius:999px;padding:3px 10px 3px 13px}
+      #sants-splash .bar{width:min(280px,70vw);height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+      #sants-splash .bar i{display:block;height:100%;width:8%;border-radius:999px;background:linear-gradient(90deg,#286BFF,#16D9C0);transition:width .35s ease}
+      #sants-splash .stage{font-size:13px;color:#8E9BB8}
+    </style>
+    <script>window.__santsSplashStart=Date.now();</script>
   </head>
   <body class="bg-[#080B16] text-[#F4F7FF] antialiased selection:bg-[#286BFF] selection:text-white overflow-hidden">
+    <div id="sants-splash" role="status" aria-label="A carregar o SantsTV Pro Max">
+      <div class="logo">Sants<b>TV</b></div>
+      <div class="seal">PRO MAX</div>
+      <div class="bar"><i id="sants-splash-bar"></i></div>
+      <div class="stage" id="sants-splash-stage">A carregar canais, filmes e séries…</div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

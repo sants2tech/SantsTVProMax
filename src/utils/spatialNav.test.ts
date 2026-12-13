@@ -240,3 +240,13 @@ test('findBestDirectionalCandidate: rail horizontal não salta para a linha de b
   assert.equal(findBestDirectionalCandidate(rail1, candidates, 'right'), 'rail2');
   assert.equal(findBestDirectionalCandidate(rail1, candidates, 'down'), 'below');
 });
+
+test('barra de progresso do player (div role=slider): setas movem o foco, nunca seek', () => {
+  const progressBar = {
+    tagName: 'DIV',
+    getAttribute: (name: string) => (name === 'role' ? 'slider' : null),
+  } as unknown as Element;
+  for (const direction of ['left', 'right', 'up', 'down'] as const) {
+    assert.equal(shouldLetElementHandleArrow(progressBar, direction), false);
+  }
+});

@@ -70,8 +70,6 @@ const loadDetailModal = () =>
   import('./components/DetailModal').then((m) => ({ default: m.DetailModal }));
 const loadLiveTVGuide = () =>
   import('./components/LiveTVGuide').then((m) => ({ default: m.LiveTVGuide }));
-const loadMiniLivePlayer = () =>
-  import('./components/MiniLivePlayer').then((m) => ({ default: m.MiniLivePlayer }));
 const SearchView = React.lazy(loadSearchView);
 const FutebolView = React.lazy(loadFutebolView);
 const HistoryView = React.lazy(loadHistoryView);
@@ -83,7 +81,6 @@ const AuthBridgeView = React.lazy(loadAuthBridgeView);
 const PlayerModal = React.lazy(loadPlayerModal);
 const DetailModal = React.lazy(loadDetailModal);
 const LiveTVGuide = React.lazy(loadLiveTVGuide);
-const MiniLivePlayer = React.lazy(loadMiniLivePlayer);
 const viewFallback = <p className="text-sm text-[#8E9BB8] px-4 py-5">A carregar…</p>;
 const overlayFallback = <div className="fixed inset-0 z-50 bg-black" aria-hidden="true" />;
 import { unlockAudioOnTap } from './utils/audioUnlock';
@@ -433,6 +430,14 @@ export default function App(): React.ReactElement {
   // legacy mantém-se o espaçamento próprio (3 s / 8 s).
   const vodGateRef = useRef<DataGate>(makeDataGate());
   const epgGateRef = useRef<DataGate>(makeDataGate());
+  // Tela de carregamento (~5 s): tudo baixa durante o splash para o
+  // site ficar instantâneo depois. Mínimo 5 s desde a navegação;
+  // entra quando o essencial (canais) está pronto; teto de segurança
+  // 12 s no site / 15 s na TV legacy para nunca prender o utilizador
+  // (o resto continua em segundo plano).
+  const [splashDone, setSplashDone] = useState(false);
+  const [chunksReady, setChunksReady] = useState(0);
+  const [chunksTotal, setChunksTotal] = useState(0);
   const authStartedRef = useRef(false);
   const startAuthRef = useRef<() => void>(() => undefined);
 
@@ -574,9 +579,6 @@ export default function App(): React.ReactElement {
   const [detailEpisodesSource, setDetailEpisodesSource] = useState<string | null>(null);
   const [detailNoEpisodesHint, setDetailNoEpisodesHint] = useState<string | null>(null);
   const [guideChannel, setGuideChannel] = useState<MediaItem | null>(null);
-  // 1.3.2 — som herdado pelo mini player ao fechar/minimizar o player
-  // inteiro: quem já tinha som não volta a "Ativar som" no mini.
-  const [miniMuted, setMiniMuted] = useState(true);
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
   // Botão Voltar (um só dono, aqui no App) e confirmação de fecho do app.
   const [playerOverlayOpen, setPlayerOverlayOpen] = useState(false);
@@ -1201,75 +1203,88 @@ export default function App(): React.ReactElement {
     void reloadCatalogs();
   }, [reloadCatalogs]);
 
-  // Pré-carregamento com disciplina (só site principal; na TV legacy
-  // os módulos já vão no bundle único e o hls.js tem o seu
-  // espaçamento): tier 1 em tempo livre — player, guia, detalhe, mini
-  // player, streamingApi e hls.js, para o primeiro play não esperar.
-  // As vistas pesadas (Histórico/Futebol/Busca/Configurações/Addons/
-  // Perfil/login) NÃO são pré-carregadas por defeito: chegam por
-  // intenção (hover/foco/toque no menu, ver intentView) ou em idle
-  // longo só em ligação rápida. Em poupança de dados/2G nada é
-  // pré-carregado; em 3G só o tier 1.
+  // Pré-carga total durante a tela de carregamento (site principal):
+  // chunks de todas as abas/player/guia/detalhe + streamingApi +
+  // hls.js em paralelo com prioridade ao essencial, e as portas de
+  // dados (VOD/EPG/fichas) abertas já — quando o splash sai, trocar
+  // de aba, abrir o guia/filmes e tocar é instantâneo. Firebase só
+  // com pista de sessão (auth) ou intenção; o chunk do login segue a
+  // mesma regra. Poupança de dados/2G: só o essencial. Na TV legacy
+  // mantém-se a ordem espaçada atrás do splash (CPU fraca/hotspot:
+  // "tudo em 5 s" saturava o roteamento e os logos não apareciam).
   useEffect(() => {
     if (isLegacyTv) return;
+    vodGateRef.current.resolve();
+    epgGateRef.current.resolve();
+    enableFichasPosters();
     const connection = (
       navigator as unknown as {
         connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
       }
     ).connection;
-    if (
+    const essentialOnly =
       connection?.saveData ||
       connection?.effectiveType === 'slow-2g' ||
-      connection?.effectiveType === '2g'
-    ) {
-      return;
-    }
-    const fastConnection =
-      !connection ||
-      connection.effectiveType === '4g' ||
-      (typeof connection.downlink === 'number' && connection.downlink >= 2);
-    const tier1: Array<() => Promise<unknown>> = [
+      connection?.effectiveType === '2g';
+    const essential: Array<() => Promise<unknown>> = [
       loadPlayerModal,
       loadStreamingApi,
       loadLiveTVGuide,
       loadDetailModal,
-      loadMiniLivePlayer,
     ];
-    const tier2: Array<() => Promise<unknown>> = [
+    const rest: Array<() => Promise<unknown>> = [
       loadHistoryView,
       loadFutebolView,
       loadSearchView,
       loadSettingsView,
       loadAddonsView,
       loadProfileView,
-      loadAuthGate,
     ];
+    const loaders = essentialOnly ? essential : [...essential, ...rest];
+    setChunksTotal(loaders.length);
     let cancelled = false;
-    let cancelIdle: (() => void) | undefined;
-    let tier2Timer: number | undefined;
-    const step = (loaders: Array<() => Promise<unknown>>, index: number, done?: () => void) => {
-      if (cancelled) return;
-      if (index >= loaders.length) {
-        done?.();
-        return;
-      }
-      cancelIdle = scheduleIdle(() => {
-        void loaders[index]().catch(() => undefined);
-        if (loaders === tier1 && index === 0) preloadHls();
-        step(loaders, index + 1, done);
-      }, 4000);
-    };
-    step(tier1, 0, () => {
-      if (!fastConnection || cancelled) return;
-      // Idle longo: só depois de 12 s sem pressa é que as vistas
-      // pesadas chegam escondidas (e só em ligação rápida).
-      tier2Timer = window.setTimeout(() => step(tier2, 0), 12000);
-    });
+    preloadHls();
+    for (const load of loaders) {
+      void load()
+        .catch(() => undefined)
+        .then(() => {
+          if (!cancelled) setChunksReady((n) => n + 1);
+        });
+    }
     return () => {
       cancelled = true;
-      cancelIdle?.();
-      if (tier2Timer) window.clearTimeout(tier2Timer);
     };
+  }, []);
+
+  // Saída do splash: mínimo ~5 s desde a navegação (o splash inline
+  // do index.html conta desde o primeiro paint), essencial pronto
+  // (canais carregados ou erro visível), teto 12 s / 15 s legacy.
+  // Bridge de auth não passa pelo splash.
+  useEffect(() => {
+    if (bridgeQuery.active) {
+      setSplashDone(true);
+      return;
+    }
+    const startedAt =
+      (window as unknown as { __santsSplashStart?: number }).__santsSplashStart ||
+      Date.now();
+    const minMs = 5000;
+    const capMs = isLegacyTv ? 15000 : 12000;
+    const timer = window.setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const essentialReady = catalogsRef.current.canais.loaded || Boolean(catalogError);
+      if ((elapsed >= minMs && essentialReady) || elapsed >= capMs) {
+        window.clearInterval(timer);
+        setSplashDone(true);
+      }
+    }, 200);
+    return () => window.clearInterval(timer);
+    // catalogError lido por closure a cada tick via dependência.
+  }, [bridgeQuery.active, catalogError]);
+
+  // O splash inline do index.html sai quando o React assume o visual.
+  useLayoutEffect(() => {
+    document.getElementById('sants-splash')?.remove();
   }, []);
 
   // Primeiro toque/foco em qualquer sítio: garantir player + hls.js a
@@ -1286,13 +1301,13 @@ export default function App(): React.ReactElement {
 
   // Retoma automática do último canal (watchdog armado no PlayerModal).
   useEffect(() => {
-    if (autoOpenedRef.current || loadingCatalogs || !autoOpenLastChannel || !lastLiveChannel) return;
+    if (!splashDone || autoOpenedRef.current || loadingCatalogs || !autoOpenLastChannel || !lastLiveChannel) return;
     const channel = catalogs.canais.items.find((c) => itemId(c) === lastLiveChannel.id);
     if (!channel || isRestritoItem(channel)) return;
     autoOpenedRef.current = true;
     void playItem(channel, 'canais');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadingCatalogs, autoOpenLastChannel, lastLiveChannel, catalogs.canais.items]);
+  }, [splashDone, loadingCatalogs, autoOpenLastChannel, lastLiveChannel, catalogs.canais.items]);
 
   // --- EPG por canal (para os rails) ----------------------------------------
   const epgByChannelId = useMemo(() => {
@@ -1377,8 +1392,8 @@ export default function App(): React.ReactElement {
   // Keep-alive: Filmes e Séries têm estado próprio (categoria, páginas TMDB
   // já buscadas) e ficam montadas depois da primeira visita — voltar à aba
   // não remonta a grelha nem repete pedidos ao TMDB.
-  const { genres: movieGenres } = useTmdbGenres('movie', visitedViews.has('filmes'));
-  const { genres: seriesGenres } = useTmdbGenres('tv', visitedViews.has('series'));
+  const { genres: movieGenres } = useTmdbGenres('movie');
+  const { genres: seriesGenres } = useTmdbGenres('tv');
   const isFilmesBlocked = useCallback(
     (item: MediaItem) => isExplicitItemBlocked(item, 'filmes', blockedItems),
     [blockedItems]
@@ -1573,10 +1588,11 @@ export default function App(): React.ReactElement {
   }, [saveSeriesResumeNow, saveMovieResumeNow]);
 
   /** Fechar o player: guarda o retomar exato antes de desmontar. */
+  // Fechar fecha de vez (sem mini player): guarda o retomar exato e
+  // nenhum vídeo continua a tocar em miniatura.
   const closePlayer = useCallback(
-    (opts?: { muted: boolean }) => {
+    (_opts?: { muted: boolean }) => {
       saveResumeNow();
-      if (opts) setMiniMuted(opts.muted);
       setNextUp(null);
       setSeriesEnded(false);
       setPlaying(null);
@@ -1801,7 +1817,7 @@ export default function App(): React.ReactElement {
         }
       } else {
         // Canais/filmes/séries do catálogo: o filtro de servidores vive
-        // dentro de resolveItemSources (um só lugar; o MiniLivePlayer
+        // dentro de resolveItemSources (um só lugar; o player
         // usa a mesma função e também fica filtrado).
         const unfiltered = resolveItemSources(item);
         sources = resolveItemSources(item, disabledServers);
@@ -2013,19 +2029,6 @@ export default function App(): React.ReactElement {
     const channel = allChannels.find((c) => itemId(c) === lastLiveChannel.id);
     if (channel && !isRestritoItem(channel)) void playItem(channel, 'canais');
   }, [lastLiveChannel, allChannels, playItem]);
-
-  // Minimizar o player: guarda o retomar exato, fecha o ecrã inteiro e
-  // mantém o canal no MiniLivePlayer.
-  const handleMinimizePlayer = useCallback(
-    (_item?: MediaItem, opts?: { muted: boolean }) => {
-      if (!playing) return;
-      saveResumeNow();
-      if (opts) setMiniMuted(opts.muted);
-      if (playing.view === 'canais') setGuideChannel(playing.item);
-      setPlaying(null);
-    },
-    [playing, saveResumeNow]
-  );
 
   /** Grava já o progresso exato no histórico (sem esperar o flush). */
   const flushHistoryNow = useCallback(() => {
@@ -2481,7 +2484,6 @@ export default function App(): React.ReactElement {
   // volta ao Início em vez de ficar numa vista que já não existe.
   useEffect(() => {
     if (view === 'adultos' && !adultosEnabled) selectView('inicio');
-    // Mini player de um restrito também some ao desligar a fonte.
     if (!adultosEnabled && guideChannel && isRestritoItem(guideChannel)) {
       setGuideChannel(null);
     }
@@ -2669,12 +2671,50 @@ export default function App(): React.ReactElement {
       )
     : [];
 
+  // Progresso real do splash por etapas concluídas (sem inventar):
+  // canais 30 + filmes/séries 35 + guia EPG 15 + módulos 20.
+  const splashProgress = Math.min(
+    100,
+    (catalogs.canais.loaded ? 30 : 8) +
+      (catalogs.filmes.loaded && catalogs.series.loaded ? 35 : 0) +
+      (Object.keys(epgMap).length ? 15 : 0) +
+      (chunksTotal ? Math.round((chunksReady / chunksTotal) * 20) : isLegacyTv ? 20 : 0)
+  );
+  const splashStage = !catalogs.canais.loaded
+    ? 'A carregar canais e rádios…'
+    : !catalogs.filmes.loaded || !catalogs.series.loaded
+      ? 'A carregar filmes e séries…'
+      : !Object.keys(epgMap).length
+        ? 'A carregar o guia de programação…'
+        : 'A preparar o player e as abas…';
+
   return (
     <div
       className="flex flex-col md:flex-row h-full w-full bg-[#080B16] text-[#F4F7FF] overflow-hidden"
       onPointerDownCapture={preloadPlayerOnce}
       onFocusCapture={preloadPlayerOnce}
     >
+      {!splashDone && (
+        <div
+          className="fixed inset-0 z-[9999] bg-[#080B16] text-[#F4F7FF] flex flex-col items-center justify-center gap-[18px]"
+          role="status"
+          aria-label="A carregar o SantsTV Pro Max"
+        >
+          <div className="text-[34px] font-extrabold tracking-tight">
+            Sants<span className="text-[#286BFF]">TV</span>
+          </div>
+          <div className="text-[11px] font-extrabold tracking-[0.28em] text-[#F5C542] border border-[#F5C542]/45 rounded-full px-3 py-[3px]">
+            PRO MAX
+          </div>
+          <div className="w-[min(280px,70vw)] h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#286BFF] to-[#16D9C0] transition-[width] duration-300"
+              style={{ width: `${Math.max(8, splashProgress)}%` }}
+            />
+          </div>
+          <div className="text-[13px] text-[#8E9BB8]">{splashStage}</div>
+        </div>
+      )}
       <HeaderNav
         activeView={view}
         userLabel={userLabel}
@@ -3153,16 +3193,6 @@ export default function App(): React.ReactElement {
         onIntentView={intentView}
       />
 
-      {guideChannel && !playing && (
-        <Suspense fallback={null}><MiniLivePlayer
-          channel={guideChannel}
-          initialMuted={miniMuted}
-          sources={resolveItemSources(guideChannel, disabledServers)}
-          onExpand={() => void playItem(guideChannel, 'canais')}
-          onClose={() => setGuideChannel(null)}
-        /></Suspense>
-      )}
-
       {detail && (
         <Suspense fallback={overlayFallback}><DetailModal
           item={detail.item}
@@ -3225,7 +3255,6 @@ export default function App(): React.ReactElement {
           onClose={closePlayer}
           onToggleFavorite={toggleFavorite}
           onZapChannel={(ch) => void playItem(ch, 'canais')}
-          onMinimize={handleMinimizePlayer}
           onOverlayChange={setPlayerOverlayOpen}
           closeOverlayRequest={closeOverlayRequest}
           onProgress={handlePlayerProgress}

@@ -8,7 +8,7 @@
 // cartão de info "CH n · NO AR AGORA" com progresso do programa, e
 // barra de controlo em pílula só com ícones padronizados (Grade EPG,
 // play/pausa, subir/descer de canal, Favoritas, Fontes, Faixa de áudio,
-// Legenda, Mini Player como último ícone).
+// Legenda como último ícone).
 // Regras (skill iptv_streaming_site_build) mantidas:
 //  - watchdog armado em TODAS as aberturas, incluindo retoma automática
 //    e em cada zapping; pausa que nunca arrancou conta como parado; o
@@ -56,7 +56,6 @@ import {
   Layers,
   LayoutGrid,
   Pause,
-  PictureInPicture2,
   Play,
   RotateCcw,
   SkipBack,
@@ -156,8 +155,6 @@ export interface PlayerModalProps {
   onToggleFavorite?: (item: MediaItem, view: MediaKind) => void;
   /** Mudar de canal sem desmontar o player (App: playItem). */
   onZapChannel?: (channel: MediaItem) => void;
-  /** Minimizar: fecha o ecrã inteiro e mantém o canal no MiniLivePlayer. */
-  onMinimize?: (item: MediaItem, opts?: { muted: boolean }) => void;
   /** O App é o único dono do botão Voltar: avisa-o quando a grade abre/fecha. */
   onOverlayChange?: (open: boolean) => void;
   /** Pedido do App para fechar a grade (botão Voltar com a grade aberta). */
@@ -213,7 +210,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   onClose,
   onToggleFavorite,
   onZapChannel,
-  onMinimize,
   onOverlayChange,
   closeOverlayRequest,
   onProgress,
@@ -1282,7 +1278,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         void document.exitFullscreen().catch(() => undefined);
       }
     };
-    // Só na montagem: sair do player (fechar/minimizar) sai do fullscreen.
+    // Só na montagem: sair do player (fechar) sai do fullscreen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1333,8 +1329,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   const numberBufferRef = useRef('');
   numberBufferRef.current = numberBuffer;
   const overlayRefForKeys = overlayRef;
-  const zapRef = useRef(zap);
-  zapRef.current = zap;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1355,32 +1349,27 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       const isArrow = key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight';
 
       if (isArrow) {
-        // Com um overlay aberto (grade ou fontes), as setas NÃO são do
-        // player: deixam passar para a navegação espacial global, que move
-        // o foco entre os botões do overlay. Sem overlay, Cima/Baixo fazem
-        // zapping (ao vivo); Esquerda/Direita movem o foco do HUD — se o
-        // HUD estiver escondido, a primeira seta só o mostra.
+        // Setas do controle remoto/teclado: SÓ selecionam botões, botão
+        // a botão na direção pedida (navegação espacial geométrica
+        // global) — nunca adiantam/retrocedem a reprodução nem trocam
+        // de canal. Seek continua nos botões -10s/+10s (OK) e na barra
+        // de progresso com mouse/toque; zapping nos botões de canal,
+        // na grade e nos números.
         if (overlayRefForKeys.current !== 'none') return;
         showControls();
-        if (isLive && (key === 'ArrowUp' || key === 'ArrowDown')) {
-          e.preventDefault();
-          e.stopPropagation();
-          zapRef.current(key === 'ArrowUp' ? 1 : -1);
-          return;
-        }
-        if (!isLive && (key === 'ArrowLeft' || key === 'ArrowRight')) {
-          e.preventDefault();
-          e.stopPropagation();
-          seekBy(key === 'ArrowLeft' ? -10 : 10);
-          return;
-        }
-        // Esquerda/Direita ao vivo e Cima/Baixo em VOD: foco espacial.
-        // Com o HUD escondido, a seta só o revelou (acima); sem travar a
-        // navegação global, o foco iria para um botão invisível — por isso,
-        // nesse caso, consumimos a tecla sem navegar.
+        // Com o HUD escondido, a primeira seta mostra-o e foca o botão
+        // principal assim que ele pinta (sem focar botão invisível);
+        // as seguintes movem a seleção pela navegação global.
         if (hudHiddenRef.current) {
           e.preventDefault();
           e.stopPropagation();
+          const focusPrimary = () => {
+            const btn = containerRef.current?.querySelector<HTMLElement>(
+              '[data-player-primary="true"]'
+            );
+            btn?.focus({ preventScroll: true });
+          };
+          window.requestAnimationFrame(() => window.requestAnimationFrame(focusPrimary));
         }
         return;
       }
@@ -1445,7 +1434,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     closeButton.show,
     isLive,
     onClose,
-    seekBy,
     showControls,
     toggleFullscreen,
     togglePlay,
@@ -1878,6 +1866,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
               seekToRatio(e);
             }}
             role="slider"
+            tabIndex={0}
             aria-label="Progresso"
             aria-valuemin={0}
             aria-valuemax={100}
@@ -2094,6 +2083,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
               e.stopPropagation();
               togglePlay();
             }}
+            data-player-primary="true"
             aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
             className="min-w-11 min-h-11 p-2.5 rounded-xl bg-[#17213B] hover:bg-white/10 text-white cursor-pointer"
           >
@@ -2231,19 +2221,6 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           >
             <Captions className="w-5 h-5" />
           </button>
-          {isLive && onMinimize && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onMinimize(item, { muted: mutedAutoplay || Boolean(videoRef.current?.muted) });
-              }}
-              aria-label="Mini Player"
-              className="min-w-11 min-h-11 p-2.5 rounded-xl bg-[#17213B] hover:bg-white/10 text-white cursor-pointer"
-            >
-              <PictureInPicture2 className="w-5 h-5" />
-            </button>
-          )}
         </div>
       </div>
     </div>

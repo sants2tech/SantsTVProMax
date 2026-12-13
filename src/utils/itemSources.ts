@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // SantsTV Pro Max — fontes de um item para o player (leve, arranque)
 //
-// Separado do streamingApi: o App e o MiniLivePlayer precisam disto
+// Separado do streamingApi: o App precisa disto
 // síncrono ao tocar/minimizar um canal, sem arrastar os parsers de
 // VOD/EPG/addons para o bundle inicial. O streamingApi reexporta.
 // ---------------------------------------------------------------------------
@@ -19,7 +19,7 @@ import { filterSourcesByServers, isItemBlockedByAddonServer } from './servers';
  * `disabledServers` (opcional) é o ÚNICO ponto onde a escolha de
  * servidores de Configurações › Servidores é aplicada: só as fontes
  * dos servidores ativos chegam ao player (canais, filmes e séries;
- * o MiniLivePlayer usa esta mesma função). Fontes de embed e fontes
+ * o player usa esta mesma função). Fontes de embed e fontes
  * sem servidor atribuível não são filtradas. Sem o parâmetro, nada é
  * filtrado (comportamento anterior).
  */
