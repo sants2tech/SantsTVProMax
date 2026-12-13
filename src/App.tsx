@@ -84,7 +84,7 @@ const LiveTVGuide = React.lazy(loadLiveTVGuide);
 const viewFallback = <p className="text-sm text-[#8E9BB8] px-4 py-5">A carregar…</p>;
 const overlayFallback = <div className="fixed inset-0 z-50 bg-black" aria-hidden="true" />;
 import { unlockAudioOnTap } from './utils/audioUnlock';
-import { useTVKeyboardNavigation } from './hooks/useTVKeyboardNavigation';
+import { focusInitialContent, useTVKeyboardNavigation } from './hooks/useTVKeyboardNavigation';
 import { useWakeLock } from './hooks/useWakeLock';
 import type { UserSyncedProfile } from './services/firestoreUser';
 
@@ -1319,6 +1319,17 @@ export default function App(): React.ReactElement {
     void playItem(channel, 'canais');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [splashDone, loadingCatalogs, autoOpenLastChannel, lastLiveChannel, catalogs.canais.items]);
+
+  // Foco inicial estilo app de TV: quando o splash sai, a seleção já
+  // está visível no botão principal do herói (ou primeiro cartão), sem
+  // precisar apertar uma seta para "acordar" o controle. Não rouba o
+  // foco se já houver algo focado, modal/player aberto, ou se o
+  // utilizador já estiver a usar mouse/toque (tratado no hook).
+  useEffect(() => {
+    if (!splashDone || playing || detail || authModalOpen) return;
+    const t = window.setTimeout(() => focusInitialContent(), 60);
+    return () => window.clearTimeout(t);
+  }, [splashDone, playing, detail, authModalOpen, catalogs.canais.loaded]);
 
   // --- EPG por canal (para os rails) ----------------------------------------
   const epgByChannelId = useMemo(() => {
@@ -2748,6 +2759,7 @@ export default function App(): React.ReactElement {
         <div
           className="fixed inset-0 z-[9999] bg-[#080B16] text-[#F4F7FF] flex flex-col items-center justify-center gap-[18px]"
           role="status"
+          data-tv-splash="true"
           aria-label="A carregar o SantsTV Pro Max"
         >
           <div className="text-[34px] font-extrabold tracking-tight">
@@ -2775,6 +2787,8 @@ export default function App(): React.ReactElement {
 
       <main
         ref={mainRef}
+        data-tv-content="true"
+        data-tv-view={view}
         className="sants-main flex-1 min-w-0 min-h-0 overflow-y-auto sants-scroll pb-20 md:pb-0"
       >
         {/* Abas de conteúdo keep-alive: depois da primeira visita ficam

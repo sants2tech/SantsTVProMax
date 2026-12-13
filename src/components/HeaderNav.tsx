@@ -82,11 +82,12 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   return (
     <>
       {/* Desktop / Smart TV Static Sidebar (#0A0F1F) */}
-      <aside className="sants-sidebar hidden md:flex w-52 lg:w-56 shrink-0 h-full bg-[#0A0F1F] border-r border-white/[0.06] flex-col select-none">
+      <aside data-tv-nav="sidebar" className="sants-sidebar hidden md:flex w-52 lg:w-56 shrink-0 h-full bg-[#0A0F1F] border-r border-white/[0.06] flex-col select-none">
         {/* Brand Header */}
         <div className="sants-sidebar-brand h-16 px-5 flex items-center shrink-0">
           <button
             type="button"
+            tabIndex={-1}
             onClick={() => onSelectView('inicio')}
             className="flex items-center gap-2 focus-visible:rounded-xl px-1 py-1 cursor-pointer group"
             aria-label="SantsTV Pro Max Início"
@@ -106,6 +107,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
               <button
                 key={item.view}
                 type="button"
+                data-tv-nav-item={item.view}
                 onClick={() => onSelectView(item.view)}
                 {...intentHandlers(onIntentView, item.view)}
                 className={`sants-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
@@ -126,6 +128,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         <div className="sants-sidebar-footer p-3 border-t border-white/[0.06] shrink-0">
           <button
             type="button"
+            data-tv-nav-item="configuracoes"
             onClick={() => onSelectView('configuracoes')}
             {...intentHandlers(onIntentView, 'configuracoes')}
             className={`sants-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
@@ -142,9 +145,10 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
       </aside>
 
       {/* Mobile Compact Top Utility Bar (<= 48px, never bloats viewport) */}
-      <header className="sants-topbar md:hidden h-12 shrink-0 px-3 bg-[#0A0F1F] border-b border-white/[0.06] flex items-center justify-between gap-2 z-30">
+      <header data-tv-nav="topbar" className="sants-topbar md:hidden h-12 shrink-0 px-3 bg-[#0A0F1F] border-b border-white/[0.06] flex items-center justify-between gap-2 z-30">
         <button
           type="button"
+          data-tv-nav-item="inicio"
           onClick={() => onSelectView('inicio')}
           className="flex items-center cursor-pointer"
           aria-label="SantsTV Pro Max Início"
@@ -155,7 +159,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => onSelectView('search')}
+            data-tv-nav-item="search"
+          onClick={() => onSelectView('search')}
             {...intentHandlers(onIntentView, 'search')}
             aria-label="Pesquisar"
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
@@ -168,7 +173,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onSelectView('favoritos')}
+            data-tv-nav-item="favoritos"
+          onClick={() => onSelectView('favoritos')}
             {...intentHandlers(onIntentView, 'favoritos')}
             aria-label="Minha lista"
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
@@ -181,7 +187,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onSelectView('historico')}
+            data-tv-nav-item="historico"
+          onClick={() => onSelectView('historico')}
             {...intentHandlers(onIntentView, 'historico')}
             aria-label="Histórico"
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
@@ -194,7 +201,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onSelectView('addons')}
+            data-tv-nav-item="addons"
+          onClick={() => onSelectView('addons')}
             {...intentHandlers(onIntentView, 'addons')}
             aria-label="Addons"
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
@@ -207,7 +215,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onSelectView('perfil')}
+            data-tv-nav-item="perfil"
+          onClick={() => onSelectView('perfil')}
             {...intentHandlers(onIntentView, 'perfil')}
             aria-label={`Perfil (${userLabel})`}
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
@@ -234,6 +243,7 @@ export const MobileBottomNav: React.FC<{
   const mobileNav = insertNavItemAfter(MOBILE_BOTTOM_NAV, ADULTOS_NAV_ITEM, 'series', showAdultos);
   return (
   <nav
+    data-tv-nav="bottombar"
     className="sants-bottomnav md:hidden h-14 shrink-0 bg-[#0A0F1F]/95 border-t border-white/[0.08] grid items-center px-1 z-30"
     style={{ gridTemplateColumns: `repeat(${mobileNav.length}, minmax(0, 1fr))` }}
     aria-label="Navegação móvel"
@@ -244,6 +254,7 @@ export const MobileBottomNav: React.FC<{
         <button
           key={item.view}
           type="button"
+          data-tv-nav-item={item.view}
           onClick={() => onSelectView(item.view)}
           {...intentHandlers(onIntentView, item.view)}
           className={`flex flex-col items-center justify-center gap-0.5 h-full rounded-lg transition-colors cursor-pointer ${

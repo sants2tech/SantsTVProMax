@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  clampNavIndex,
   findBestDirectionalCandidate,
   hasHiddenClassMarker,
   isBackKey,
   isOkKey,
+  isSameRow,
   mapRemoteDirection,
+  pickColumnCandidate,
+  pickNavEntryIndex,
+  pickRemembered,
   shouldCoalesceKeyRepeat,
   shouldLetElementHandleArrow,
   type FocusCandidate,
@@ -327,4 +332,52 @@ test('shouldCoalesceKeyRepeat: primeira pressão nunca espera, repeat rápido fu
   assert.equal(shouldCoalesceKeyRepeat(true, 1000, 1044), true);
   assert.equal(shouldCoalesceKeyRepeat(true, 1000, 1045), false);
   assert.equal(shouldCoalesceKeyRepeat(true, 1000, 1200), false);
+});
+
+test('pickNavEntryIndex: entrar na barra lateral foca a aba ativa, não item alinhado', () => {
+  const views = ['inicio', 'canais', 'filmes', 'series', 'radios', 'perfil', 'configuracoes'];
+  assert.equal(pickNavEntryIndex(views, 'inicio'), 0);
+  assert.equal(pickNavEntryIndex(views, 'filmes'), 2);
+  assert.equal(pickNavEntryIndex(views, 'configuracoes'), 6);
+  // Aba sem item no menu (ex.: Adultos desligado) cai no primeiro.
+  assert.equal(pickNavEntryIndex(views, 'adultos'), 0);
+  assert.equal(pickNavEntryIndex(views, null), 0);
+  assert.equal(pickNavEntryIndex([], 'inicio'), -1);
+});
+
+test('clampNavIndex: pontas da navegação param, sem saltar para o conteúdo', () => {
+  assert.equal(clampNavIndex(0, -1, 12), 0); // cima antes de Início fica
+  assert.equal(clampNavIndex(11, 1, 12), 11); // baixo depois de Configurações fica
+  assert.equal(clampNavIndex(0, 1, 12), 1);
+  assert.equal(clampNavIndex(11, -1, 12), 10);
+  assert.equal(clampNavIndex(-1, 1, 12), 0);
+  assert.equal(clampNavIndex(-1, -1, 12), 11);
+  assert.equal(clampNavIndex(0, 1, 0), -1);
+});
+
+test('pickRemembered: memória de retorno só vale se o elemento ainda existir', () => {
+  const card = { id: 'card' };
+  assert.equal(pickRemembered(card, [{ id: 'x' }, card]), card);
+  assert.equal(pickRemembered(card, [{ id: 'x' }]), null);
+  assert.equal(pickRemembered(null, [card]), null);
+});
+
+test('isSameRow: esquerda na borda da linha não é diagonal para outra linha', () => {
+  const card = rect(300, 500, 220, 140);
+  assert.equal(isSameRow(card, rect(60, 520, 220, 140)), true);
+  assert.equal(isSameRow(card, rect(60, 560, 220, 140)), true);
+  assert.equal(isSameRow(card, rect(60, 300, 220, 140)), false); // herói acima
+  assert.equal(isSameRow(card, rect(60, 760, 220, 140)), false); // trilho abaixo
+});
+
+test('pickColumnCandidate: descer entre trilhos mantém a coluna', () => {
+  const row: FocusCandidate<string>[] = [
+    { item: 'c1', rect: rect(240, 600) },
+    { item: 'c2', rect: rect(420, 600) },
+    { item: 'c3', rect: rect(600, 600) },
+  ];
+  assert.equal(pickColumnCandidate(500, row), 'c2'); // centro de c2
+  assert.equal(pickColumnCandidate(320, row), 'c1');
+  assert.equal(pickColumnCandidate(900, row), 'c3');
+  assert.equal(pickColumnCandidate(500, []), null);
 });

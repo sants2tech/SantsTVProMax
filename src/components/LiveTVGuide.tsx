@@ -147,7 +147,10 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveT
             </button>
           )}
         </div>
-        <div className="sants-guide-cats flex gap-2 overflow-x-auto no-scrollbar max-w-full">
+        <div
+          data-tv-rail="guia-categorias"
+          className="sants-guide-cats flex gap-2 overflow-x-auto no-scrollbar max-w-full"
+        >
           <button
             type="button"
             onClick={() => setSelectedCategoryId(null)}
@@ -172,7 +175,7 @@ export const LiveTVGuide: React.FC<LiveTVGuideProps> = React.memo(function LiveT
         <p className="text-sm text-[#8E9BB8]">Nenhum canal nesta categoria.</p>
       )}
 
-      <div className="overflow-x-auto sants-scroll rounded-2xl border border-white/[0.08] bg-[#11182A]">
+      <div data-tv-rail="guia" className="overflow-x-auto sants-scroll rounded-2xl border border-white/[0.08] bg-[#11182A]">
         <div className="sants-guide-inner min-w-[720px]">
           <div className="sants-guide-row sants-guide-head-row grid grid-cols-[180px_repeat(4,1fr)] border-b border-white/[0.06]">
             <div className="px-3 py-2 text-xs font-semibold text-[#8E9BB8]">Canal</div>

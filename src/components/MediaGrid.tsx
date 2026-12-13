@@ -138,6 +138,7 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
           <div className="sants-genre-strip-wrap relative flex items-center gap-2 pt-3">
             <div
               id="sants-genre-strip"
+              data-tv-rail="categorias"
               className="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]"
             >
               <button
@@ -204,6 +205,7 @@ export const MediaGrid: React.FC<MediaGridProps> = React.memo(function MediaGrid
                   <button
                     type="button"
                     onClick={() => onOpenItem(item, view)}
+                    data-tv-card="true"
                     className="w-full text-left rounded-xl overflow-hidden bg-[#11182A] border-2 border-white/[0.08] hover:border-[#286BFF] focus-visible:border-[#16D9C0] hover:-translate-y-1 transition-[border-color,transform] cursor-pointer block"
                     aria-label={`Abrir ${name}`}
                   >

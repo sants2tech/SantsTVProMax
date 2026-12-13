@@ -261,7 +261,9 @@ function Rail({
           <span className="text-xs text-[#8E9BB8]">{emptyDetail}</span>
         </div>
       ) : (
-        <div className="sants-futebol-rail flex gap-3.5 overflow-x-auto sants-scroll pb-3.5 snap-x">
+        <div
+          data-tv-rail="futebol"
+          className="sants-futebol-rail flex gap-3.5 overflow-x-auto sants-scroll pb-3.5 snap-x">
           {events.map(renderCard)}
         </div>
       )}

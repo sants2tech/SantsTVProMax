@@ -117,3 +117,53 @@
 button, a[href], input, select, textarea, [tabindex] {
   scroll-margin: 110px 28px;
 }
+
+/* Controle estilo Netflix/YouTube TV: seleção sempre visível também
+   quando o foco é posto por programa (foco inicial pós-splash,
+   recuperação), não só quando o navegador decide :focus-visible. */
+.sants-focus-ring {
+  outline: 3px solid #16D9C0 !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 6px rgba(40, 107, 255, 0.45) !important;
+}
+
+/* Barra lateral ganha destaque quando o foco está nela e recolhe o
+   destaque quando o foco está no conteúdo — sem mudar a largura, para
+   não deslocar cartões nem causar layout shift/jank. */
+.sants-sidebar {
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.sants-sidebar:focus-within {
+  background-color: #0D1730;
+  box-shadow: inset -3px 0 0 #16D9C0, 18px 0 42px rgba(8, 11, 22, 0.55);
+}
+.sants-bottomnav:focus-within,
+.sants-topbar:focus-within {
+  box-shadow: inset 0 3px 0 #16D9C0;
+}
+.sants-nav-item:focus-visible,
+.sants-nav-item.sants-focus-ring {
+  background-color: rgba(22, 217, 192, 0.18);
+  color: #FFFFFF;
+  transform: translateX(4px) scale(1.02);
+}
+.sants-bottomnav button:focus-visible,
+.sants-bottomnav button.sants-focus-ring,
+.sants-topbar button:focus-visible,
+.sants-topbar button.sants-focus-ring {
+  background-color: rgba(22, 217, 192, 0.18);
+  color: #FFFFFF;
+}
+
+/* Cartão focado com leve escala por cima dos vizinhos, sem os empurrar
+   (transform não afeta layout) e sem ser cortado pelo trilho. */
+[data-tv-card] {
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+button[data-tv-card]:focus-visible,
+button[data-tv-card].sants-focus-ring,
+[data-tv-card]:focus-within {
+  transform: scale(1.03);
+  position: relative;
+  z-index: 2;
+}

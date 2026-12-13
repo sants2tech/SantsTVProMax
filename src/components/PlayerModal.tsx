@@ -408,6 +408,11 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   needsGestureRef.current = needsGesture;
   const hudHiddenRef = useRef(false);
   hudHiddenRef.current = !controlsVisible;
+  // Memória do HUD estilo TV: ao reabrir os controlos com uma seta, a
+  // seleção volta ao último botão focado nesta reprodução, não sempre
+  // ao principal. Guardado por elemento; se ele já não existir/estiver
+  // oculto, cai no botão principal.
+  const lastHudButtonRef = useRef<HTMLElement | null>(null);
 
   const showControls = useCallback((ms: number = HUD_HIDE_MS) => {
     setControlsVisible(true);
@@ -1363,13 +1368,17 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         if (hudHiddenRef.current) {
           e.preventDefault();
           e.stopPropagation();
-          const focusPrimary = () => {
-            const btn = containerRef.current?.querySelector<HTMLElement>(
-              '[data-player-primary="true"]'
-            );
+          const focusRemembered = () => {
+            const remembered = lastHudButtonRef.current;
+            const btn =
+              remembered && remembered.isConnected
+                ? remembered
+                : containerRef.current?.querySelector<HTMLElement>(
+                    '[data-player-primary="true"]'
+                  );
             btn?.focus({ preventScroll: true });
           };
-          window.requestAnimationFrame(() => window.requestAnimationFrame(focusPrimary));
+          window.requestAnimationFrame(() => window.requestAnimationFrame(focusRemembered));
         }
         return;
       }
@@ -1567,7 +1576,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
         showControls();
         closeButton.show();
       }}
-      onFocusCapture={() => closeButton.show()}
+      onFocusCapture={(e) => {
+        closeButton.show();
+        const target = e.target as HTMLElement | null;
+        if (target && target.tagName === 'BUTTON') {
+          lastHudButtonRef.current = target;
+        }
+      }}
     >
       <video
         ref={videoRef}

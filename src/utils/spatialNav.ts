@@ -13,10 +13,76 @@ export interface FocusCandidate<T = HTMLElement> {
   item: T;
   rect: FocusRect;
   isSecondary?: boolean;
+  zone?: TvNavZone;
+  rail?: unknown;
 }
 
 export interface DirectionalNavOptions {
   currentIsSecondary?: boolean;
+}
+
+/**
+ * Modelo de controle estilo Netflix/YouTube TV (comportamento, não
+ * visual): a navegação principal é uma zona própria. Entrar nela foca
+ * o item da aba ATUAL, dentro dela as pontas param (sem saltar para o
+ * conteúdo), e sair dela volta ao último elemento de conteúdo focado.
+ * Estas funções puras decidem índices/escolhas; o hook trata do DOM.
+ */
+export type TvNavZone = 'sidebar' | 'bottombar' | 'topbar' | 'content' | 'other';
+
+/** Índice de entrada na navegação: item da aba ativa, senão o primeiro. */
+export function pickNavEntryIndex(
+  itemViews: Array<string | null | undefined>,
+  activeView: string | null | undefined
+): number {
+  if (!itemViews.length) return -1;
+  const active = activeView ? itemViews.indexOf(activeView) : -1;
+  return active >= 0 ? active : 0;
+}
+
+/**
+ * Próximo índice dentro da navegação, com as pontas a parar: baixo
+ * depois do último item (Configurações) e cima antes do primeiro
+ * (Início) ficam onde estão, nunca saltam para o conteúdo.
+ */
+export function clampNavIndex(current: number, delta: number, count: number): number {
+  if (count <= 0) return -1;
+  if (current < 0) return delta >= 0 ? 0 : count - 1;
+  return Math.min(count - 1, Math.max(0, current + delta));
+}
+
+/** Memória de retorno: o elemento lembrado se ainda existir, senão null. */
+export function pickRemembered<T>(remembered: T | null | undefined, available: T[]): T | null {
+  if (!remembered) return null;
+  return available.includes(remembered) ? remembered : null;
+}
+
+/** Sobreposição vertical suficiente para serem "a mesma linha". */
+export function isSameRow(a: FocusRect, b: FocusRect): boolean {
+  const overlap = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  return overlap >= Math.min(a.height, b.height) * 0.5;
+}
+
+/**
+ * Memória de coluna ao descer/subir entre trilhos: entre candidatos da
+ * linha de destino, o de centro horizontal mais próximo da coluna onde
+ * o utilizador estava. Empates resolvem pela ordem dada (DOM).
+ */
+export function pickColumnCandidate<T>(
+  columnCenterX: number,
+  candidates: FocusCandidate<T>[]
+): T | null {
+  let best: T | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const candidate of candidates) {
+    const centerX = candidate.rect.left + candidate.rect.width / 2;
+    const distance = Math.abs(centerX - columnCenterX);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = candidate.item;
+    }
+  }
+  return best;
 }
 
 export interface KeyEventLike {
