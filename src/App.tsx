@@ -152,6 +152,13 @@ import {
   isTizenHWKeyBackEvent,
   isTizenTV,
 } from './utils/tizenBack';
+import {
+  DOUBLE_BACK_IDLE,
+  DOUBLE_BACK_WINDOW_MS,
+  cancelDoubleBack,
+  pressBackForExit,
+  type DoubleBackState,
+} from './utils/doubleBackExit';
 import type { AuthBridgeQueryState } from './utils/authBridge';
 import {
   addonServerKey,
@@ -585,6 +592,10 @@ export default function App(): React.ReactElement {
   const [closeOverlayRequest, setCloseOverlayRequest] = useState(0);
   const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
   const [closeBlocked, setCloseBlocked] = useState(false);
+  // Duplo Voltar na home: primeiro arma + aviso, segundo confirma.
+  const [exitHintOpen, setExitHintOpen] = useState(false);
+  const doubleBackRef = useRef<DoubleBackState>(DOUBLE_BACK_IDLE);
+  const exitHintTimerRef = useRef<number | null>(null);
 
   const uidRef = useRef<string | null>(null);
   const historyItemsRef = useRef<MediaItem[]>(loadHistory(null));
@@ -2507,8 +2518,11 @@ export default function App(): React.ReactElement {
   //      (o PlayerModal recebe o pedido por closeOverlayRequest);
   //   4. player aberto sem overlay → fechar o player (sai do fullscreen);
   //   5. modal de detalhes aberto → fechá-lo;
-  //   6. outra vista que não a Início → voltar à Início;
-  //   7. Início → perguntar se quer fechar o app.
+  //   6. outra vista que não a Início → voltar à Início (não conta como
+  //      primeiro Voltar do duplo);
+  //   7. Início → primeiro Voltar arma + aviso "Aperte Voltar de novo
+  //      para sair" (janela de 2 s); segundo dentro da janela pergunta
+  //      se quer fechar o app. Outra tecla/toque cancela a armação.
   // Teclas: Escape, GoBack/BrowserBack, teclas de Voltar da TV Android
   // (keyCode 10009/461/4) e Backspace fora de campos de texto. Nota: com o
   // player em ecrã inteiro real, o navegador consome o primeiro Esc para
@@ -2520,6 +2534,14 @@ export default function App(): React.ReactElement {
   // janela de `isDuplicateTizenBack`, senão o Voltar corria duas vezes.
   const lastTizenBackRef = useRef(0);
   useEffect(() => {
+    const cancelExitArm = () => {
+      doubleBackRef.current = cancelDoubleBack();
+      setExitHintOpen(false);
+      if (exitHintTimerRef.current !== null) {
+        window.clearTimeout(exitHintTimerRef.current);
+        exitHintTimerRef.current = null;
+      }
+    };
     const doBack = () => {
       if (authModalOpen || pendingUser !== null) return;
       if (closeConfirmOpen) {
@@ -2547,21 +2569,47 @@ export default function App(): React.ReactElement {
         return;
       }
       if (view !== 'inicio') {
+        // Chegar à home pelo Voltar não conta como primeiro dos dois.
+        cancelExitArm();
         selectView('inicio');
         return;
       }
+      // Home sem nada aberto: duplo Voltar. O primeiro só arma e mostra
+      // o aviso; o segundo dentro da janela abre a confirmação.
+      const result = pressBackForExit(doubleBackRef.current, Date.now());
+      doubleBackRef.current = result.state;
+      if (result.action === 'arm') {
+        setExitHintOpen(true);
+        if (exitHintTimerRef.current !== null) {
+          window.clearTimeout(exitHintTimerRef.current);
+        }
+        exitHintTimerRef.current = window.setTimeout(() => {
+          exitHintTimerRef.current = null;
+          doubleBackRef.current = cancelDoubleBack();
+          setExitHintOpen(false);
+        }, DOUBLE_BACK_WINDOW_MS);
+        return;
+      }
+      cancelExitArm();
       setCloseBlocked(false);
       setCloseConfirmOpen(true);
     };
     const onBackKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       const inField = isEditableElement(e.target as Element | null);
-      if (!isBackKey(e, inField)) return;
+      if (!isBackKey(e, inField)) {
+        // Qualquer outra tecla cancela a armação do duplo Voltar.
+        cancelExitArm();
+        return;
+      }
+      // Segurar a tecla não conta como dois apertos.
+      if (e.repeat) return;
       if (isDuplicateTizenBack(Date.now(), lastTizenBackRef.current)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       doBack();
     };
+    const onPointerDown = () => cancelExitArm();
     const onTizenHWKey = (e: Event) => {
       if (!isTizenHWKeyBackEvent(e)) return;
       lastTizenBackRef.current = Date.now();
@@ -2571,9 +2619,11 @@ export default function App(): React.ReactElement {
     };
     window.addEventListener('keydown', onBackKey, true);
     window.addEventListener('tizenhwkey', onTizenHWKey as EventListener, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
     return () => {
       window.removeEventListener('keydown', onBackKey, true);
       window.removeEventListener('tizenhwkey', onTizenHWKey as EventListener, true);
+      window.removeEventListener('pointerdown', onPointerDown, true);
     };
   }, [authModalOpen, pendingUser, closeConfirmOpen, playing, playerOverlayOpen, detail, view, selectView, closePlayer, continuePanelOpen]);
 
@@ -3308,6 +3358,18 @@ export default function App(): React.ReactElement {
               setAuthModalOpen(false);
             }}
           /></Suspense>
+        </div>
+      )}
+
+      {exitHintOpen && !closeConfirmOpen && (
+        <div
+          className="fixed bottom-24 md:bottom-10 inset-x-0 z-[55] flex justify-center pointer-events-none px-4"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="bg-[#0B1220]/92 border border-white/15 text-white text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg">
+            Aperte Voltar de novo para sair
+          </div>
         </div>
       )}
 
