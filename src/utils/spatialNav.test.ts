@@ -272,6 +272,55 @@ test('hasHiddenClassMarker: vistas keep-alive ocultas e HUD auto-oculto saem sem
   assert.equal(hasHiddenClassMarker('opacity-05'), false);
 });
 
+test('hasHiddenClassMarker: variantes responsivas resolvem pela largura (regressão barra lateral)', () => {
+  const sidebar = 'sants-sidebar hidden md:flex w-52 lg:w-56 flex-col';
+  // TV/desktop (md+): barra lateral visível e focável — era isto que a
+  // correção anterior partiu ao tratar 'hidden' como oculto sempre.
+  assert.equal(hasHiddenClassMarker(sidebar, 1024), false);
+  assert.equal(hasHiddenClassMarker(sidebar, 768), false);
+  assert.equal(hasHiddenClassMarker(sidebar, 1366), false);
+  // Celular (< md): barra lateral escondida, fora dos candidatos.
+  assert.equal(hasHiddenClassMarker(sidebar, 767), true);
+  assert.equal(hasHiddenClassMarker(sidebar, 390), true);
+
+  // Inverso: topbar/barra inferior móvel 'md:hidden' — visíveis no
+  // celular, excluídas em ecrã largo (antes eram candidatas escondidas).
+  const bottomNav = 'sants-bottomnav md:hidden h-14 grid';
+  assert.equal(hasHiddenClassMarker(bottomNav, 390), false);
+  assert.equal(hasHiddenClassMarker(bottomNav, 767), false);
+  assert.equal(hasHiddenClassMarker(bottomNav, 768), true);
+  assert.equal(hasHiddenClassMarker(bottomNav, 1024), true);
+  assert.equal(hasHiddenClassMarker('sants-topbar md:hidden flex', 1024), true);
+  assert.equal(hasHiddenClassMarker('sants-topbar md:hidden flex', 390), false);
+
+  // Outras variantes reais da app: setas de trilho/herói e spans.
+  assert.equal(hasHiddenClassMarker('hidden md:flex opacity-0 group-hover/rail:opacity-100', 1024), true); // opacity-0 continua a esconder
+  assert.equal(hasHiddenClassMarker('hidden sm:inline', 390), true);
+  assert.equal(hasHiddenClassMarker('hidden sm:inline', 640), false);
+  assert.equal(hasHiddenClassMarker('hidden lg:block', 1024), false);
+  assert.equal(hasHiddenClassMarker('hidden lg:block', 800), true);
+  assert.equal(hasHiddenClassMarker('hidden md:inline', 1024), false);
+
+  // 'hidden' sozinho (keep-alive) oculta em qualquer largura.
+  assert.equal(hasHiddenClassMarker('sants-page hidden', 390), true);
+  assert.equal(hasHiddenClassMarker('sants-page hidden', 1366), true);
+
+  // max-*: esconde só abaixo do breakpoint.
+  assert.equal(hasHiddenClassMarker('flex max-md:hidden', 390), true);
+  assert.equal(hasHiddenClassMarker('flex max-md:hidden', 1024), false);
+
+  // Opacity/visibility/pointer-events responsivos resolvem igual.
+  assert.equal(hasHiddenClassMarker('opacity-0 md:opacity-100', 1024), false);
+  assert.equal(hasHiddenClassMarker('opacity-0 md:opacity-100', 390), true);
+  assert.equal(hasHiddenClassMarker('invisible lg:visible', 1366), false);
+  assert.equal(hasHiddenClassMarker('pointer-events-none md:pointer-events-auto', 1024), false);
+  assert.equal(hasHiddenClassMarker('opacity-100 md:opacity-0', 1024), true);
+
+  // Variantes de estado nunca revelam para o controle.
+  assert.equal(hasHiddenClassMarker('hidden group-hover:flex', 1366), true);
+  assert.equal(hasHiddenClassMarker('opacity-0 focus-visible:opacity-100', 1366), true);
+});
+
 test('shouldCoalesceKeyRepeat: primeira pressão nunca espera, repeat rápido funde', () => {
   assert.equal(shouldCoalesceKeyRepeat(false, 1000, 1005), false);
   assert.equal(shouldCoalesceKeyRepeat(true, 1000, 1010), true);

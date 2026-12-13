@@ -144,16 +144,120 @@ export function shouldLetElementHandleArrow(
  * classe evita getComputedStyle por ancestral por candidato — era esse
  * layout thrash, repetido a cada seta sobre o body inteiro (incluindo
  * abas ocultas com grelhas enormes), que fazia a seleção travar.
- * Variantes com prefixo (group-hover:opacity-100, focus-visible:opacity-100)
- * não contam: só o token exato esconde.
+ *
+ * ATENÇÃO às variantes responsivas: 'hidden md:flex' (barra lateral) está
+ * VISÍVEL em ecrã médio/TV e escondido no celular; 'md:hidden' (topbar e
+ * barra inferior móvel) é o inverso. Tratar o token 'hidden' como oculto
+ * em qualquer largura excluiu todos os menus da barra lateral dos
+ * candidatos de foco (regressão reportada pelo Cleisson em 2026-12-13).
+ * Por isso o display/opacity/visibility/pointer-events efetivos são
+ * resolvidos contra a largura da janela (uma leitura por tecla, passada
+ * explicitamente para ser testável). Variantes de estado
+ * (group-hover:opacity-100, focus-visible:opacity-100) não contam: sem
+ * hover/foco prévio o elemento continua invisível para o controle.
  */
-const HIDDEN_CLASS_TOKENS = new Set(['hidden', 'opacity-0', 'invisible', 'pointer-events-none']);
+const BREAKPOINT_MIN_WIDTH: Record<string, number> = {
+  sm: 640,
+  md: 768,
+  lg: 1024,
+  xl: 1280,
+  '2xl': 1536,
+};
 
-export function hasHiddenClassMarker(className: string | null | undefined): boolean {
-  if (!className) return false;
-  for (const token of className.split(/\s+/)) {
-    if (HIDDEN_CLASS_TOKENS.has(token)) return true;
+const DISPLAY_TOKENS = new Set([
+  'hidden',
+  'block',
+  'inline-block',
+  'inline',
+  'flex',
+  'inline-flex',
+  'table',
+  'inline-table',
+  'table-caption',
+  'table-cell',
+  'table-column',
+  'table-column-group',
+  'table-footer-group',
+  'table-header-group',
+  'table-row-group',
+  'table-row',
+  'flow-root',
+  'grid',
+  'inline-grid',
+  'contents',
+  'list-item',
+]);
+
+type VisibilityProperty = 'display' | 'opacity' | 'visibility' | 'pointer-events';
+
+function visibilityPropertyOf(utility: string): VisibilityProperty | null {
+  if (DISPLAY_TOKENS.has(utility)) return 'display';
+  if (/^opacity-\d+$/.test(utility)) return 'opacity';
+  if (utility === 'visible' || utility === 'invisible' || utility === 'collapse') {
+    return 'visibility';
   }
+  if (utility === 'pointer-events-none' || utility === 'pointer-events-auto') {
+    return 'pointer-events';
+  }
+  return null;
+}
+
+/**
+ * Prioridade de uma declaração na largura dada, ou null se não se aplica
+ * (variante de estado, ou breakpoint fora da largura). Base = 0; variante
+ * min-width aplicável ganha à base e a breakpoints menores; variante
+ * max-width aplicável ganha à base (e a max maiores). Sem largura
+ * conhecida assume-se ecrã largo (TV/desktop), onde a barra lateral
+ * 'hidden md:flex' está visível — nunca excluir o que pode estar visível.
+ */
+function declarationPriority(
+  prefixes: string[],
+  viewportWidth: number | undefined
+): number | null {
+  const width = viewportWidth ?? Number.POSITIVE_INFINITY;
+  let priority = 0;
+  for (const prefix of prefixes) {
+    if (prefix in BREAKPOINT_MIN_WIDTH) {
+      const min = BREAKPOINT_MIN_WIDTH[prefix];
+      if (width < min) return null;
+      priority = Math.max(priority, min);
+    } else if (prefix.startsWith('max-') && prefix.slice(4) in BREAKPOINT_MIN_WIDTH) {
+      const max = BREAKPOINT_MIN_WIDTH[prefix.slice(4)];
+      if (width >= max) return null;
+      priority = Math.max(priority, 10000 - max);
+    } else {
+      // group-hover:, focus-visible:, hover:, dark:, etc. — estado, não
+      // largura: não decide visibilidade para o controle remoto.
+      return null;
+    }
+  }
+  return priority;
+}
+
+export function hasHiddenClassMarker(
+  className: string | null | undefined,
+  viewportWidth?: number
+): boolean {
+  if (!className || typeof className !== 'string') return false;
+  const effective = new Map<VisibilityProperty, { priority: number; utility: string }>();
+  for (const token of className.split(/\s+/)) {
+    if (!token) continue;
+    const parts = token.split(':');
+    const utility = parts[parts.length - 1];
+    const property = visibilityPropertyOf(utility);
+    if (!property) continue;
+    const priority = declarationPriority(parts.slice(0, -1), viewportWidth);
+    if (priority === null) continue;
+    const current = effective.get(property);
+    if (!current || priority >= current.priority) {
+      effective.set(property, { priority, utility });
+    }
+  }
+  if (effective.get('display')?.utility === 'hidden') return true;
+  if (effective.get('opacity')?.utility === 'opacity-0') return true;
+  const visibility = effective.get('visibility')?.utility;
+  if (visibility === 'invisible' || visibility === 'collapse') return true;
+  if (effective.get('pointer-events')?.utility === 'pointer-events-none') return true;
   return false;
 }
 

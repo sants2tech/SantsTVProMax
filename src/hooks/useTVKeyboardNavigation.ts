@@ -10,6 +10,7 @@ import {
   type FocusCandidate,
   type NavDirection,
 } from '../utils/spatialNav';
+import { isLegacyTv } from '../utils/legacyTv';
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled]):not([tabindex="-1"])',
@@ -39,13 +40,23 @@ function getActiveScope(): HTMLElement {
  * travava em CPU fraca. Display:none de um ancestral apanha-se pelo
  * rect 0x0 no fim.
  */
-function isElementEffectivelyVisible(el: HTMLElement): boolean {
+function effectiveViewportWidth(): number {
+  // TV legacy: o layout é forçado para TV (barra lateral visível, sem
+  // barras móveis) mesmo se um shell antigo der largura < md; resolver
+  // as variantes responsivas como ecrã largo para a sidebar ser focável.
+  return isLegacyTv ? Math.max(window.innerWidth, 1024) : window.innerWidth;
+}
+
+function isElementEffectivelyVisible(
+  el: HTMLElement,
+  viewportWidth: number = effectiveViewportWidth()
+): boolean {
   if ((el as HTMLButtonElement).disabled || el.hasAttribute('disabled')) return false;
   let node: HTMLElement | null = el;
   while (node && node !== document.body) {
     if (node.hidden) return false;
     if (node.getAttribute('aria-hidden') === 'true') return false;
-    if (hasHiddenClassMarker(node.className)) return false;
+    if (hasHiddenClassMarker(node.className, viewportWidth)) return false;
     const inline = node.style;
     if (inline && (inline.display === 'none' || inline.visibility === 'hidden')) return false;
     node = node.parentElement;
@@ -54,14 +65,14 @@ function isElementEffectivelyVisible(el: HTMLElement): boolean {
   return rect.width > 1 && rect.height > 1;
 }
 
-function isCheaplyVisible(el: HTMLElement): boolean {
+function isCheaplyVisible(el: HTMLElement, viewportWidth: number): boolean {
   // Sem rect: para filtrar candidatos antes da passagem de geometria.
   if ((el as HTMLButtonElement).disabled || el.hasAttribute('disabled')) return false;
   let node: HTMLElement | null = el;
   while (node && node !== document.body) {
     if (node.hidden) return false;
     if (node.getAttribute('aria-hidden') === 'true') return false;
-    if (hasHiddenClassMarker(node.className)) return false;
+    if (hasHiddenClassMarker(node.className, viewportWidth)) return false;
     const inline = node.style;
     if (inline && (inline.display === 'none' || inline.visibility === 'hidden')) return false;
     node = node.parentElement;
@@ -105,6 +116,7 @@ function collectCandidates(
   activeInScope: HTMLElement | null
 ): FocusCandidate<HTMLElement>[] {
   const nodes = Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+  const viewportWidth = effectiveViewportWidth();
   const out: FocusCandidate<HTMLElement>[] = [];
   // Rect dos contentores horizontais em cache nesta tecla: trilhos têm
   // muitos cartões e o rect do contentor é o mesmo para todos.
@@ -113,7 +125,7 @@ function collectCandidates(
   for (const el of nodes) {
     // Primeiro o filtro barato: abas keep-alive ocultas e HUD invisível
     // saem sem tocar em layout. Só depois o rect (geometria).
-    if (!isCheaplyVisible(el)) continue;
+    if (!isCheaplyVisible(el, viewportWidth)) continue;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 1 || rect.height <= 1) continue;
 
