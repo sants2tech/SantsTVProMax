@@ -12,7 +12,8 @@
 // o caso `url=`.)
 // ---------------------------------------------------------------------------
 
-import Hls, { type HlsConfig, type LoaderContext } from 'hls.js';
+import type HlsStatic from 'hls.js';
+import type { HlsConfig, LoaderContext } from 'hls.js';
 
 /**
  * Corrige segmentos relativos de playlists cuja pasta real vem no
@@ -68,7 +69,12 @@ export function fixNestedPath(manifestUrl: string, requestUrl: string): string {
  * final do upstream.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function makeNestedPathLoader(manifestUrl: string): HlsConfig['loader'] {
+export function makeNestedPathLoader(
+  manifestUrl: string,
+  // A classe vem de quem já a carregou (loadHls): importar o hls.js
+  // estaticamente aqui arrastava os ~594 KB para o bundle inicial.
+  Hls: typeof HlsStatic
+): HlsConfig['loader'] {
   // O tipo público do hls.js descreve o carregador como interface, não
   // como classe, então herdar dele exige apresentá-lo como construtor.
   const Base: new (config: HlsConfig) => any = Hls.DefaultConfig.loader as any;

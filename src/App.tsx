@@ -11,6 +11,7 @@
 // ---------------------------------------------------------------------------
 
 import React, {
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -18,8 +19,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { onAuthStateChanged, signOut, updateProfile, type User } from 'firebase/auth';
-import { auth } from './firebase';
+import type { User } from 'firebase/auth';
 import type {
   CatalogMap,
   Category,
@@ -39,35 +39,71 @@ import { HeaderNav, MobileBottomNav } from './components/HeaderNav';
 import { HeroCarousel } from './components/HeroCarousel';
 import { ContentRail } from './components/ContentRail';
 import { MediaGrid } from './components/MediaGrid';
-import { SearchView } from './components/SearchView';
-import { FutebolView } from './components/FutebolView';
-import { HistoryView } from './components/HistoryView';
-import { ProfileView } from './components/ProfileView';
-import { SettingsView } from './components/SettingsView';
-import { AddonsView } from './components/AddonsView';
-import { AuthGate } from './components/AuthGate';
-import { AuthBridgeView } from './components/AuthBridgeView';
-import { PlayerModal } from './components/PlayerModal';
-import { DetailModal } from './components/DetailModal';
-import { LiveTVGuide } from './components/LiveTVGuide';
-import { MiniLivePlayer } from './components/MiniLivePlayer';
+// Vistas pesadas fora do bundle inicial (code splitting): só o Início
+// (HeaderNav/HeroCarousel/ContentRail/MediaGrid) arranca já. As outras
+// abas, o player, o detalhe e o login vêm em chunks próprios,
+// pré-carregados em tempo livre depois da primeira pintura (ver
+// preloadLazyChunks) — a primeira troca de aba/toque num canal não
+// espera pela rede, e o arranque não paga o parse de tudo. No build
+// legacy (esbuild IIFE, arquivo único) o import dinâmico é embutido
+// com inicialização preguiçosa: mesmo comportamento, sem chunks que a
+// TV não carregue.
+const loadSearchView = () =>
+  import('./components/SearchView').then((m) => ({ default: m.SearchView }));
+const loadFutebolView = () =>
+  import('./components/FutebolView').then((m) => ({ default: m.FutebolView }));
+const loadHistoryView = () =>
+  import('./components/HistoryView').then((m) => ({ default: m.HistoryView }));
+const loadProfileView = () =>
+  import('./components/ProfileView').then((m) => ({ default: m.ProfileView }));
+const loadSettingsView = () =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }));
+const loadAddonsView = () =>
+  import('./components/AddonsView').then((m) => ({ default: m.AddonsView }));
+const loadAuthGate = () =>
+  import('./components/AuthGate').then((m) => ({ default: m.AuthGate }));
+const loadAuthBridgeView = () =>
+  import('./components/AuthBridgeView').then((m) => ({ default: m.AuthBridgeView }));
+const loadPlayerModal = () =>
+  import('./components/PlayerModal').then((m) => ({ default: m.PlayerModal }));
+const loadDetailModal = () =>
+  import('./components/DetailModal').then((m) => ({ default: m.DetailModal }));
+const loadLiveTVGuide = () =>
+  import('./components/LiveTVGuide').then((m) => ({ default: m.LiveTVGuide }));
+const loadMiniLivePlayer = () =>
+  import('./components/MiniLivePlayer').then((m) => ({ default: m.MiniLivePlayer }));
+const SearchView = React.lazy(loadSearchView);
+const FutebolView = React.lazy(loadFutebolView);
+const HistoryView = React.lazy(loadHistoryView);
+const ProfileView = React.lazy(loadProfileView);
+const SettingsView = React.lazy(loadSettingsView);
+const AddonsView = React.lazy(loadAddonsView);
+const AuthGate = React.lazy(loadAuthGate);
+const AuthBridgeView = React.lazy(loadAuthBridgeView);
+const PlayerModal = React.lazy(loadPlayerModal);
+const DetailModal = React.lazy(loadDetailModal);
+const LiveTVGuide = React.lazy(loadLiveTVGuide);
+const MiniLivePlayer = React.lazy(loadMiniLivePlayer);
+const viewFallback = <p className="text-sm text-[#8E9BB8] px-4 py-5">A carregar…</p>;
+const overlayFallback = <div className="fixed inset-0 z-50 bg-black" aria-hidden="true" />;
 import { unlockAudioOnTap } from './utils/audioUnlock';
 import { useTVKeyboardNavigation } from './hooks/useTVKeyboardNavigation';
 import { useWakeLock } from './hooks/useWakeLock';
-import {
-  deleteWatchProgress,
-  ensureUserProfile,
-  setBlockedItemInFirestore,
-  setCategoryPrefInFirestore,
-  setFavoriteInFirestore,
-  subscribeUserData,
-  updateAutoOpenLastChannelInFirestore,
-  updateLastLiveChannelInFirestore,
-  updateParentalPinInFirestore,
-  upsertRecentChannelInFirestore,
-  upsertWatchProgress,
-  type UserSyncedProfile,
-} from './services/firestoreUser';
+import type { UserSyncedProfile } from './services/firestoreUser';
+
+// Firebase (auth + firestore) fora do bundle inicial: carrega em
+// paralelo logo depois da primeira pintura, sem bloquear catálogos
+// nem navegação. As escritas passam por loadFirestoreUser() — se o
+// utilizador ainda não foi resolvido (uid null) nem são tentadas,
+// exatamente como antes.
+const loadFirestoreUser = () => import('./services/firestoreUser');
+const loadFirebaseAuth = async () => {
+  const [{ auth }, authModule] = await Promise.all([
+    import('./firebase'),
+    import('firebase/auth'),
+  ]);
+  return { auth, ...authModule };
+};
 import {
   STORAGE_KEYS,
   loadFavorites,
@@ -103,11 +139,8 @@ import {
   stremioStreamUrl,
   stremioTypeForItem,
 } from './services/streamingApi';
-import {
-  fetchXtreamCatalogs,
-  fetchXtreamSeriesEpisodes,
-  isXtreamConfigured,
-} from './services/xtreamApi';
+// Xtream só quando essa fonte está ativa (chunk próprio).
+const loadXtreamApi = () => import('./services/xtreamApi');
 import { parseM3uList } from './utils/m3uParser';
 import { parseM3UPlaylist } from './utils/addonManager';
 import { isBlockedPlaceholderUrl } from './utils/streamProxy';
@@ -149,6 +182,7 @@ import {
 } from './utils/servers';
 import {
   loadSaimoCatalogs,
+  resolveSaimoSources,
   RADIOS_CATEGORY_ID,
   RESTRITOS_CATEGORY_ID,
   RESTRITOS_CATEGORY_NAME,
@@ -160,6 +194,7 @@ import {
   restritoItems,
   withoutRestritos,
 } from './utils/adultos';
+import { isLegacyTv, preloadHls } from './utils/legacyTv';
 import {
   getConnectionMode,
   setConnectionMode,
@@ -177,7 +212,10 @@ import {
   saveSeriesResume,
   type SeriesResume,
 } from './utils/seriesResume';
-import { registerFichasPosterResolver } from './utils/posterCache';
+import {
+  enableLegacyFichasPosters,
+  registerFichasPosterResolver,
+} from './utils/posterCache';
 import {
   clearMovieResume,
   isMovieResumeFinished,
@@ -188,6 +226,7 @@ import {
   type MovieResume,
 } from './utils/continueWatching';
 import { isViewHidden, markViewVisited, shouldRenderView } from './utils/keepAlive';
+import { scheduleIdle } from './utils/idle';
 
 const EMPTY_CATALOGS: CatalogMap = {
   canais: { categories: [], items: [], loaded: false, error: null },
@@ -323,6 +362,10 @@ export default function App(): React.ReactElement {
   const [events, setEvents] = useState<MediaItem[]>([]);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
+  // Geração da carga de catálogos: na TV legacy o VOD/EPG chegam em
+  // segundo plano depois dos canais; uma recarga nova invalida as fases
+  // antigas para não sobrescreverem o estado com dados velhos.
+  const catalogLoadTokenRef = useRef(0);
 
   const [user, setUser] = useState<User | null>(null);
   const [pendingUser, setPendingUser] = useState<User | null>(null);
@@ -456,7 +499,24 @@ export default function App(): React.ReactElement {
 
   // --- Auth: sessão Firebase + sincronização Firestore -----------------------
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (nextUser) => {
+    let cancelled = false;
+    let unsub: (() => void) | undefined;
+    let unsubData: (() => void) | undefined;
+    const cancelIdle = scheduleIdle(() => {
+    void (async () => {
+      let authModule: Awaited<ReturnType<typeof loadFirebaseAuth>>;
+      let firestoreUser: Awaited<ReturnType<typeof loadFirestoreUser>>;
+      try {
+        [authModule, firestoreUser] = await Promise.all([
+          loadFirebaseAuth(),
+          loadFirestoreUser(),
+        ]);
+      } catch {
+        return;
+      }
+      if (cancelled) return;
+      const { auth, onAuthStateChanged } = authModule;
+      unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       uidRef.current = nextUser?.uid || null;
       setPendingUser(nextUser && !nextUser.emailVerified ? nextUser : null);
@@ -469,8 +529,9 @@ export default function App(): React.ReactElement {
         setFavoriteItems(fav.items);
         setHistoryItems(loadHistory(nextUser.uid));
         setRecentChannels(loadRecentLiveChannels(nextUser.uid));
-        void ensureUserProfile(nextUser).catch(() => undefined);
-        const unsubData = subscribeUserData(nextUser.uid, {
+        void firestoreUser.ensureUserProfile(nextUser).catch(() => undefined);
+        unsubData?.();
+        unsubData = firestoreUser.subscribeUserData(nextUser.uid, {
           onProfile: (profile: UserSyncedProfile) => {
             setParentalPassword(profile.parentalPassword || '0000');
             setAutoOpenLastChannel(profile.autoOpenLastChannel);
@@ -492,11 +553,19 @@ export default function App(): React.ReactElement {
           },
           onError: () => undefined,
         });
-        return () => unsubData();
+      } else {
+        unsubData?.();
+        unsubData = undefined;
       }
-      return undefined;
-    });
-    return () => unsub();
+      });
+    })();
+    }, 3000);
+    return () => {
+      cancelled = true;
+      cancelIdle();
+      unsubData?.();
+      unsub?.();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -508,6 +577,7 @@ export default function App(): React.ReactElement {
   // misturam-se por cima. Qualquer outra fonte SUBSTITUI a lista
   // Saimo — o conteúdo vem SÓ dessa fonte.
   const reloadCatalogs = useCallback(async () => {
+    const loadToken = ++catalogLoadTokenRef.current;
     setLoadingCatalogs(true);
     try {
       const kind = normalizeListSourceKind(listSources.sourceKind);
@@ -515,6 +585,7 @@ export default function App(): React.ReactElement {
       // --- Xtream Codes ------------------------------------------------------
       if (kind === 'xtream') {
         const cfg = listSources.xtream;
+        const { fetchXtreamCatalogs, isXtreamConfigured } = await loadXtreamApi();
         if (!isXtreamConfigured(cfg)) {
           const msg =
             'Xtream Codes sem configuração. Informe o servidor, o usuário e a senha em Configurações › Fonte da lista.';
@@ -594,124 +665,293 @@ export default function App(): React.ReactElement {
         events: MediaItem[];
         errors: string[];
       } = { catalogs: emptyCatalogs(), epgMap: {}, events: [], errors: [] };
-      if (kind === 'saimo') {
-        try {
-          const saimo = await loadSaimoCatalogs(
-            listSources.saimoSources,
-            listSources.channelsUrl,
-            listSources.vodUrl,
-            {
-              fetchText: fetchCatalogText,
-              fetchVod: fetchSantsTVVod,
-              fetchEpg: fetchSantsTVEpg,
-            }
-          );
-          loaded = {
-            catalogs: saimo.catalogs,
-            epgMap: saimo.epgMap,
-            events: [],
-            errors: saimo.errors,
-          };
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Falha ao carregar a lista.';
-          setCatalogs(withSectionErrors(emptyCatalogs(), msg));
-          setEpgMap({});
-          setEvents([]);
-          setCatalogError(msg);
-          return;
-        }
-      }
-      let merged = loaded.catalogs;
+      // Carga progressiva em todo o lado (site e TV legacy): a fase 1
+      // traz só canais/rádios/restritos (centenas de KB) e a interface
+      // fica utilizável de imediato — arranque e retoma do último canal
+      // não esperam pelo VOD (shards de vários MB), pelo EPG
+      // (epg.json ~4 MB) nem pelos addons. Essas fases chegam em
+      // segundo plano e mesclam-se no estado sem derrubar o que já
+      // está no ecrã. Na TV legacy as fases são espaçadas (3 s / 8 s)
+      // para não saturarem a CPU fraca nem a internet roteada; no site
+      // arrancam em tempo livre logo a seguir à primeira pintura.
+      const userSources = resolveSaimoSources(listSources.saimoSources);
       const useStremio = kind === 'saimo' || kind === 'stremio';
       const useKodi = kind === 'saimo' || kind === 'kodi';
-      // Addons do utilizador: catálogos Stremio + playlists Kodi (M3U).
-      const addonMovies: MediaItem[] = [];
-      const addonSeries: MediaItem[] = [];
-      const addonChannels: MediaItem[] = [];
-      const addonChannelCategories: Category[] = [];
-      for (const addon of stremioAddons.filter((a) => useStremio && a.enabled)) {
-        for (const cat of addon.catalogs) {
-          // Catálogos `tv` são canais ao vivo (ex.: Fenix TV, com
-          // "Fenix TV" e "Eventos Ao Vivo"): antes eram ignorados e o
-          // addon devolvia zero itens.
-          if (cat.type !== 'movie' && cat.type !== 'series' && cat.type !== 'tv') continue;
-          try {
-            const data = (await fetchStremioJson(
-              `${addon.baseUrl}/catalog/${cat.type}/${cat.id}.json`,
-              8000
-            )) as {
-              metas?: Array<Record<string, unknown>>;
-            };
-            for (const meta of data.metas || []) {
-              const item = mapStremioCatalogMetaToItem(addon, cat, meta);
-              if (!item) continue;
-              if (cat.type === 'movie') addonMovies.push(item);
-              else if (cat.type === 'series') addonSeries.push(item);
-              else {
-                addonChannels.push(item);
-                const categoryId = String(item.category_id || '');
-                if (
-                  categoryId &&
-                  !addonChannelCategories.some((c) => String(c.category_id) === categoryId)
-                ) {
-                  addonChannelCategories.push({
-                    category_id: categoryId,
-                    category_name: String(item.category_name || addon.name),
-                    parent_id: 0,
-                  });
+
+      // Addons do utilizador: catálogos Stremio + playlists Kodi (M3U),
+      // todos em paralelo (antes era um await de cada vez: com vários
+      // addons/catálogos, o arranque somava todos os tempos). A ordem
+      // dos itens é a mesma de antes (addon a addon, catálogo a
+      // catálogo) porque os resultados são achatados pela ordem das
+      // tarefas, não pela ordem de chegada.
+      const loadAddonCatalogs = async (): Promise<{
+        movies: MediaItem[];
+        series: MediaItem[];
+        channels: MediaItem[];
+        channelCategories: Category[];
+      }> => {
+        const tasks: Array<Promise<MediaItem[]>> = [];
+        for (const addon of stremioAddons.filter((a) => useStremio && a.enabled)) {
+          for (const cat of addon.catalogs) {
+            // Catálogos `tv` são canais ao vivo (ex.: Fenix TV, com
+            // "Fenix TV" e "Eventos Ao Vivo"): antes eram ignorados e o
+            // addon devolvia zero itens.
+            if (cat.type !== 'movie' && cat.type !== 'series' && cat.type !== 'tv') continue;
+            tasks.push(
+              (async (): Promise<MediaItem[]> => {
+                try {
+                  const data = (await fetchStremioJson(
+                    `${addon.baseUrl}/catalog/${cat.type}/${cat.id}.json`,
+                    8000
+                  )) as { metas?: Array<Record<string, unknown>> };
+                  const items: MediaItem[] = [];
+                  for (const meta of data.metas || []) {
+                    const item = mapStremioCatalogMetaToItem(addon, cat, meta);
+                    if (item) items.push(item);
+                  }
+                  return items;
+                } catch {
+                  // Catálogo do addon sem resposta: ignora sem quebrar o resto.
+                  return [];
                 }
-              }
-            }
-          } catch {
-            // Catálogo do addon sem resposta: ignora sem quebrar o resto.
+              })()
+            );
           }
         }
-      }
-      for (const addon of kodiAddons.filter((a) => useKodi && a.enabled && a.embeddedPlaylist)) {
-        try {
-          const parsed = parseM3UPlaylist(addon.embeddedPlaylist || '', addon.name, addon.id);
-          addonChannels.push(...parsed.channels);
-          addonMovies.push(...parsed.movies);
-        } catch {
-          // Playlist inválida: ignora.
+        const perCatalog = await Promise.all(tasks);
+        const movies: MediaItem[] = [];
+        const series: MediaItem[] = [];
+        const channels: MediaItem[] = [];
+        const channelCategories: Category[] = [];
+        for (const items of perCatalog) {
+          for (const item of items) {
+            if (item._view === 'filmes') movies.push(item);
+            else if (item._view === 'series') series.push(item);
+            else {
+              channels.push(item);
+              const categoryId = String(item.category_id || '');
+              if (
+                categoryId &&
+                !channelCategories.some((c) => String(c.category_id) === categoryId)
+              ) {
+                channelCategories.push({
+                  category_id: categoryId,
+                  category_name: String(item.category_name || ''),
+                  parent_id: 0,
+                });
+              }
+            }
+          }
         }
+        for (const addon of kodiAddons.filter(
+          (a) => useKodi && a.enabled && a.embeddedPlaylist
+        )) {
+          try {
+            const parsed = parseM3UPlaylist(addon.embeddedPlaylist || '', addon.name, addon.id);
+            channels.push(...parsed.channels);
+            movies.push(...parsed.movies);
+          } catch {
+            // Playlist inválida: ignora.
+          }
+        }
+        return { movies, series, channels, channelCategories };
+      };
+
+      if (kind !== 'saimo') {
+        // Fonte só de addons: é o conteúdo inteiro, espera-se por ele
+        // (agora em paralelo) como antes.
+        const addon = await loadAddonCatalogs();
+        let merged = loaded.catalogs;
+        if (addon.movies.length || addon.series.length || addon.channels.length) {
+          merged = {
+            ...merged,
+            canais: {
+              ...merged.canais,
+              categories: [...merged.canais.categories, ...addon.channelCategories],
+              items: [...merged.canais.items, ...addon.channels],
+            },
+            filmes: { ...merged.filmes, items: [...merged.filmes.items, ...addon.movies] },
+            series: { ...merged.series, items: [...merged.series.items, ...addon.series] },
+          };
+        }
+        const totalItems =
+          merged.canais.items.length + merged.filmes.items.length + merged.series.items.length;
+        if (kind === 'stremio' && !stremioAddons.some((a) => a.enabled)) {
+          const msg =
+            'Nenhum addon Stremio ativo. Ative um addon em Configurações › Fonte da lista › Addons Stremio.';
+          merged = withSectionErrors(merged, msg);
+          setCatalogError(msg);
+        } else if (kind === 'kodi' && !kodiAddons.some((a) => a.enabled && a.embeddedPlaylist)) {
+          const msg =
+            'Nenhum addon Kodi com lista. Adicione um addon Kodi com playlist em Configurações › Fonte da lista › Addons Kodi.';
+          merged = withSectionErrors(merged, msg);
+          setCatalogError(msg);
+        } else if (totalItems === 0) {
+          const msg =
+            'Os addons ativos não devolveram conteúdo. Verifique os addons em Configurações › Fonte da lista.';
+          merged = withSectionErrors(merged, msg);
+          setCatalogError(msg);
+        } else {
+          setCatalogError(null);
+        }
+        setCatalogs(merged);
+        setEpgMap({});
+        setEvents([]);
+        return;
       }
-      if (addonMovies.length || addonSeries.length || addonChannels.length) {
+
+      // --- Fase 1 (Saimo): canais/rádios/restritos já -------------------
+      try {
+        const saimo = await loadSaimoCatalogs(
+          { ...listSources.saimoSources, vod: false },
+          listSources.channelsUrl,
+          listSources.vodUrl,
+          { fetchText: fetchCatalogText, fetchVod: fetchSantsTVVod }
+        );
+        loaded = {
+          catalogs: saimo.catalogs,
+          epgMap: {},
+          events: [],
+          errors: saimo.errors,
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Falha ao carregar a lista.';
+        setCatalogs(withSectionErrors(emptyCatalogs(), msg));
+        setEpgMap({});
+        setEvents([]);
+        setCatalogError(msg);
+        return;
+      }
+      let merged = loaded.catalogs;
+      if (userSources.vod) {
+        // VOD ainda a caminho (fase 2 em segundo plano): grelhas em
+        // estado de carga, sem a nota de "desligado" que a fase 1 gerou
+        // ao carregar com vod:false.
         merged = {
           ...merged,
-          canais: {
-            ...merged.canais,
-            categories: [...merged.canais.categories, ...addonChannelCategories],
-            items: [...merged.canais.items, ...addonChannels],
-          },
-          filmes: { ...merged.filmes, items: [...merged.filmes.items, ...addonMovies] },
-          series: { ...merged.series, items: [...merged.series.items, ...addonSeries] },
+          filmes: { ...merged.filmes, loaded: false, error: null },
+          series: { ...merged.series, loaded: false, error: null },
         };
       }
-      // Estados vazios claros quando a fonte ativa é só addons.
-      const totalItems =
-        merged.canais.items.length + merged.filmes.items.length + merged.series.items.length;
-      if (kind === 'stremio' && !stremioAddons.some((a) => a.enabled)) {
-        const msg =
-          'Nenhum addon Stremio ativo. Ative um addon em Configurações › Fonte da lista › Addons Stremio.';
-        merged = withSectionErrors(merged, msg);
-        setCatalogError(msg);
-      } else if (kind === 'kodi' && !kodiAddons.some((a) => a.enabled && a.embeddedPlaylist)) {
-        const msg =
-          'Nenhum addon Kodi com lista. Adicione um addon Kodi com playlist em Configurações › Fonte da lista › Addons Kodi.';
-        merged = withSectionErrors(merged, msg);
-        setCatalogError(msg);
-      } else if ((kind === 'stremio' || kind === 'kodi') && totalItems === 0) {
-        const msg =
-          'Os addons ativos não devolveram conteúdo. Verifique os addons em Configurações › Fonte da lista.';
-        merged = withSectionErrors(merged, msg);
-        setCatalogError(msg);
-      } else {
-        setCatalogError(loaded.errors.length ? loaded.errors[0] : null);
-      }
       setCatalogs(merged);
-      setEpgMap(loaded.epgMap);
-      setEvents(loaded.events);
+      setEpgMap({});
+      setEvents([]);
+      setCatalogError(loaded.errors.length ? loaded.errors[0] : null);
+      // Interface utilizável já: não esperar pelas fases seguintes
+      // (o finally também desliga, mas a retoma automática e o guia
+      // dependem deste estado).
+      setLoadingCatalogs(false);
+
+      // --- Fases em segundo plano: VOD + addons, EPG --------------------
+      const sleep = (ms: number) =>
+        new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+      void (async () => {
+        if (isLegacyTv) {
+          // TV legacy: 3 s para os logos dos canais carregarem e a home
+          // ficar navegável antes de arrancar shards de vários MB pela
+          // internet roteada (era "muito lento e sem capas e logos").
+          await sleep(3000);
+        } else {
+          // Site: tempo livre logo após a primeira pintura (teto 1,2 s).
+          await new Promise<void>((resolve) => {
+            scheduleIdle(resolve, 1200);
+          });
+        }
+        if (catalogLoadTokenRef.current !== loadToken) return;
+
+        // EPG no site vai em paralelo com o VOD; na TV legacy só depois
+        // de uma pausa maior (ver abaixo), para não roubar banda/CPU
+        // aos logos, capas e navegação dos primeiros segundos.
+        const epgPromise =
+          !isLegacyTv && userSources.canais
+            ? fetchSantsTVEpg(listSources.channelsUrl)
+                .then((epg) => {
+                  if (catalogLoadTokenRef.current !== loadToken) return;
+                  if (Object.keys(epg).length) setEpgMap(epg);
+                })
+                .catch(() => undefined)
+            : null;
+
+        const [vodOnly, addon] = await Promise.all([
+          userSources.vod
+            ? loadSaimoCatalogs(
+                { canais: false, radios: false, restritos: false, vod: true },
+                listSources.channelsUrl,
+                listSources.vodUrl,
+                { fetchText: fetchCatalogText, fetchVod: fetchSantsTVVod }
+              ).catch(() => null)
+            : Promise.resolve(null),
+          loadAddonCatalogs(),
+        ]);
+        if (catalogLoadTokenRef.current !== loadToken) return;
+        setCatalogs((prev) => ({
+          ...prev,
+          canais: {
+            ...prev.canais,
+            categories: [
+              ...prev.canais.categories,
+              ...addon.channelCategories.filter(
+                (cat) =>
+                  !prev.canais.categories.some(
+                    (c) => String(c.category_id) === String(cat.category_id)
+                  )
+              ),
+            ],
+            items: [...prev.canais.items, ...addon.channels],
+          },
+          filmes: {
+            categories: vodOnly ? vodOnly.catalogs.filmes.categories : prev.filmes.categories,
+            // VOD da lista primeiro, addons depois — como na carga completa.
+            items: [...(vodOnly ? vodOnly.catalogs.filmes.items : []), ...addon.movies],
+            loaded: true,
+            error: userSources.vod
+              ? vodOnly
+                ? vodOnly.catalogs.filmes.error
+                : 'Falha ao carregar filmes da lista.'
+              : prev.filmes.error,
+          },
+          series: {
+            categories: vodOnly ? vodOnly.catalogs.series.categories : prev.series.categories,
+            items: [...(vodOnly ? vodOnly.catalogs.series.items : []), ...addon.series],
+            loaded: true,
+            error: userSources.vod
+              ? vodOnly
+                ? vodOnly.catalogs.series.error
+                : 'Falha ao carregar séries da lista.'
+              : prev.series.error,
+          },
+        }));
+        if (vodOnly && vodOnly.errors.length && !loaded.errors.length) {
+          setCatalogError(vodOnly.errors[0]);
+        }
+
+        if (isLegacyTv) {
+          // Capas do fichas.txt logo depois do VOD e ANTES do EPG:
+          // sem ele (e sem chave TMDB neste domínio) os filmes ficavam
+          // quase todos sem capa, e esperar pelo EPG (3,99 MB) + 8 s
+          // deixava os cartões sem capa durante demasiado tempo
+          // ("os logos e capas devem aparecer").
+          if (userSources.vod && catalogLoadTokenRef.current === loadToken) {
+            await sleep(0);
+            enableLegacyFichasPosters();
+          }
+          await sleep(8000);
+          if (catalogLoadTokenRef.current !== loadToken) return;
+          if (userSources.canais) {
+            try {
+              const epg = await fetchSantsTVEpg(listSources.channelsUrl);
+              if (catalogLoadTokenRef.current !== loadToken) return;
+              if (Object.keys(epg).length) setEpgMap(epg);
+            } catch {
+              // Guia sem EPG, como no caminho normal quando falha.
+            }
+          }
+          // hls.js em segundo plano: o primeiro play não espera por ele.
+          if (catalogLoadTokenRef.current === loadToken) preloadHls();
+        } else if (epgPromise) {
+          await epgPromise;
+        }
+      })();
     } catch (err) {
       setCatalogError(err instanceof Error ? err.message : 'Falha ao carregar o catálogo.');
     } finally {
@@ -725,6 +965,67 @@ export default function App(): React.ReactElement {
   useEffect(() => {
     void reloadCatalogs();
   }, [reloadCatalogs]);
+
+  // Pré-carregamento em tempo livre (só site principal; na TV legacy os
+  // módulos já vão no bundle único e o hls.js tem o seu espaçamento):
+  // depois da primeira pintura, os chunks das outras abas/player/login
+  // e o hls.js chegam em segundo plano, um lote de cada vez, para a
+  // primeira troca de aba e o primeiro play serem instantâneos sem
+  // pagarem rede nem parse no arranque.
+  useEffect(() => {
+    if (isLegacyTv) return;
+    const connection = (
+      navigator as unknown as {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (
+      connection?.saveData ||
+      connection?.effectiveType === 'slow-2g' ||
+      connection?.effectiveType === '2g'
+    ) {
+      return;
+    }
+    const loaders: Array<() => Promise<unknown>> = [
+      loadPlayerModal,
+      loadLiveTVGuide,
+      loadDetailModal,
+      loadHistoryView,
+      loadFutebolView,
+      loadSearchView,
+      loadSettingsView,
+      loadAddonsView,
+      loadProfileView,
+      loadMiniLivePlayer,
+      loadAuthGate,
+    ];
+    let cancelled = false;
+    let cancelIdle: (() => void) | undefined;
+    const step = (index: number) => {
+      if (cancelled || index >= loaders.length) return;
+      cancelIdle = scheduleIdle(() => {
+        void loaders[index]().catch(() => undefined);
+        if (index === 0) preloadHls();
+        step(index + 1);
+      }, 4000);
+    };
+    step(0);
+    return () => {
+      cancelled = true;
+      cancelIdle?.();
+    };
+  }, []);
+
+  // Primeiro toque/foco em qualquer sítio: garantir player + hls.js a
+  // caminho antes do clique que abre o canal (o preload em idle pode
+  // ainda não ter chegado em rede lenta).
+  const playerPreloadedRef = useRef(false);
+  const preloadPlayerOnce = useCallback(() => {
+    if (playerPreloadedRef.current) return;
+    playerPreloadedRef.current = true;
+    void loadPlayerModal().catch(() => undefined);
+    preloadHls();
+  }, []);
 
   // Retoma automática do último canal (watchdog armado no PlayerModal).
   useEffect(() => {
@@ -870,10 +1171,26 @@ export default function App(): React.ReactElement {
 
   // Fatias dos trilhos do Início memoizadas: um slice novo a cada render
   // furava o memo do ContentRail e reconstruía os cards à toa.
-  const channelsRailItems = useMemo(() => visibleChannels.slice(0, 16), [visibleChannels]);
-  const moviesRailItems = useMemo(() => visibleMovies.slice(0, 16), [visibleMovies]);
-  const seriesRailItems = useMemo(() => visibleSeries.slice(0, 16), [visibleSeries]);
-  const radiosRailItems = useMemo(() => visibleRadios.slice(0, 16), [visibleRadios]);
+  // TV legacy: 10 por rail em vez de 16 — menos DOM, menos imagens a
+  // pedir/descodificar e menos enriquecimento no arranque (4 rails:
+  // 64 → 40 cards na home).
+  const railSize = isLegacyTv ? 10 : 16;
+  const channelsRailItems = useMemo(
+    () => visibleChannels.slice(0, railSize),
+    [visibleChannels, railSize]
+  );
+  const moviesRailItems = useMemo(
+    () => visibleMovies.slice(0, railSize),
+    [visibleMovies, railSize]
+  );
+  const seriesRailItems = useMemo(
+    () => visibleSeries.slice(0, railSize),
+    [visibleSeries, railSize]
+  );
+  const radiosRailItems = useMemo(
+    () => visibleRadios.slice(0, railSize),
+    [visibleRadios, railSize]
+  );
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -927,7 +1244,9 @@ export default function App(): React.ReactElement {
       setHistoryItems(list);
       const uid = uidRef.current;
       if (uid && !keepExisting) {
-        void upsertWatchProgress({
+        void loadFirestoreUser()
+          .then((m) =>
+            m.upsertWatchProgress({
           uid,
           item,
           view,
@@ -936,8 +1255,10 @@ export default function App(): React.ReactElement {
           resumeUrl: next._resumeUrl || '',
           resumeTitle: next._resumeTitle || '',
           srcType: next._srcType,
-          srcId: id,
-        }).catch(() => undefined);
+              srcId: id,
+            })
+          )
+          .catch(() => undefined);
       }
     },
     []
@@ -1075,10 +1396,14 @@ export default function App(): React.ReactElement {
       let noEpsHint: string | null = null;
       if (normalizeListSourceKind(listSources.sourceKind) === 'xtream' && listSources.xtream) {
         // Episódios Xtream: get_series_info do painel.
-        eps = await fetchXtreamSeriesEpisodes(
-          listSources.xtream,
-          String(item._srcId || item.series_id || '')
-        ).catch(() => ({}));
+        eps = await loadXtreamApi()
+          .then((m) =>
+            m.fetchXtreamSeriesEpisodes(
+              listSources.xtream as NonNullable<typeof listSources.xtream>,
+              String(item._srcId || item.series_id || '')
+            )
+          )
+          .catch(() => ({}));
       } else if (item.addon_id) {
         // Série de addon Stremio: episódios via /meta do addon (a lista
         // Saimo não tem episódios, e o detalhe Stremio também não os
@@ -1373,8 +1698,8 @@ export default function App(): React.ReactElement {
         setRecentChannels(recentList);
         const uid = uidRef.current;
         if (uid) {
-          void upsertRecentChannelInFirestore(uid, entry).catch(() => undefined);
-          void updateLastLiveChannelInFirestore(uid, entry.id, entry.name).catch(() => undefined);
+          void loadFirestoreUser().then((m) => m.upsertRecentChannelInFirestore(uid, entry)).catch(() => undefined);
+          void loadFirestoreUser().then((m) => m.updateLastLiveChannelInFirestore(uid, entry.id, entry.name)).catch(() => undefined);
         }
         setLastLiveChannel({ id: entry.id, name: entry.name });
       }
@@ -1593,7 +1918,7 @@ export default function App(): React.ReactElement {
       const uid = uidRef.current;
       store.set(scopedKey(uid, STORAGE_KEYS.FAVORITES), nextIds);
       store.set(scopedKey(uid, STORAGE_KEYS.FAVORITE_ITEMS), nextItems);
-      if (uid) void setFavoriteInFirestore(uid, item, view, !isFav).catch(() => undefined);
+      if (uid) void loadFirestoreUser().then((m) => m.setFavoriteInFirestore(uid, item, view, !isFav)).catch(() => undefined);
     },
     [favoriteIds, favoriteItems]
   );
@@ -1609,7 +1934,7 @@ export default function App(): React.ReactElement {
       });
       const uid = uidRef.current;
       if (uid) {
-        void setBlockedItemInFirestore(uid, key, item, view, itemId(item), !blockedItems.has(key)).catch(() => undefined);
+        void loadFirestoreUser().then((m) => m.setBlockedItemInFirestore(uid, key, item, view, itemId(item), !blockedItems.has(key))).catch(() => undefined);
       }
     },
     [blockedItems]
@@ -1621,7 +1946,7 @@ export default function App(): React.ReactElement {
       const next = { ...categoryPrefs, [key]: !categoryPrefs[key] };
       setCategoryPrefs(next);
       const uid = uidRef.current;
-      if (uid) void setCategoryPrefInFirestore(uid, key, next[key]).catch(() => undefined);
+      if (uid) void loadFirestoreUser().then((m) => m.setCategoryPrefInFirestore(uid, key, next[key])).catch(() => undefined);
     },
     [categoryPrefs]
   );
@@ -1924,7 +2249,7 @@ export default function App(): React.ReactElement {
   // --- Render ----------------------------------------------------------------
   if (bridgeQuery.active) {
     return (
-      <AuthBridgeView
+      <Suspense fallback={overlayFallback}><AuthBridgeView
         currentUser={user}
         requestedProvider={bridgeQuery.provider}
         bridgeState={bridgeQuery.state}
@@ -1932,7 +2257,7 @@ export default function App(): React.ReactElement {
         onContinueInWebApp={() => {
           window.location.href = bridgeQuery.returnTo || window.location.origin;
         }}
-      />
+      /></Suspense>
     );
   }
 
@@ -1985,7 +2310,7 @@ export default function App(): React.ReactElement {
       id
     );
     const uid = uidRef.current;
-    if (uid) void deleteWatchProgress(uid, 'filmes', id).catch(() => undefined);
+    if (uid) void loadFirestoreUser().then((m) => m.deleteWatchProgress(uid, 'filmes', id)).catch(() => undefined);
   }, []);
   const clearHistory = useCallback(() => {
     historyItemsRef.current = [];
@@ -1999,6 +2324,15 @@ export default function App(): React.ReactElement {
   }, []);
 
   const showAuthGate = authModalOpen || pendingUser !== null;
+  // TV legacy: keep-alive só do Início. Manter 8 abas montadas (grelhas
+  // de 48 cards, guia de 60 linhas, imagens descodificadas) pesava na
+  // memória/CPU fraca e tornava tudo lento; desmontar as outras abas
+  // liberta esse peso e voltar a elas remonta só uma página leve
+  // (imagens vêm da cache da nossa origem). O Início fica montado
+  // porque é a aba de regresso constante. Fora da TV, como sempre.
+  const visitedForRender: ReadonlySet<NavView> = isLegacyTv
+    ? new Set<NavView>(['inicio'])
+    : visitedViews;
   const detailRelated = detail
     ? relatedMediaItems(
         detail.view === 'filmes' ? visibleMovies : detail.view === 'series' ? visibleSeries : visibleChannels,
@@ -2007,7 +2341,11 @@ export default function App(): React.ReactElement {
     : [];
 
   return (
-    <div className="flex flex-col md:flex-row h-full w-full bg-[#080B16] text-[#F4F7FF] overflow-hidden">
+    <div
+      className="flex flex-col md:flex-row h-full w-full bg-[#080B16] text-[#F4F7FF] overflow-hidden"
+      onPointerDownCapture={preloadPlayerOnce}
+      onFocusCapture={preloadPlayerOnce}
+    >
       <HeaderNav
         activeView={view}
         userLabel={userLabel}
@@ -2023,7 +2361,7 @@ export default function App(): React.ReactElement {
             montadas e só ocultas (hidden + aria-hidden) — trocar de aba é
             mostrar/ocultar, sem remontar cards nem re-decodificar imagens.
             A navegação espacial e o Tab ignoram display:none/aria-hidden. */}
-        {shouldRenderView('inicio', view, visitedViews) && (
+        {shouldRenderView('inicio', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 space-y-7 ${isViewHidden('inicio', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('inicio', view)}
@@ -2107,7 +2445,7 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {shouldRenderView('canais', view, visitedViews) && (
+        {shouldRenderView('canais', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 space-y-5 ${isViewHidden('canais', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('canais', view)}
@@ -2116,7 +2454,7 @@ export default function App(): React.ReactElement {
             {loadingCatalogs ? (
               <p className="text-sm text-[#8E9BB8]">A carregar canais e guia…</p>
             ) : (
-              <LiveTVGuide
+              <Suspense fallback={viewFallback}><LiveTVGuide
                 channels={visibleChannels}
                 categories={canaisCategories}
                 epgMap={epgMap}
@@ -2124,12 +2462,12 @@ export default function App(): React.ReactElement {
                 onOpenDetail={openChannelDetail}
                 onPlayChannel={playChannel}
                 active={view === 'canais'}
-              />
+              /></Suspense>
             )}
           </div>
         )}
 
-        {shouldRenderView('radios', view, visitedViews) && (
+        {shouldRenderView('radios', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('radios', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('radios', view)}
@@ -2185,7 +2523,7 @@ export default function App(): React.ReactElement {
         )}
 
         {/* Vistas de VOD: uma grelha por aba, montadas depois da 1ª visita. */}
-        {shouldRenderView('filmes', view, visitedViews) && (
+        {shouldRenderView('filmes', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('filmes', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('filmes', view)}
@@ -2225,7 +2563,7 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {shouldRenderView('series', view, visitedViews) && (
+        {shouldRenderView('series', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('series', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('series', view)}
@@ -2265,17 +2603,17 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {/* Futebol: jogos de hoje do repositório sants-jogos-do-dia, canais vinculados à lista */}
-        {shouldRenderView('esportes', view, visitedViews) && (
+        {/* Futebol: jogos de hoje do sants-jogos-do-dia, canais vinculados à lista */}
+        {shouldRenderView('esportes', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('esportes', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('esportes', view)}
           >
-            <FutebolView channels={visibleChannels} onPlayChannel={openChannelDirect} active={view === 'esportes'} />
+            <Suspense fallback={viewFallback}><FutebolView channels={visibleChannels} onPlayChannel={openChannelDirect} active={view === 'esportes'} /></Suspense>
           </div>
         )}
 
-        {shouldRenderView('favoritos', view, visitedViews) && (
+        {shouldRenderView('favoritos', view, visitedForRender) && (
           <div
             className={`sants-page px-4 sm:px-6 lg:px-8 py-5 ${isViewHidden('favoritos', view) ? 'hidden' : ''}`}
             aria-hidden={isViewHidden('favoritos', view)}
@@ -2298,12 +2636,12 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {shouldRenderView('historico', view, visitedViews) && (
+        {shouldRenderView('historico', view, visitedForRender) && (
           <div
             className={isViewHidden('historico', view) ? 'hidden' : undefined}
             aria-hidden={isViewHidden('historico', view)}
           >
-            <HistoryView
+            <Suspense fallback={viewFallback}><HistoryView
               historyItems={publicHistoryItems}
               recentChannels={publicRecentChannels}
               allChannels={visibleChannels}
@@ -2319,26 +2657,26 @@ export default function App(): React.ReactElement {
               closePanelRequest={closeContinuePanelRequest}
               onPanelOpenChange={setContinuePanelOpen}
               active={view === 'historico'}
-            />
+            /></Suspense>
           </div>
         )}
 
         {view === 'search' && (
           <div className="sants-page px-4 sm:px-6 lg:px-8 py-5">
-            <SearchView
+            <Suspense fallback={viewFallback}><SearchView
               query={searchQuery}
               results={searchResults}
               favoriteIds={favoriteIds}
               onQueryChange={setSearchQuery}
               onOpenItem={(item, v) => openItemDirect(item, v)}
               onToggleFavorite={toggleFavorite}
-            />
+            /></Suspense>
           </div>
         )}
 
         {view === 'addons' && (
           <div className="sants-page px-4 sm:px-6 lg:px-8 py-5">
-            <AddonsView
+            <Suspense fallback={viewFallback}><AddonsView
               listSources={listSources}
               stremioAddons={stremioAddons}
               kodiAddons={kodiAddons}
@@ -2387,13 +2725,13 @@ export default function App(): React.ReactElement {
                 setKodiAddons(next);
                 saveKodiAddons(uidRef.current, next);
               }}
-            />
+            /></Suspense>
           </div>
         )}
 
         {view === 'perfil' && (
           <div className="sants-page px-4 sm:px-6 lg:px-8 py-5">
-            <ProfileView
+            <Suspense fallback={viewFallback}><ProfileView
               userLabel={userLabel}
               userEmail={userEmail}
               isCloudConnected={!!user}
@@ -2403,6 +2741,7 @@ export default function App(): React.ReactElement {
               onUpdateDisplayName={async (nextName) => {
                 if (user) {
                   try {
+                    const { updateProfile } = await loadFirebaseAuth();
                     await updateProfile(user, { displayName: nextName });
                   } catch {
                     // Nome local: sem sessão, não há onde guardar.
@@ -2412,15 +2751,15 @@ export default function App(): React.ReactElement {
               onNavigate={(v, focus) => selectView(v, focus)}
               onOpenAuthModal={() => setAuthModalOpen(true)}
               onSignOut={() => {
-                void signOut(auth).catch(() => undefined);
+                void loadFirebaseAuth().then(({ auth, signOut }) => signOut(auth)).catch(() => undefined);
                 setUser(null);
               }}
-            />
+            /></Suspense>
           </div>
         )}
 
         {view === 'configuracoes' && (
-          <SettingsView
+          <Suspense fallback={viewFallback}><SettingsView
             catalogs={catalogs}
             categoryPrefs={categoryPrefs}
             blockedItems={blockedItems}
@@ -2433,7 +2772,7 @@ export default function App(): React.ReactElement {
             initialFocusSection={settingsFocus}
             onOpenAuthModal={() => setAuthModalOpen(true)}
             onSignOut={() => {
-              void signOut(auth).catch(() => undefined);
+              void loadFirebaseAuth().then(({ auth, signOut }) => signOut(auth)).catch(() => undefined);
               setUser(null);
             }}
             onToggleCategoryBlock={toggleCategoryBlock}
@@ -2449,12 +2788,12 @@ export default function App(): React.ReactElement {
               setParentalPassword(newPassword);
               store.set(scopedKey(uidRef.current, STORAGE_KEYS.PARENTAL_PASSWORD), newPassword);
               const uid = uidRef.current;
-              if (uid) void updateParentalPinInFirestore(uid, newPassword).catch(() => undefined);
+              if (uid) void loadFirestoreUser().then((m) => m.updateParentalPinInFirestore(uid, newPassword)).catch(() => undefined);
             }}
             onToggleAutoOpenLastChannel={(enabled) => {
               setAutoOpenLastChannel(enabled);
               const uid = uidRef.current;
-              if (uid) void updateAutoOpenLastChannelInFirestore(uid, enabled).catch(() => undefined);
+              if (uid) void loadFirestoreUser().then((m) => m.updateAutoOpenLastChannelInFirestore(uid, enabled)).catch(() => undefined);
             }}
             onReloadAll={() => void reloadCatalogs()}
             onOpenAddons={() => selectView('addons')}
@@ -2473,7 +2812,7 @@ export default function App(): React.ReactElement {
             onEnableAllServers={enableAllServers}
             onDisableAllServers={disableAllServers}
             onEnableOnlyServer={enableOnlyServer}
-          />
+          /></Suspense>
         )}
       </main>
 
@@ -2484,17 +2823,17 @@ export default function App(): React.ReactElement {
       />
 
       {guideChannel && !playing && (
-        <MiniLivePlayer
+        <Suspense fallback={null}><MiniLivePlayer
           channel={guideChannel}
           initialMuted={miniMuted}
           sources={resolveItemSources(guideChannel, disabledServers)}
           onExpand={() => void playItem(guideChannel, 'canais')}
           onClose={() => setGuideChannel(null)}
-        />
+        /></Suspense>
       )}
 
       {detail && (
-        <DetailModal
+        <Suspense fallback={overlayFallback}><DetailModal
           item={detail.item}
           view={detail.view}
           isFavorite={favoriteIds.includes(itemId(detail.item))}
@@ -2520,11 +2859,11 @@ export default function App(): React.ReactElement {
           onToggleFavorite={toggleFavorite}
           onToggleBlock={toggleBlock}
           onClose={() => setDetail(null)}
-        />
+        /></Suspense>
       )}
 
       {playing && (
-        <PlayerModal
+        <Suspense fallback={overlayFallback}><PlayerModal
           key={`${itemId(playing.item)}|${playing.episode?.season ?? ''}-${playing.episode?.episode ?? ''}|${playing.sources.length}|${playing.sources[0]?.url ?? ''}`}
           item={playing.item}
           view={playing.view}
@@ -2589,12 +2928,12 @@ export default function App(): React.ReactElement {
                 }
               : null
           }
-        />
+        /></Suspense>
       )}
 
       {showAuthGate && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <AuthGate
+          <Suspense fallback={null}><AuthGate
             pendingUser={pendingUser}
             allowLocalMode
             onClose={() => setAuthModalOpen(false)}
@@ -2608,7 +2947,7 @@ export default function App(): React.ReactElement {
               setPendingUser(null);
               setAuthModalOpen(false);
             }}
-          />
+          /></Suspense>
         </div>
       )}
 

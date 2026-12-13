@@ -9,7 +9,7 @@
 // do site principal ficar intacto.
 // ---------------------------------------------------------------------------
 
-import HlsStatic from 'hls.js';
+import type HlsStatic from 'hls.js';
 
 declare const __SANTS_LEGACY_TV__: boolean | undefined;
 declare const __SANTS_LEGACY_HLS_PARTS__: string[] | undefined;
@@ -55,17 +55,24 @@ export function hlsConfigForDevice(maxBufferLength: number) {
 let hlsPromise: Promise<HlsClass> | null = null;
 
 /**
- * hls.js (594 KB) fora do bundle inicial na TV: no build legacy o import
- * estático acima resolve para um stub (alias no esbuild) e a biblioteca
- * real vem num bundle separado, partido em ficheiros de texto ≤92,5 KB
- * (limite do conector de deploy), buscado só no primeiro play — ou em
- * segundo plano via preloadHls(). No site principal devolve a classe já
- * importada, sem qualquer pedido extra.
+ * hls.js (~594 KB) fora do bundle inicial em todo o lado:
+ * - TV legacy: a biblioteca real vem num bundle separado, partido em
+ *   ficheiros de texto ≤92,5 KB (limite do conector de deploy), buscado
+ *   só no primeiro play — ou em segundo plano via preloadHls(). O
+ *   import dinâmico abaixo resolve para um stub no esbuild legacy
+ *   (alias) e nunca é executado nesse caminho.
+ * - Site principal: import dinâmico — o Vite põe o hls.js num chunk
+ *   próprio, fora do arranque; preloadHls() em tempo livre (ou o
+ *   primeiro toque/foco num canal) traz esse chunk antes do play, para
+ *   o play continuar instantâneo.
  */
 export function loadHls(): Promise<HlsClass> {
-  if (!isLegacyTv) return Promise.resolve(HlsStatic);
   if (!hlsPromise) {
-    hlsPromise = loadLegacyHlsParts().catch((err) => {
+    hlsPromise = (
+      isLegacyTv
+        ? loadLegacyHlsParts()
+        : import('hls.js').then((mod) => mod.default as HlsClass)
+    ).catch((err) => {
       // Falha de rede no primeiro play não pode envenenar os próximos:
       // limpa a promessa para a tentativa seguinte voltar a buscar.
       hlsPromise = null;
@@ -75,9 +82,8 @@ export function loadHls(): Promise<HlsClass> {
   return hlsPromise;
 }
 
-/** Pré-carrega o hls.js em segundo plano (só legacy; nunca bloqueia). */
+/** Pré-carrega o hls.js em segundo plano (nunca bloqueia). */
 export function preloadHls(): void {
-  if (!isLegacyTv) return;
   void loadHls().catch(() => undefined);
 }
 

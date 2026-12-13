@@ -940,9 +940,10 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       // arranque até 8 s com o relógio do watchdog já a correr — era
       // esse atraso que empurrava arranques lentos para o cartão de erro.
       try {
-        // hls.js: no site principal já vem no bundle; na versão legacy
-        // da TV é um bundle separado buscado no primeiro play (594 KB
-        // fora do arranque). Se falhar, cai para o src nativo e a lógica
+        // hls.js fora do bundle inicial (chunk próprio no site, bundle
+        // separado na TV legacy), pré-carregado em tempo livre; aqui só
+        // se espera por ele se ainda não tiver chegado. Se falhar, cai
+        // para o src nativo e a lógica
         // de falha trata como antes.
         const Hls = isHls ? await loadHls().catch(() => null) : null;
         if (isHls && Hls && Hls.isSupported()) {
@@ -952,7 +953,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
           // carregador padrão — o proxy já reescreve os segmentos.
           const hls = new Hls({
             ...hlsConfigForDevice(30),
-            ...(route === 'direct' ? { loader: makeNestedPathLoader(playUrl) } : {}),
+            ...(route === 'direct' ? { loader: makeNestedPathLoader(playUrl, Hls) } : {}),
           });
           hlsRef.current = hls;
           hls.loadSource(playUrl);

@@ -125,7 +125,7 @@ export const MiniLivePlayer: React.FC<MiniLivePlayerProps> = ({
     video.addEventListener('playing', onPlaying);
     video.addEventListener('error', onError);
     // hls.js pode vir de um bundle separado na versão legacy da TV
-    // (loadHls); no site principal já está importado e resolve já.
+    // (loadHls), pré-carregado em tempo livre antes do primeiro play.
     void (async () => {
       try {
         // A URL do proxy pode terminar em `&ref=`/`&ua=` (fonte protegida):

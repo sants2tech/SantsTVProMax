@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Film } from 'lucide-react';
 import {
+  buildSameOriginImageUrl,
   buildWeservUrl,
   mediaImageContainerClassName,
   upgradeImageUrlToHttps,
 } from '../utils/imageProxy';
+import { isLegacyTv } from '../utils/legacyTv';
 
 interface MediaImageProps {
   src?: string;
@@ -179,27 +181,137 @@ export const MediaImage: React.FC<MediaImageProps> = ({
 }) => {
   const [stage, setStage] = useState(0);
   const [failed, setFailed] = useState(false);
+  // TV legacy: a imagem real só aparece depois de carregar (a capa
+  // gerada fica visível entretanto — a placa clara do logo cobria-a
+  // logo no arranque e, com o logo pendurado na rede roteada, o card
+  // ficava uma caixa clara vazia: "logos não carregaram").
+  const [loaded, setLoaded] = useState(false);
+  // TV legacy: loading="lazy" não existe no Chromium 63 (só M76+) —
+  // sem esta porta, TODAS as imagens (rails fora do ecrã, abas
+  // keep-alive ocultas, grelhas de 48) baixavam ao mesmo tempo pelo
+  // roteamento do celular e competiam com a transmissão. Só se pede
+  // a imagem quando o card está perto do ecrã.
+  const [nearViewport, setNearViewport] = useState(!isLegacyTv);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setStage(0);
     setFailed(false);
+    setLoaded(false);
   }, [src]);
 
+  useEffect(() => {
+    if (!isLegacyTv || nearViewport) return;
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return;
+    }
+    // Rede de segurança: dentro do iframe com zoom da casca Tizen, o
+    // IntersectionObserver pode nunca disparar para cards visíveis —
+    // e aí a imagem nem sequer é pedida ("sem capas e logos"). Se o
+    // retângulo do card está na zona visível (ou perto), revela já,
+    // sem esperar pelo observer. Cards em abas ocultas (display:none)
+    // têm retângulo 0×0 e continuam sem pedir imagem.
+    const revealIfVisible = () => {
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 0;
+      if (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.bottom > -400 &&
+        rect.top < vh + 400
+      ) {
+        setNearViewport(true);
+        return true;
+      }
+      return false;
+    };
+    if (revealIfVisible()) return;
+    const safety1 = window.setTimeout(revealIfVisible, 1500);
+    const safety2 = window.setTimeout(revealIfVisible, 4000);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(el);
+    return () => {
+      window.clearTimeout(safety1);
+      window.clearTimeout(safety2);
+      observer.disconnect();
+    };
+  }, [nearViewport]);
+
   const directUrl = src ? upgradeImageUrlToHttps(src) : '';
-  const currentUrl = stage === 0 ? directUrl : buildWeservUrl(directUrl);
+  // TV legacy: a imagem vem PRIMEIRO pela nossa origem (/api/img,
+  // que busca a variante weserv redimensionada no servidor e serve
+  // com cache longo). Na TV do Cleisson os hosts de terceiros
+  // (weserv/TMDB/imgur/CDNs dos canais) não entregavam logos/capas
+  // — TLS antigo do M63/mixed-content/rede — embora respondam 200
+  // daqui; a nossa origem responde de certeza (o app carrega).
+  // Tamanhos: logo 480px sem ampliação (&we) em jpg achatado sobre
+  // a placa clara (fontes grandes descem nítidas, fontes pequenas
+  // ficam nativas, bytes pequenos no roteamento); poster 360px
+  // jpg q75 (originais TVMaze ~400 KB viram dezenas de KB).
+  // Reservas, por ordem: weserv direto e original direto — só se a
+  // nossa origem falhar. Fora da TV legacy, como sempre: original
+  // → weserv.
+  const legacyOptions =
+    kind === 'canais'
+      ? {
+          width: 480,
+          output: 'jpg',
+          quality: 80,
+          withoutEnlargement: true,
+          background: 'eef2fa',
+        }
+      : { width: 360, output: 'jpg', quality: 75 };
+  const routeUrls = !isLegacyTv
+    ? [directUrl, buildWeservUrl(directUrl)]
+    : [
+        buildSameOriginImageUrl(directUrl, legacyOptions),
+        buildWeservUrl(directUrl, legacyOptions),
+        directUrl,
+      ];
+  const currentUrl = routeUrls[Math.min(stage, routeUrls.length - 1)];
   const handleError = () => {
-    if (stage === 0) setStage(1);
+    if (stage < routeUrls.length - 1) setStage(stage + 1);
     else setFailed(true);
   };
+
+  // TV legacy: tentativa pendurada (host que não responde na rede
+  // roteada) não fica a bloquear o card para sempre — aos 7 s passa
+  // à próxima rota e, esgotadas as rotas, fica a capa gerada.
+  useEffect(() => {
+    if (!isLegacyTv || !src || failed || loaded || !nearViewport) return;
+    const timer = window.setTimeout(() => {
+      if (stage < routeUrls.length - 1) setStage(stage + 1);
+      else setFailed(true);
+    }, 7000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src, stage, failed, loaded, nearViewport]);
 
   const label = alt.trim() || (kind === 'canais' ? 'Canal' : kind === 'series' ? 'Série' : 'Filme');
   const hue = hashHue(label);
   const emblem = kind === 'canais' ? resolveChannelEmblem(label) : null;
-  const showReal = Boolean(src) && !failed;
+  const showReal = Boolean(src) && !failed && nearViewport;
   const containerSizing = mediaImageContainerClassName(className);
+  // Fora da TV legacy mantém-se o comportamento de sempre (imagem
+  // visível assim que o browser a pinta); na TV só depois do onLoad.
+  const realVisible = !isLegacyTv || loaded;
 
   return (
-    <div className={`relative overflow-hidden ${containerSizing}`} aria-hidden={!showReal}>
+    <div
+      ref={containerRef}
+      className={`relative overflow-hidden ${containerSizing}`}
+      aria-hidden={!showReal}
+    >
       {/* Capa gerada (base obrigatória) */}
       <div
         className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center select-none"
@@ -227,13 +339,35 @@ export const MediaImage: React.FC<MediaImageProps> = ({
       </div>
       {showReal &&
         (kind === 'canais' ? (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#F4F7FF] to-[#D7DEEE] flex items-center justify-center p-1.5">
+          <div
+            className={`sants-logo-plate absolute inset-0 flex items-center justify-center p-1.5 ${
+              isLegacyTv ? 'bg-[#EEF2FA]' : 'bg-gradient-to-br from-[#F4F7FF] to-[#D7DEEE]'
+            }`}
+            style={realVisible ? undefined : { opacity: 0 }}
+          >
             <img
               src={currentUrl}
               alt={alt}
               loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="max-w-full max-h-full object-contain drop-shadow-[0_1px_2px_rgba(8,11,22,0.55)]"
+              onLoad={(event) => {
+                // TV legacy: muitos logos do catálogo são minúsculos
+                // (90×60). Esticados para encher o card ficavam
+                // horríveis (upscale >3×). Teto de exibição a 1,2× o
+                // tamanho natural em px de layout (~1,5× no painel à
+                // escala 1,25×): logo bem visível, só ligeiramente
+                // suave.
+                if (isLegacyTv) {
+                  const img = event.currentTarget;
+                  if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                    img.style.maxWidth = `${Math.round(img.naturalWidth * 1.2)}px`;
+                    img.style.maxHeight = `${Math.round(img.naturalHeight * 1.2)}px`;
+                  }
+                }
+                setLoaded(true);
+              }}
               onError={handleError}
             />
           </div>
@@ -242,8 +376,11 @@ export const MediaImage: React.FC<MediaImageProps> = ({
             src={currentUrl}
             alt={alt}
             loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover"
+            style={realVisible ? undefined : { opacity: 0 }}
+            onLoad={() => setLoaded(true)}
             onError={handleError}
           />
         ))}

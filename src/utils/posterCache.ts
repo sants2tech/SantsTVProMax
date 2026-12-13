@@ -35,6 +35,7 @@ import { itemImg, itemName } from './catalog';
 import { fetchCertification, getCachedCertification } from './tmdbCatalog';
 import { DEFAULT_SANTSTV_VOD_URL } from './santstvParser';
 import { fetchFichasEntry } from '../services/streamingApi';
+import { isLegacyTv } from './legacyTv';
 
 export type PosterKind = 'movie' | 'tv';
 
@@ -51,8 +52,10 @@ export interface TmdbMeta {
 const LS_KEY = 'santstv.posters.v1';
 const LS_CERT_KEY = 'santstv.certs.v1';
 const MAX_LS_ENTRIES = 500;
-const MAX_CONCURRENT = 4;
-const MAX_CERT_CONCURRENT = 2;
+// Na TV legacy (CPU fraca + internet roteada do celular) menos pedidos
+// em simultâneo: a rede e o decode de imagens agradecem.
+const MAX_CONCURRENT = isLegacyTv ? 2 : 4;
+const MAX_CERT_CONCURRENT = isLegacyTv ? 1 : 2;
 
 /** Normaliza um título para chave de cache (sem acentos, minúsculas). */
 export function normalizePosterKeyTitle(raw: string): string {
@@ -128,7 +131,24 @@ function loadLocalStorage(): void {
   }
 }
 
+let saveTimer: number | null = null;
+
 function saveLocalStorage(): void {
+  // TV legacy: gravar a cada poster resolvido serializava até 500
+  // entradas em JSON dezenas de vezes seguidas numa CPU fraca.
+  // Agrupa as gravações (1 s) — a cache em memória manda entretanto.
+  if (isLegacyTv) {
+    if (saveTimer !== null) return;
+    saveTimer = window.setTimeout(() => {
+      saveTimer = null;
+      saveLocalStorageNow();
+    }, 1000);
+    return;
+  }
+  saveLocalStorageNow();
+}
+
+function saveLocalStorageNow(): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
     const entries = [...memoryCache.entries()].slice(-MAX_LS_ENTRIES);
@@ -250,7 +270,20 @@ async function fetchCertificationForItem(item: MediaItem, kind: PosterKind): Pro
 }
 
 const listeners = new Set<() => void>();
+let notifyTimer: number | null = null;
 function notify(): void {
+  // TV legacy: cada poster que resolvia notificava TODOS os
+  // subscritos e cada grelha/rail re-renderizava os cards todos —
+  // dezenas de re-renders seguidos a travar a navegação com o
+  // controle. Agrupa as notificações em janelas de 300 ms.
+  if (isLegacyTv) {
+    if (notifyTimer !== null) return;
+    notifyTimer = window.setTimeout(() => {
+      notifyTimer = null;
+      for (const fn of listeners) fn();
+    }, 300);
+    return;
+  }
   for (const fn of listeners) fn();
 }
 
@@ -417,11 +450,33 @@ const fichasNegative = new Set<string>();
  * detalhe a aproveitarem; sem pôster no fichas, devolve null e o
  * /api/poster é tentado a seguir.
  */
+/**
+ * TV legacy: o fichas.txt (3,3 MB; ~1,5 MB com gzip) não bloqueia o
+ * arranque, mas sem ele e sem chave TMDB os posters de filmes ficam
+ * quase todos sem capa (/api/poster devolve null). O App liga isto em
+ * segundo plano depois da fase VOD (canais → VOD, antes do EPG):
+ * a partir daí o enriquecimento usa o fichas como no site principal,
+ * os negativos guardados são limpos e os cartões visíveis voltam a
+ * pedir capa. Fora da TV legacy não faz nada.
+ */
+let legacyFichasEnabled = false;
+export function enableLegacyFichasPosters(): void {
+  if (!isLegacyTv || legacyFichasEnabled) return;
+  legacyFichasEnabled = true;
+  negativeCache.clear();
+  fichasNegative.clear();
+  requested.clear();
+  notify();
+}
+
 export async function fetchFichasPosterMeta(
   title: string,
   year: string | number | undefined,
   kind: PosterKind
 ): Promise<TmdbMeta | null> {
+  // Na TV legacy, antes de enableLegacyFichasPosters() (arranque), o
+  // fichas não é baixado só para posters dos cartões.
+  if (isLegacyTv && !legacyFichasEnabled) return null;
   const key = posterCacheKey(title, year, kind);
   const cached = memoryCache.get(key);
   if (cached) return cached;
@@ -625,16 +680,24 @@ export function useEnrichedItems<T extends MediaItem>(
           void fetchEnrichmentMeta(title, itemYear(item), pkind).catch(() => undefined);
         }
       }
-      // Classificação (lazy, só com id TMDB conhecido).
+      // Classificação (lazy, só com id TMDB conhecido). Na TV legacy
+      // salta-se: é 1 pedido /api/certification por card visível
+      // (e sem chave TMDB neste domínio devolve sempre vazio) —
+      // pedidos e re-renders a competir com logos/capas/transmissão.
       const meta = memoryCache.get(key);
       const tmdbId = item._tmdbId ?? meta?.tmdbId;
-      if (tmdbId && !item._certification) {
+      if (!isLegacyTv && tmdbId && !item._certification) {
         void fetchCertificationForItem({ ...item, _tmdbId: tmdbId }, pkind).catch(
           () => undefined
         );
       }
     }
-  }, [items, kind, active]);
+    // TV legacy: `version` nas dependências para o ligar do fichas em
+    // segundo plano (enableLegacyFichasPosters limpa negativos/pedidos
+    // e notifica) voltar a disparar o enriquecimento dos cartões
+    // visíveis. Fora da TV legacy a dependência é constante (0).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, kind, active, isLegacyTv ? version : 0]);
 
   return useMemo(
     () => items.map((item) => attachMeta(item, kind) as T),

@@ -134,7 +134,7 @@ const html = `<!doctype html>
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Plus+Jakarta+Sans:wght@500..800&display=swap" rel="stylesheet" />
     <style>${combinedCss}</style>
   </head>
   <body class="bg-[#080B16] text-[#F4F7FF] antialiased selection:bg-[#286BFF] selection:text-white overflow-hidden">
