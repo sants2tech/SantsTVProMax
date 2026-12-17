@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Tvision — Entrar na TV</title>
+<style>
+  :root {
+    --bg: #0b1426;
+    --card: #101d38;
+    --card-border: #1e3260;
+    --text: #eef3ff;
+    --muted: #9db1d8;
+    --accent: #2f7bff;
+    --accent-2: #19c8e8;
+    --danger: #ff7a7a;
+    --ok: #3ddc97;
+    --input-bg: #0a1730;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100dvh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(120% 70% at 50% -10%, rgba(47, 123, 255, 0.35), rgba(11, 20, 38, 0) 60%),
+      linear-gradient(180deg, #0d1a36 0%, var(--bg) 55%);
+    color: var(--text);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 28px 16px 40px;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  .brand { text-align: center; margin: 8px 0 22px; }
+  .brand .logo {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    line-height: 1;
+    background: linear-gradient(90deg, #ffffff, var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .brand .tagline { color: var(--muted); margin-top: 6px; font-size: 15px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 24px 20px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { margin: 0 0 14px; line-height: 1.5; }
+  .muted { color: var(--muted); }
+  .code-chip {
+    display: inline-block;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: var(--input-bg);
+    border: 1px dashed var(--card-border);
+    border-radius: 10px;
+    padding: 6px 14px;
+    margin: 2px 0 14px;
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: #16264a;
+    color: var(--text);
+    padding: 14px 16px;
+    width: 100%;
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  button:disabled { opacity: 0.55; cursor: default; }
+  button.primary {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    border: none;
+    color: #ffffff;
+  }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); font-weight: 500; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    color: var(--muted); font-size: 13px; margin: 18px 0;
+  }
+  .divider::before, .divider::after {
+    content: ""; flex: 1; height: 1px; background: var(--card-border);
+  }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 0 0 6px; }
+  input {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    color: var(--text);
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 14px;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .msg { border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; line-height: 1.5; font-size: 15px; }
+  .msg.error { background: rgba(255, 90, 90, 0.12); border: 1px solid rgba(255, 90, 90, 0.45); color: #ffd7d7; }
+  .msg.info { background: rgba(47, 123, 255, 0.14); border: 1px solid rgba(47, 123, 255, 0.5); color: #d6e6ff; }
+  .msg.ok { background: rgba(61, 220, 151, 0.12); border: 1px solid rgba(61, 220, 151, 0.5); color: #d2f7e6; }
+  [hidden] { display: none !important; }
+  .spinner {
+    width: 44px; height: 44px; margin: 10px auto 18px;
+    border-radius: 50%;
+    border: 4px solid var(--card-border);
+    border-top-color: var(--accent-2);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .center { text-align: center; }
+  .check {
+    width: 72px; height: 72px; margin: 4px auto 16px;
+    border-radius: 50%;
+    background: rgba(61, 220, 151, 0.15);
+    border: 2px solid var(--ok);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .account { font-weight: 700; word-break: break-word; }
+  .small { font-size: 13px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tabs button { padding: 10px; font-size: 15px; }
+  .tabs button.active { background: linear-gradient(90deg, var(--accent), var(--accent-2)); border: none; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo">TVISION</div>
+    <div class="tagline">Streaming sem limites</div>
+  </div>
+
+  <div class="card">
+    <!-- Carregando / verificando sessão -->
+    <section id="view-loading" class="center">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>Entrar na TV</h1>
+      <p class="muted">Verificando sua conta neste celular…</p>
+    </section>
+
+    <!-- Código inválido ou ausente -->
+    <section id="view-badcode" hidden>
+      <h1>Código da TV não encontrado</h1>
+      <p class="muted">
+        Este link não traz um código válido da TV. Volte para a TV, gere um
+        novo QR Code e escaneie de novo com a câmera do celular — ou confira
+        se o endereço foi copiado inteiro.
+      </p>
+    </section>
+
+    <!-- Login -->
+    <section id="view-login" hidden>
+      <h1>Entrar na TV</h1>
+      <p class="muted">
+        Código da TV:<br />
+        <span class="code-chip" id="login-code"></span><br />
+        Entre na sua conta abaixo e a TV entra sozinha, sem precisar tocar
+        em mais nada.
+      </p>
+      <div id="login-msg" class="msg" hidden></div>
+      <div class="stack">
+        <button type="button" id="btn-google">
+          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.4 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>
+          Continuar com Google
+        </button>
+        <button type="button" id="btn-apple">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.89 2.36-4.27 2.47-4.34-1.35-1.97-3.44-2.24-4.18-2.27-1.78-.18-3.47 1.05-4.37 1.05-.9 0-2.29-1.02-3.77-1-1.94.03-3.72 1.13-4.72 2.86-2.01 3.49-.51 8.66 1.45 11.5.96 1.39 2.1 2.94 3.6 2.88 1.45-.06 2-.93 3.74-.93s2.24.93 3.77.9c1.56-.02 2.55-1.41 3.5-2.8 1.1-1.61 1.56-3.17 1.58-3.25-.03-.01-3.04-1.17-3.07-4.6zM14.16 4.06c.8-.97 1.34-2.31 1.19-3.65-1.15.05-2.55.77-3.38 1.74-.74.86-1.39 2.23-1.22 3.55 1.29.1 2.6-.65 3.41-1.64z"/></svg>
+          Continuar com Apple
+        </button>
+      </div>
+
+      <div class="divider">ou com e-mail</div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" id="tab-signin" class="active">Entrar</button>
+        <button type="button" id="tab-signup">Criar conta</button>
+      </div>
+
+      <form id="email-form" novalidate>
+        <div id="name-field" hidden>
+          <label for="input-name">Seu nome</label>
+          <input id="input-name" type="text" autocomplete="name" placeholder="Como quer ser chamado" />
+        </div>
+        <label for="input-email">E-mail</label>
+        <input id="input-email" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" />
+        <label for="input-password">Senha</label>
+        <input id="input-password" type="password" autocomplete="current-password" placeholder="Sua senha" />
+        <button type="submit" class="primary" id="btn-email">Entrar e autorizar a TV</button>
+      </form>
+      <button type="button" class="ghost" id="btn-reset">Esqueci minha senha</button>
+    </section>
+
+    <!-- E-mail não confirmado -->
+    <section id="view-verify" hidden>
+      <h1>Confirme seu e-mail</h1>
+      <p class="muted">
+        A conta <span class="account" id="verify-email"></span> ainda não
+        confirmou o e-mail. Abra a caixa de entrada (e a pasta de spam),
+        toque no link de confirmação e depois volte aqui — a TV só entra
+        depois da confirmação.
+      </p>
+      <div id="verify-msg" class="msg" hidden></div>
+      <div class="stack">
+        <button type="button" class="primary" id="btn-verified">Já confirmei meu e-mail</button>
+        <button type="button" id="btn-resend">Reenviar e-mail de confirmação</button>
+        <button type="button" class="ghost" id="btn-verify-signout">Usar outra conta</button>
+      </div>
+    </section>
+
+    <!-- Autorizando -->
+    <section id="view-working" class="center" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>Autorizando a TV…</h1>
+      <p class="muted">Entrando como <span class="account" id="working-account"></span></p>
+    </section>
+
+    <!-- Sucesso -->
+    <section id="view-success" class="center" hidden>
+      <div class="check" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+      </div>
+      <h1>TV autorizada</h1>
+      <p>
+        A TV já está entrando como
+        <span class="account" id="success-account"></span>.<br />
+        Pode voltar para a TV e fechar esta tela.
+      </p>
+      <p class="muted small">
+        Este código era de uso único e já foi usado. Para entrar com outra
+        conta, gere um novo QR Code na TV.
+      </p>
+      <button type="button" class="ghost" id="btn-success-signout">Sair da conta neste celular</button>
+    </section>
+
+    <!-- Erro fatal do código / autorização -->
+    <section id="view-fatal" hidden>
+      <h1 id="fatal-title">Não foi possível autorizar</h1>
+      <p class="muted" id="fatal-text"></p>
+      <div class="stack">
+        <button type="button" class="primary" id="btn-retry" hidden>Tentar autorizar de novo</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var RELAY = 'https://sants-iptv-plus.vercel.app/api/qr-login';
+  var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  // Config pública de cliente do Firebase (a mesma do site; não é segredo).
+  var firebaseConfig = {
+    apiKey: 'AIzaSyBkWiADrc9UysL0QTjFwmQaLFsCiGt6Z1I',
+    authDomain: 'excellent-legend-c03js.firebaseapp.com',
+    projectId: 'excellent-legend-c03js',
+    storageBucket: 'excellent-legend-c03js.firebasestorage.app',
+    messagingSenderId: '244177499866',
+    appId: '1:244177499866:web:afca1987db1d91231197e3'
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function normalizeCode(raw) {
+    return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+  function isValidCode(code) {
+    if (code.length !== 8) return false;
+    for (var i = 0; i < code.length; i++) {
+      if (ALPHABET.indexOf(code[i]) === -1) return false;
+    }
+    return true;
+  }
+  function formatCode(code) { return code.slice(0, 4) + '-' + code.slice(4); }
+
+  var params = new URLSearchParams(window.location.search);
+  var code = normalizeCode(params.get('codigo') || params.get('qr') || '');
+
+  var views = ['loading', 'badcode', 'login', 'verify', 'working', 'success', 'fatal'];
+  function show(name) {
+    views.forEach(function (v) { $('view-' + v).hidden = v !== name; });
+  }
+  function setMsg(id, kind, text) {
+    var el = $(id);
+    if (!text) { el.hidden = true; el.textContent = ''; return; }
+    el.className = 'msg ' + kind;
+    el.textContent = text;
+    el.hidden = false;
+  }
+  function accountLabel(user) {
+    var name = user.displayName || '';
+    var email = user.email || '';
+    if (name && email) return name + ' (' + email + ')';
+    return name || email || 'sua conta';
+  }
+
+  if (!isValidCode(code)) {
+    show('badcode');
+    return;
+  }
+  $('login-code').textContent = formatCode(code);
+
+  if (typeof firebase === 'undefined' || !firebase.auth) {
+    $('fatal-title').textContent = 'Não foi possível carregar o login';
+    $('fatal-text').textContent =
+      'Confira a internet do celular e escaneie o QR Code da TV de novo.';
+    show('fatal');
+    return;
+  }
+
+  firebase.initializeApp(firebaseConfig);
+  var auth = firebase.auth();
+  auth.languageCode = 'pt-BR';
+
+  /* ---------- mensagens de erro em português ---------- */
+  function translateError(error) {
+    var errCode = (error && error.code) || '';
+    switch (errCode) {
+      case 'auth/invalid-email':
+        return 'O e-mail informado não é válido.';
+      case 'auth/email-already-in-use':
+        return 'Este e-mail já está cadastrado. Tente entrar ou recuperar sua senha.';
+      case 'auth/weak-password':
+        return 'A senha é muito fraca. Use pelo menos 6 caracteres.';
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found':
+        return 'E-mail ou senha incorretos.';
+      case 'auth/missing-password':
+        return 'Digite sua senha.';
+      case 'auth/too-many-requests':
+        return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.';
+      case 'auth/popup-closed-by-user':
+      case 'auth/cancelled-popup-request':
+        return 'O login foi cancelado antes da conclusão.';
+      case 'auth/popup-blocked':
+        return 'O navegador bloqueou a janela de login. Permita pop-ups para continuar.';
+      case 'auth/account-exists-with-different-credential':
+        return 'Já existe uma conta com este e-mail usando outro método de login. Entre pelo método original.';
+      case 'auth/operation-not-allowed':
+        return 'Este método de login ainda precisa ser ativado no Firebase Console (Authentication → Sign-in method).';
+      case 'auth/unauthorized-domain': {
+        var host = window.location.hostname || 'este domínio';
+        return 'Este domínio (' + host + ') precisa ser autorizado no Firebase Console: ' +
+          'Authentication → Settings → Authorized domains → Add domain → ' + host +
+          '. Depois de guardar, escaneie o QR Code da TV de novo.';
+      }
+      case 'auth/network-request-failed':
+        return 'Falha de conexão. Verifique sua internet e tente novamente.';
+      case 'auth/user-disabled':
+        return 'Esta conta foi desativada.';
+      default:
+        return 'Não foi possível concluir o login. Tente novamente.';
+    }
+  }
+
+  /* ---------- cifra da sessão (mesmo protocolo do qr-login.js) ---------- */
+  function b64url(bytes) {
+    var bin = '';
+    bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function deriveKey(codeValue) {
+    return crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode('sants-iptv-qr:' + codeValue),
+      'PBKDF2',
+      false,
+      ['deriveKey']
+    ).then(function (material) {
+      return crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: new TextEncoder().encode('sants-iptv-qr-v1'),
+          iterations: 120000,
+          hash: 'SHA-256'
+        },
+        material,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    });
+  }
+  function encryptPayload(codeValue, obj) {
+    return deriveKey(codeValue).then(function (key) {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv: iv },
+        key,
+        new TextEncoder().encode(JSON.stringify(obj))
+      ).then(function (cipher) {
+        var out = new Uint8Array(iv.length + cipher.byteLength);
+        out.set(iv, 0);
+        out.set(new Uint8Array(cipher), iv.length);
+        return b64url(out);
+      });
+    });
+  }
+
+  /* ---------- aprovação automática ---------- */
+  var approving = false;
+  var approved = false;
+  var lastUser = null;
+
+  function fatal(title, text, canRetry) {
+    $('fatal-title').textContent = title;
+    $('fatal-text').textContent = text;
+    $('btn-retry').hidden = !canRetry;
+    show('fatal');
+  }
+
+  function approve(user) {
+    if (approved || approving || !user) return;
+    approving = true;
+    lastUser = user;
+    $('working-account').textContent = accountLabel(user);
+    show('working');
+
+    var payload = {
+      type: 'KAMUFLA_AUTH_BRIDGE',
+      state: code,
+      providerId:
+        (user.providerData && user.providerData[0] && user.providerData[0].providerId) ||
+        'password',
+      userJson: user.toJSON(),
+      issuedAt: Date.now()
+    };
+
+    encryptPayload(code, payload)
+      .then(function (encrypted) {
+        return fetch(RELAY + '?action=approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: code, payload: encrypted })
+        });
+      })
+      .then(function (res) {
+        approving = false;
+        if (res.status === 200) {
+          approved = true;
+          $('success-account').textContent = accountLabel(user);
+          show('success');
+        } else if (res.status === 404) {
+          fatal(
+            'Este código expirou',
+            'O código da TV vale por 5 minutos e já venceu. Gere um novo QR Code na TV e escaneie de novo — se continuar logado aqui, a TV entra sozinha.',
+            false
+          );
+        } else if (res.status === 409) {
+          fatal(
+            'Este código já foi usado',
+            'Cada código da TV só pode ser usado uma vez. Gere um novo QR Code na TV e escaneie de novo.',
+            false
+          );
+        } else {
+          fatal(
+            'Não foi possível autorizar agora',
+            'O servidor de login respondeu com erro (' + res.status + '). Confira a internet e tente de novo antes que o código expire.',
+            true
+          );
+        }
+      })
+      .catch(function () {
+        approving = false;
+        fatal(
+          'Sem conexão para autorizar',
+          'Não consegui falar com o servidor de login. Confira a internet do celular e tente de novo antes que o código expire.',
+          true
+        );
+      });
+  }
+
+  $('btn-retry').addEventListener('click', function () {
+    if (lastUser) approve(lastUser);
+  });
+
+  /* ---------- estado da conta: aprova sozinho ao logar ---------- */
+  auth.onAuthStateChanged(function (user) {
+    if (approved) return; // já autorizou: não volta para a tela de login
+    if (!user) {
+      show('login');
+      return;
+    }
+    lastUser = user;
+    if (!user.emailVerified) {
+      $('verify-email').textContent = user.email || '';
+      setMsg('verify-msg', '', '');
+      show('verify');
+      return;
+    }
+    approve(user);
+  });
+
+  // Retorno do login por redirecionamento (quando o pop-up é bloqueado).
+  auth.getRedirectResult().catch(function (error) {
+    if (error && error.code && error.code !== 'auth/no-auth-event') {
+      setMsg('login-msg', 'error', translateError(error));
+    }
+  });
+
+  /* ---------- Google / Apple ---------- */
+  var busy = false;
+  function setBusy(value) {
+    busy = value;
+    ['btn-google', 'btn-apple', 'btn-email', 'btn-reset'].forEach(function (id) {
+      $(id).disabled = value;
+    });
+  }
+  function socialLogin(provider) {
+    if (busy) return;
+    setBusy(true);
+    setMsg('login-msg', '', '');
+    auth.signInWithPopup(provider)
+      .then(function () { setBusy(false); /* onAuthStateChanged autoriza */ })
+      .catch(function (error) {
+        var errCode = (error && error.code) || '';
+        if (
+          errCode === 'auth/popup-blocked' ||
+          errCode === 'auth/operation-not-supported-in-this-environment' ||
+          errCode === 'auth/web-storage-unsupported'
+        ) {
+          // Sem pop-up neste navegador: vai e volta pela mesma página,
+          // o código continua no endereço e a aprovação segue automática.
+          return auth.signInWithRedirect(provider);
+        }
+        setBusy(false);
+        setMsg('login-msg', 'error', translateError(error));
+      })
+      .catch(function (error) {
+        setBusy(false);
+        setMsg('login-msg', 'error', translateError(error));
+      });
+  }
+  $('btn-google').addEventListener('click', function () {
+    socialLogin(new firebase.auth.GoogleAuthProvider());
+  });
+  $('btn-apple').addEventListener('click', function () {
+    var provider = new firebase.auth.OAuthProvider('apple.com');
+    provider.addScope('email');
+    provider.addScope('name');
+    socialLogin(provider);
+  });
+
+  /* ---------- e-mail e senha ---------- */
+  var mode = 'signin';
+  function setMode(next) {
+    mode = next;
+    $('tab-signin').className = next === 'signin' ? 'active' : '';
+    $('tab-signup').className = next === 'signup' ? 'active' : '';
+    $('name-field').hidden = next !== 'signup';
+    $('btn-email').textContent =
+      next === 'signup' ? 'Criar conta e continuar' : 'Entrar e autorizar a TV';
+    $('input-password').autocomplete =
+      next === 'signup' ? 'new-password' : 'current-password';
+    setMsg('login-msg', '', '');
+  }
+  $('tab-signin').addEventListener('click', function () { setMode('signin'); });
+  $('tab-signup').addEventListener('click', function () { setMode('signup'); });
+
+  $('email-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (busy) return;
+    var name = $('input-name').value.trim();
+    var email = $('input-email').value.trim();
+    var password = $('input-password').value;
+    if (!email || !password) {
+      setMsg('login-msg', 'error', 'Digite seu e-mail e sua senha.');
+      return;
+    }
+    if (mode === 'signup' && !name) {
+      setMsg('login-msg', 'error', 'Digite seu nome para criar a conta.');
+      return;
+    }
+    setBusy(true);
+    setMsg('login-msg', '', '');
+
+    var action;
+    if (mode === 'signup') {
+      action = auth.createUserWithEmailAndPassword(email, password).then(function (cred) {
+        return cred.user.updateProfile({ displayName: name }).then(function () {
+          return cred.user.sendEmailVerification();
+        });
+      });
+    } else {
+      action = auth.signInWithEmailAndPassword(email, password);
+    }
+    action
+      .then(function () {
+        $('input-password').value = '';
+        setBusy(false);
+        /* onAuthStateChanged: confirmado autoriza a TV; sem confirmar,
+           mostra a tela de confirmação de e-mail. */
+      })
+      .catch(function (error) {
+        setBusy(false);
+        setMsg('login-msg', 'error', translateError(error));
+      });
+  });
+
+  $('btn-reset').addEventListener('click', function () {
+    if (busy) return;
+    var email = $('input-email').value.trim();
+    if (!email) {
+      setMsg('login-msg', 'info', 'Digite seu e-mail no campo acima e toque em "Esqueci minha senha" de novo.');
+      $('input-email').focus();
+      return;
+    }
+    setBusy(true);
+    auth.sendPasswordResetEmail(email)
+      .then(function () {
+        setBusy(false);
+        setMsg('login-msg', 'ok', 'Se este e-mail tiver conta, enviamos um link para criar uma nova senha. Depois volte e entre aqui para autorizar a TV.');
+      })
+      .catch(function (error) {
+        setBusy(false);
+        setMsg('login-msg', 'error', translateError(error));
+      });
+  });
+
+  /* ---------- confirmação de e-mail ---------- */
+  $('btn-resend').addEventListener('click', function () {
+    var user = auth.currentUser;
+    if (!user) return;
+    $('btn-resend').disabled = true;
+    user.sendEmailVerification()
+      .then(function () {
+        setMsg('verify-msg', 'ok', 'E-mail de confirmação reenviado. Confira a caixa de entrada e o spam.');
+      })
+      .catch(function (error) {
+        setMsg('verify-msg', 'error', translateError(error));
+      })
+      .then(function () {
+        setTimeout(function () { $('btn-resend').disabled = false; }, 30000);
+      });
+  });
+
+  $('btn-verified').addEventListener('click', function () {
+    var user = auth.currentUser;
+    if (!user) return;
+    $('btn-verified').disabled = true;
+    user.reload()
+      .then(function () {
+        $('btn-verified').disabled = false;
+        var fresh = auth.currentUser;
+        if (fresh && fresh.emailVerified) {
+          approve(fresh);
+        } else {
+          setMsg('verify-msg', 'info', 'Ainda não consta a confirmação. Toque no link do e-mail e depois em "Já confirmei" de novo.');
+        }
+      })
+      .catch(function (error) {
+        $('btn-verified').disabled = false;
+        setMsg('verify-msg', 'error', translateError(error));
+      });
+  });
+
+  $('btn-verify-signout').addEventListener('click', function () {
+    auth.signOut();
+  });
+  $('btn-success-signout').addEventListener('click', function () {
+    auth.signOut().then(function () {
+      $('btn-success-signout').hidden = true;
+    });
+  });
+})();
+</script>
+</body>
+</html>
