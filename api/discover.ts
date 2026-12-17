@@ -2,6 +2,9 @@
 // Descoberta TMDB para as abas Filmes/Séries:
 //   GET /api/discover?kind=movie|tv&genre=<idTMDB>&page=<n>
 //   GET /api/discover?kind=movie|tv&window=8m&page=<n>
+//   GET /api/discover?kind=movie|tv&provider=<idTMDB>&page=<n>
+//     (streaming no Brasil: with_watch_providers + watch_region=BR,
+//      só assinatura/flatrate; pode combinar com genre)
 // -> { results: [...], page, totalPages, totalResults, error? }
 //
 // Cada item: { tmdbId, title, year, releaseDate, poster, genreIds,
@@ -156,6 +159,8 @@ export default async function handler(req: any, res: any): Promise<void> {
   const pageRaw = Number.parseInt(String(req.query?.page || '1'), 10);
   const page = Number.isFinite(pageRaw) && pageRaw >= 1 && pageRaw <= 500 ? pageRaw : 1;
   const window8m = String(req.query?.window || '').trim() === '8m';
+  const providerRaw = String(req.query?.provider || '').trim();
+  const providerId = /^\d+$/.test(providerRaw) ? Number(providerRaw) : 0;
 
   const apiKey = String(process.env.TMDB_API_KEY || '').trim();
   if (!apiKey) {
@@ -177,20 +182,23 @@ export default async function handler(req: any, res: any): Promise<void> {
     include_adult: 'false',
     page: String(page),
   });
+  if (providerId) {
+    params.set('with_watch_providers', String(providerId));
+    params.set('watch_region', 'BR');
+    params.set('with_watch_monetization_types', 'flatrate');
+  }
   if (window8m) {
     const { gte, lte } = releasesWindow8Months();
     const dateField = kind === 'tv' ? 'first_air_date' : 'primary_release_date';
     params.set(`${dateField}.gte`, gte);
     params.set(`${dateField}.lte`, lte);
     params.set('sort_by', `${dateField}.desc`);
-  } else if (genreId) {
-    params.set('with_genres', String(genreId));
-    params.set('sort_by', 'popularity.desc');
   } else {
+    if (genreId) params.set('with_genres', String(genreId));
     params.set('sort_by', 'popularity.desc');
   }
 
-  const cacheKey = `${kind}|${genreId}|${window8m ? '8m' : ''}|${page}`;
+  const cacheKey = `${kind}|${genreId}|${providerId}|${window8m ? '8m' : ''}|${page}`;
   const hit = discoverCache.get(cacheKey);
   if (hit && Date.now() - hit.at < DISCOVER_TTL_MS) {
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
@@ -223,6 +231,10 @@ export default async function handler(req: any, res: any): Promise<void> {
       .map((r) => mapDiscoverItem(r, genreNames))
       .filter((r): r is TmdbDiscoverItem => r !== null);
     const body = {
+      // Eco do provider pedido: o cliente confere para nunca mostrar
+      // resultado genérico como se fosse do streaming (proxy antigo
+      // ignorava o parâmetro e não devolvia este campo).
+      provider: providerId,
       results,
       page: typeof data.page === 'number' ? data.page : page,
       totalPages: typeof data.total_pages === 'number' ? data.total_pages : 0,
