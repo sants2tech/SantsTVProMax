@@ -30,6 +30,8 @@ export interface PosterCandidate {
   title: string;
   year?: string;
   poster: string;
+  /** Capa larga 16:9 (backdrop TMDB), para cards em paisagem. */
+  backdrop?: string;
   /** Metadados TMDB (só quando a fonte é o TMDB). */
   tmdbId?: number;
   voteAverage?: number;
@@ -149,6 +151,7 @@ async function fetchTmdbPoster(
       release_date?: string;
       first_air_date?: string;
       poster_path?: string | null;
+      backdrop_path?: string | null;
       genre_ids?: number[];
       vote_average?: number;
       overview?: string;
@@ -160,6 +163,7 @@ async function fetchTmdbPoster(
       title: r.title || r.name || '',
       year: posterYearOf(r.release_date || r.first_air_date),
       poster: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : '',
+      backdrop: r.backdrop_path ? `https://image.tmdb.org/t/p/w780${r.backdrop_path}` : '',
       tmdbId: typeof r.id === 'number' ? r.id : undefined,
       voteAverage: typeof r.vote_average === 'number' ? r.vote_average : undefined,
       releaseDate: String(r.release_date || r.first_air_date || ''),
@@ -197,6 +201,7 @@ export async function fetchTmdbById(
     release_date?: string;
     first_air_date?: string;
     poster_path?: string | null;
+    backdrop_path?: string | null;
     genres?: Array<{ id?: number; name?: string }>;
     vote_average?: number;
     overview?: string;
@@ -206,6 +211,7 @@ export async function fetchTmdbById(
     title: r.title || r.name || '',
     year: posterYearOf(r.release_date || r.first_air_date),
     poster: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : '',
+    backdrop: r.backdrop_path ? `https://image.tmdb.org/t/p/w780${r.backdrop_path}` : '',
     tmdbId: typeof r.id === 'number' ? r.id : tmdbId,
     voteAverage: typeof r.vote_average === 'number' ? r.vote_average : undefined,
     releaseDate: String(r.release_date || r.first_air_date || ''),
@@ -297,6 +303,7 @@ async function fetchTvmazePoster(title: string, year: string): Promise<PosterCan
 
 interface PosterCacheEntry {
   poster: string | null;
+  backdrop?: string | null;
   source: string | null;
   /** Metadados TMDB (só quando source === 'tmdb'). */
   tmdbId?: number;
@@ -339,6 +346,7 @@ export default async function handler(req: any, res: any): Promise<void> {
     res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
     res.status(200).json({
       poster: hit.poster,
+      backdrop: hit.backdrop,
       source: hit.source,
       tmdbId: hit.tmdbId,
       voteAverage: hit.voteAverage,
@@ -405,6 +413,7 @@ export default async function handler(req: any, res: any): Promise<void> {
   }
   cache.set(cacheKey, {
     poster,
+    backdrop: found?.backdrop || null,
     source,
     tmdbId: found?.tmdbId,
     voteAverage: found?.voteAverage,
@@ -416,6 +425,7 @@ export default async function handler(req: any, res: any): Promise<void> {
   res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
   res.status(200).json({
     poster,
+    backdrop: found?.backdrop || null,
     source,
     tmdbId: found?.tmdbId,
     voteAverage: found?.voteAverage,
