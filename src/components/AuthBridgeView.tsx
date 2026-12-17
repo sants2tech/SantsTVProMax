@@ -138,6 +138,17 @@ export const AuthBridgeView: React.FC<AuthBridgeViewProps> = ({
     (payload: AuthBridgePayload, token: string) => {
       clearPendingBridgeQuery();
 
+      // Retorno para o aplicativo Sants Play: único deep link aceito,
+      // exatamente santsplay://auth (nenhum outro esquema/site).
+      if (returnTo === 'santsplay://auth') {
+        setReturnStatus('redirecting');
+        window.location.replace(
+          `santsplay://auth#kamuflaAuth=${encodeURIComponent(token)}`
+        );
+        return;
+      }
+
+
       try {
         if (typeof BroadcastChannel !== 'undefined') {
           const ch = new BroadcastChannel(BRIDGE_CHANNEL_NAME);
